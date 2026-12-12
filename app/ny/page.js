@@ -177,6 +177,7 @@ export default function Anteckningar() {
               <div className="flex">
                 <button className="btn" onClick={spara} disabled={busy}>{busy ? 'Sparar…' : 'Spara'}</button>
                 <button className="btn alt" onClick={aterstall}>Tom mall</button>
+                <a className="btn orange" href={'/stream?game=' + encodeURIComponent(spelId)} target="_blank" rel="noreferrer">Öppna stream-läge</a>
               </div>
               <span className="muted" style={{ fontSize: 14 }}>
                 {rader.length} hästar med rek · {status || (sparad ? 'Senast sparad ' + new Date(sparad).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }) : 'Ctrl+S sparar')}
