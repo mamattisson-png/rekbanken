@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { mall, tolka, BETYG, tillState, andraIText, avdVid, markeraStrukna } from '@/lib/anteckning';
+import { mall, tolka, BETYG, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank } from '@/lib/anteckning';
 
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -12,6 +12,7 @@ export default function Anteckningar() {
   const [spelId, setSpelId] = useState(null);
   const [spel, setSpel] = useState(null);
   const [text, setText] = useState('');
+  const [rank, setRank] = useState({});
   const [avd, setAvd] = useState(1);
   const [status, setStatus] = useState('');
   const [fel, setFel] = useState('');
@@ -34,15 +35,21 @@ export default function Anteckningar() {
   useEffect(() => {
     if (!spelId) return;
     laddat.current = false;
-    setSpel(null); setText(''); setStatus(''); setSparad(null); setAvd(1);
+    setSpel(null); setText(''); setRank({}); setStatus(''); setSparad(null); setAvd(1);
     (async () => {
       const r = await fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((x) => x.json());
       if (r.error) { setFel(r.error); return; }
       setSpel(r);
-      const { data } = await supabase.from('anteckningar').select('text, updated_at').eq('game_id', spelId).maybeSingle();
-      const utkast = localStorage.getItem('utkast:' + spelId);
-      if (utkast && (!data || utkast !== data.text)) { setText(markeraStrukna(utkast, r)); setStatus('Osparat utkast återställt'); }
-      else if (data) { setText(markeraStrukna(data.text, r)); setSparad(data.updated_at); }
+      const { data } = await supabase.from('anteckningar').select('text, meta, updated_at').eq('game_id', spelId).maybeSingle();
+      let utkast = null;
+      try { utkast = JSON.parse(localStorage.getItem('utkast2:' + spelId) || 'null'); } catch {}
+      const ladda = (t, metaRank) => {
+        const p = plockaRank(t); // gamla texter kan ha [Rank N] i sig
+        setText(markeraStrukna(p.text, r));
+        setRank({ ...p.rank, ...(metaRank || {}) });
+      };
+      if (utkast && (!data || utkast.text !== data.text || JSON.stringify(utkast.rank) !== JSON.stringify(data.meta?.rank || {}))) { ladda(utkast.text, utkast.rank); setStatus('Osparat utkast återställt'); }
+      else if (data) { ladda(data.text, data.meta?.rank); setSparad(data.updated_at); }
       else setText(mall(r));
       laddat.current = true;
     })();
@@ -66,23 +73,26 @@ export default function Anteckningar() {
   }, [spelId, spel]);
 
   useEffect(() => {
-    if (laddat.current && spelId) localStorage.setItem('utkast:' + spelId, text);
-  }, [text, spelId]);
+    if (laddat.current && spelId) localStorage.setItem('utkast2:' + spelId, JSON.stringify({ text, rank }));
+  }, [text, rank, spelId]);
 
-  const rader = useMemo(() => (spel ? tolka(text, spel) : []), [text, spel]);
+  const rader = useMemo(() => (spel ? medRank(tolka(text, spel), rank, spel) : []), [text, rank, spel]);
   const st = useMemo(() => (spel ? tillState(text, spel) : null), [text, spel]);
   const lopp = spel?.lopp.find((l) => l.avd === avd) || spel?.lopp[0];
   // Panelens ordning: rankade först (1, 2, 3…), sedan orankade i startnummerordning, strukna sist
   const panelHastar = useMemo(() => {
     if (!lopp || !st) return [];
-    const r = (h) => st[lopp.avd]?.hastar[h.nr]?.rank;
+    const r = (h) => rank[lopp.avd + ':' + h.nr];
     const lista = [...lopp.hastar];
     if (sortering === 'nr') return lista;
     return lista.sort((a, b) => (a.struken - b.struken) || ((r(a) ?? 99) - (r(b) ?? 99)) || (a.nr - b.nr));
-  }, [lopp, st, sortering]);
+  }, [lopp, st, rank, sortering]);
 
   const folj = () => { const el = ruta.current; if (el && spel) setAvd(avdVid(el.value, el.selectionStart)); };
-  const satt = (nr, typ, varde) => setText((t) => andraIText(t, lopp.avd, nr, typ, varde));
+  const satt = (nr, typ, varde) => {
+    if (typ === 'rank') setRank((x) => ({ ...x, [lopp.avd + ':' + nr]: varde || undefined }));
+    else setText((t) => andraIText(t, lopp.avd, nr, typ, varde));
+  };
 
   async function spara() {
     if (!spel) return;
@@ -90,14 +100,14 @@ export default function Anteckningar() {
     const vald = spelLista.find((s) => s.id === spelId);
     const source = 'app:' + spelId;
     const { error: e1 } = await supabase.from('anteckningar').upsert(
-      { game_id: spelId, race_date: date, track: vald?.bana || null, text, updated_at: new Date().toISOString() },
+      { game_id: spelId, race_date: date, track: vald?.bana || null, text, meta: { rank }, updated_at: new Date().toISOString() },
       { onConflict: 'user_id,game_id' }
     );
     if (e1) { setBusy(false); setStatus('Kunde inte spara: ' + e1.message); return; }
     const { data: gamla } = await supabase.from('reks').select('horse_key, result').eq('source', source);
     const res = Object.fromEntries((gamla || []).filter((g) => g.result).map((g) => [g.horse_key, g.result]));
     await supabase.from('reks').delete().eq('source', source);
-    const nya = rader.map((r) => ({ ...r, race_date: date, source, result: null }));
+    const nya = rader.map(({ avd: _a, ...r }) => ({ ...r, race_date: date, source, result: null }));
     let fel2 = null;
     if (nya.length) {
       const { data: ins, error } = await supabase.from('reks').insert(nya).select('id, horse_key');
@@ -106,7 +116,7 @@ export default function Anteckningar() {
     }
     setBusy(false);
     if (fel2) { setStatus('Anteckningen sparades men inte rekarna: ' + fel2.message); return; }
-    localStorage.removeItem('utkast:' + spelId);
+    localStorage.removeItem('utkast2:' + spelId);
     setSparad(new Date().toISOString());
     setStatus(`Sparat · ${nya.length} rekar`);
   }
@@ -114,6 +124,7 @@ export default function Anteckningar() {
   function aterstall() {
     if (!spel || !window.confirm('Ersätta texten med en tom mall? Det du skrivit försvinner om du inte sparat.')) return;
     setText(mall(spel));
+    setRank({});
   }
 
   return (
@@ -200,7 +211,7 @@ export default function Anteckningar() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span className="nr" style={{ width: 24, height: 24, fontSize: 12, borderRadius: 6 }}>{h.nr}</span>
                     <span style={{ fontWeight: 600, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}{h.struken ? ' · struken' : ''}</span>
-                    <select value={v.rank || ''} onChange={(e) => satt(h.nr, 'rank', e.target.value ? Number(e.target.value) : null)}
+                    <select value={rank[lopp.avd + ':' + h.nr] || ''} onChange={(e) => satt(h.nr, 'rank', e.target.value ? Number(e.target.value) : null)}
                       aria-label={'Rank för ' + h.name} style={{ width: 74, padding: '4px 6px', fontSize: 13 }}>
                       <option value="">Rank</option>
                       {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
@@ -219,7 +230,7 @@ export default function Anteckningar() {
               );
             })}
             <div className="muted" style={{ padding: '10px 14px', fontSize: 12 }}>
-              Panelen följer avdelningen där markören står. Valen skrivs in på hästens rad i dokumentet.
+              Panelen följer avdelningen där markören står. Bedömningen skrivs in på hästens rad. Ranken sparas bara här i panelen.
             </div>
           </aside>
         </div>

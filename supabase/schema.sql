@@ -58,3 +58,6 @@ create policy "egna anteckningar" on public.anteckningar
 
 -- Tillägg: rank 1–15 per häst
 alter table public.reks add column if not exists rank int;
+
+-- Tillägg: rank sparas utanför texten
+alter table public.anteckningar add column if not exists meta jsonb not null default '{}';
