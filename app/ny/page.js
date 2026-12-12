@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { mall, tolka } from '@/lib/anteckning';
 
@@ -91,7 +90,6 @@ export default function Anteckningar() {
           <div className="eyebrow">Anteckningar</div>
           <h1>Skriv rekar</h1>
         </div>
-        <Link href="/ny/enskild" style={{ fontSize: 14 }}>Skriv en enstaka rek i stället</Link>
       </div>
 
       <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
