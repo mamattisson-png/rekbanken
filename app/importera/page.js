@@ -45,7 +45,7 @@ export default function Importera() {
       const source = 'import:' + (forfattare || 'egen') + ':' + d.titel;
       await supabase.from('reks').delete().eq('source', source);
       const rows = d.rader.filter((r) => r.med).map((r) => ({
-        horse: r.horse, race: r.race, comment: r.comment, race_date: d.datum || null, track: d.bana || null,
+        horse: r.horse, race: r.race, comment: r.comment, rating: r.rating || null, rank: r.rank || null, race_date: d.datum || null, track: d.bana || null,
         source, forfattare, tags: []
       }));
       for (let i = 0; i < rows.length; i += 500) {
@@ -113,7 +113,7 @@ export default function Importera() {
           {d.rader.map((r, j) => (
             <label key={j} className="row" style={{ flexDirection: 'row', fontWeight: 400, fontSize: 14, cursor: 'pointer', opacity: r.med ? 1 : 0.45, padding: '10px 18px' }}>
               <input type="checkbox" checked={r.med} onChange={() => vaxla(i, j)} style={{ width: 18, height: 18, flex: 'none' }} />
-              <div style={{ width: 200, flex: 'none' }}><b>{r.horse}</b><div className="muted" style={{ fontSize: 12 }}>{r.race}</div></div>
+              <div style={{ width: 200, flex: 'none' }}><b>{r.horse}</b><div className="muted" style={{ fontSize: 12 }}>{r.race}{r.rating ? ' · ' + r.rating : ''}{r.rank ? ' · Rank ' + r.rank : ''}</div></div>
               <div style={{ flex: '1 1 300px', minWidth: 0, color: '#1c1f1d' }}>{r.comment}</div>
             </label>
           ))}
