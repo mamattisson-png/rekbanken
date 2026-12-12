@@ -33,7 +33,7 @@ function Formkurva({ starter }) {
       ))}
       <text x="0" y="129" fontSize="11" fill="#8b1d1d">gal.</text>
       <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#16352a" strokeWidth="2.5" />
-      {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.egen ? 6 : 5} fill={p.egen ? '#e8833a' : '#8fb3e3'}><title>{`${p.datum}: ${p.res}${p.odds ? ' · ' + fmtOdds(p.odds) : ''}`}</title></circle>)}
+      {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.utanRek ? 4 : 6} fill={p.egen ? '#e8833a' : p.utanRek ? '#fff' : '#8fb3e3'} stroke={p.utanRek ? '#8a958f' : 'none'} strokeWidth={p.utanRek ? 2 : 0}><title>{`${p.datum}${p.bana ? ' ' + p.bana : ''}: ${p.res}${p.odds ? ' · ' + fmtOdds(p.odds) : ''}`}</title></circle>)}
       <text x={x0} y="146" fontSize="11" fill="#5b6b63">{starter[0].datum}</text>
       <text x={x1} y="146" fontSize="11" fill="#5b6b63" textAnchor="end">{starter[starter.length - 1].datum}</text>
     </svg>
@@ -50,6 +50,7 @@ export default function Hast({ params }) {
   const [filter, setFilter] = useState('alla');
   const [redigerar, setRedigerar] = useState(null);
   const [sparar, setSparar] = useState(false);
+  const [historik, setHistorik] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -57,6 +58,10 @@ export default function Hast({ params }) {
       setReks(by[key] || []);
       const { data } = await supabase.from('hastinfo').select('data, uppdaterad').eq('horse_kort', key).maybeSingle();
       setFakta(data);
+      if (data?.data?.atgId) {
+        fetch('/api/atg/historik?id=' + encodeURIComponent(data.data.atgId)).then((r) => r.json())
+          .then((d) => setHistorik(d.starter && d.starter.length ? d.starter : null)).catch(() => {});
+      }
     })();
     fetch('/api/atg/nasta?key=' + encodeURIComponent(key)).then((r) => r.json()).then((d) => setNasta(d.nasta || null)).catch(() => setNasta(null));
   }, [key]);
@@ -76,6 +81,17 @@ export default function Hast({ params }) {
   }, [egna]);
 
   const form = useMemo(() => {
+    if (historik) {
+      const rekDatum = new Map();
+      for (const r of reks || []) if (r.race_date) rekDatum.set(r.race_date, rekDatum.get(r.race_date) === 'egen' || !r.forfattare ? 'egen' : 'annan');
+      const lista = historik.slice(0, 10).reverse().map((h) => ({
+        datum: fmtDate(h.datum), d: h.datum, plats: h.plats, res: h.res, odds: h.odds, bana: h.bana,
+        egen: rekDatum.get(h.datum) === 'egen', annan: rekDatum.get(h.datum) === 'annan', utanRek: !rekDatum.has(h.datum)
+      }));
+      const medRek = lista.filter((s) => !s.utanRek && s.odds);
+      return { lista, alla: true, snittOdds: medRek.length ? medRek.reduce((s, x) => s + Number(x.odds), 0) / medRek.length : null,
+        vinster: lista.filter((s) => s.plats === 1).length, rekVinster: lista.filter((s) => !s.utanRek && s.plats === 1).length, rekAntal: lista.filter((s) => !s.utanRek).length };
+    }
     const perLopp = new Map();
     for (const r of reks || []) {
       if (!r.result || r.result === 'struken' || !r.race_date) continue;
@@ -90,7 +106,7 @@ export default function Hast({ params }) {
       snittOdds: medOdds.length ? medOdds.reduce((s, x) => s + Number(x.odds), 0) / medOdds.length : null,
       vinster: lista.filter((s) => s.plats === 1).length
     };
-  }, [reks]);
+  }, [reks, historik]);
 
   const ord = useMemo(() => {
     const text = egna.map((r) => (r.comment || '').toLowerCase()).join(' ');
@@ -236,12 +252,14 @@ export default function Hast({ params }) {
         <aside style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
           <section className="card pad">
             <div style={{ fontWeight: 700, marginBottom: 4 }}>Form och odds</div>
-            <div className="muted" style={{ fontSize: 13, marginBottom: 10 }}>Placering i de senaste loppen med en rek. Orange = din rek, blå = någon annans.</div>
+            <div className="muted" style={{ fontSize: 13, marginBottom: 10 }}>
+              {form.alla ? `Placering i hästens ${form.lista.length} senaste starter. Orange = du hade en rek, blå = någon annans rek, vit ring = ingen rek.` : 'Placering i de senaste loppen med en rek. Orange = din rek, blå = någon annans.'}
+            </div>
             <Formkurva starter={form.lista} />
             {form.lista.length > 1 && (
               <div className="flex" style={{ justifyContent: 'space-between', fontSize: 13, marginTop: 6 }}>
-                <span className="muted">Snittodds: <b style={{ color: '#1c1f1d' }}>{form.snittOdds ? fmtOdds(form.snittOdds) : '–'}</b></span>
-                <span className="muted">Vinst: <b style={{ color: '#1c1f1d' }}>{form.vinster} av {form.lista.length}</b></span>
+                <span className="muted">Snittodds{form.alla ? ' med rek' : ''}: <b style={{ color: '#1c1f1d' }}>{form.snittOdds ? fmtOdds(form.snittOdds) : '–'}</b></span>
+                <span className="muted">Vinst: <b style={{ color: '#1c1f1d' }}>{form.vinster} av {form.lista.length}</b>{form.alla && form.rekAntal ? ` · med rek ${form.rekVinster} av ${form.rekAntal}` : ''}</span>
               </div>
             )}
           </section>
