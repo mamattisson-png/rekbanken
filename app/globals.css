@@ -39,3 +39,34 @@ textarea { line-height:1.5; resize:vertical; }
 .err { background:#fbdada; color:#8b1d1d; }
 .fran { font-size:12px; font-weight:700; padding:3px 10px; border-radius:12px; background:#dbe7f7; color:#1e3a66; display:inline-block; }
 .annan { background:#f3f7fc; }
+
+/* ---------- Mobil ---------- */
+.mobilflikar { display: none; }
+@media (max-width: 900px) {
+  .top { padding: 0 12px; gap: 8px; min-height: 52px; flex-wrap: nowrap; }
+  .logo { font-size: 18px; flex: none; }
+  .top nav { flex-wrap: nowrap; overflow-x: auto; gap: 16px; flex: 1; min-width: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .top nav::-webkit-scrollbar { display: none; }
+  .top nav a { white-space: nowrap; padding: 15px 0; font-size: 15px; }
+  .top .out { flex: none; padding: 6px 8px; font-size: 13px; }
+  main { padding: 16px 12px 80px; }
+  .pad { padding: 16px; }
+  .row { padding: 12px 14px; gap: 10px; }
+  h1 { font-size: 28px; }
+  .chip { min-height: 40px; padding: 0 12px; font-size: 14px; }
+
+  /* Ny rek: dokument och panel som två flikar */
+  .mobilflikar { display: flex; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; gap: 8px; }
+  .mobilflikar button { flex: 1; font: inherit; font-weight: 600; min-height: 44px; border-radius: 10px; border: 1px solid #cfcabd; background: #fff; color: var(--green); }
+  .mobilflikar button.on { background: var(--green); color: #fff; border-color: var(--green); }
+  .nyrek-layout { display: block !important; }
+  .nyrek-dok, .nyrek-panel { width: 100%; }
+  .nyrek-layout[data-flik="panel"] .nyrek-dok { display: none; }
+  .nyrek-layout[data-flik="dok"] .nyrek-panel { display: none; }
+  .nyrek-panel { position: static !important; max-height: none !important; }
+  .nyrek-dok textarea { min-height: 65vh !important; padding: 14px !important; font-size: 16px !important; }
+  .nyrek-panel .tag { font-size: 13px !important; padding: 8px 12px !important; min-height: 38px !important; }
+  .nyrek-panel select { width: 90px !important; padding: 8px !important; font-size: 15px !important; }
+  .nyrek-knappar { flex-wrap: wrap; }
+  .nyrek-knappar .btn { flex: 1 1 140px; justify-content: center; }
+}

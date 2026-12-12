@@ -21,6 +21,7 @@ export default function Anteckningar() {
   const [sparad, setSparad] = useState(null);
   const [nyaStrukna, setNyaStrukna] = useState([]);
   const [sortering, setSortering] = useState('rank');
+  const [flik, setFlik] = useState('dok'); // mobil: dok | panel
   const laddat = useRef(false);
   const ruta = useRef(null);
 
@@ -181,9 +182,14 @@ export default function Anteckningar() {
       )}
 
       {spel && st && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 16, alignItems: 'flex-start' }}>
+        <>
+        <div className="mobilflikar">
+          <button className={flik === 'dok' ? 'on' : ''} onClick={() => setFlik('dok')}>Dokument</button>
+          <button className={flik === 'panel' ? 'on' : ''} onClick={() => setFlik('panel')}>Bedömning och rank</button>
+        </div>
+        <div className="nyrek-layout" data-flik={flik} style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 16, alignItems: 'flex-start' }}>
           {/* Dokumentet */}
-          <section className="card" style={{ flex: '999 1 560px', minWidth: 0, overflow: 'hidden' }}>
+          <section className="card nyrek-dok" style={{ flex: '999 1 560px', minWidth: 0, overflow: 'hidden' }}>
             <textarea
               ref={ruta}
               value={text}
@@ -196,7 +202,7 @@ export default function Anteckningar() {
               style={{ border: 0, borderRadius: 0, minHeight: '75vh', fontSize: 16, lineHeight: 1.7, padding: '22px 26px', resize: 'vertical', display: 'block' }}
             />
             <div className="flex" style={{ padding: '12px 16px', borderTop: '1px solid #ebe8df', justifyContent: 'space-between' }}>
-              <div className="flex">
+              <div className="flex nyrek-knappar">
                 <button className="btn" onClick={spara} disabled={busy}>{busy ? 'Sparar…' : 'Spara'}</button>
                 <button className="btn alt" onClick={aterstall}>Tom mall</button>
                 <button className="btn alt" onClick={laddaNerWord}>Ladda ner Word</button>
@@ -209,7 +215,7 @@ export default function Anteckningar() {
           </section>
 
           {/* Panelen följer avdelningen du skriver i */}
-          <aside className="card" style={{ flex: '1 1 340px', position: 'sticky', top: 12, maxHeight: 'calc(100vh - 24px)', overflow: 'auto' }}>
+          <aside className="card nyrek-panel" style={{ flex: '1 1 340px', position: 'sticky', top: 12, maxHeight: 'calc(100vh - 24px)', overflow: 'auto' }}>
             <div style={{ padding: '10px 14px', background: '#16352a', color: '#fff' }}>
               <div className="flex" style={{ gap: 6 }}>
                 {spel.lopp.map((l) => (
@@ -259,10 +265,11 @@ export default function Anteckningar() {
               );
             })}
             <div className="muted" style={{ padding: '10px 14px', fontSize: 12 }}>
-              Panelen följer avdelningen där markören står. Bedömningen skrivs in på hästens rad. Ranken sparas bara här i panelen.
+              Panelen följer avdelningen där markören står (i mobilen: välj avdelning med knapparna ovan). Bedömningen skrivs in på hästens rad. Ranken sparas bara här i panelen.
             </div>
           </aside>
         </div>
+        </>
       )}
     </main>
   );
