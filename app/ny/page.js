@@ -18,6 +18,7 @@ export default function Anteckningar() {
   const [busy, setBusy] = useState(false);
   const [sparad, setSparad] = useState(null);
   const [nyaStrukna, setNyaStrukna] = useState([]);
+  const [sortering, setSortering] = useState('rank');
   const laddat = useRef(false);
   const ruta = useRef(null);
 
@@ -71,6 +72,14 @@ export default function Anteckningar() {
   const rader = useMemo(() => (spel ? tolka(text, spel) : []), [text, spel]);
   const st = useMemo(() => (spel ? tillState(text, spel) : null), [text, spel]);
   const lopp = spel?.lopp.find((l) => l.avd === avd) || spel?.lopp[0];
+  // Panelens ordning: rankade först (1, 2, 3…), sedan orankade i startnummerordning, strukna sist
+  const panelHastar = useMemo(() => {
+    if (!lopp || !st) return [];
+    const r = (h) => st[lopp.avd]?.hastar[h.nr]?.rank;
+    const lista = [...lopp.hastar];
+    if (sortering === 'nr') return lista;
+    return lista.sort((a, b) => (a.struken - b.struken) || ((r(a) ?? 99) - (r(b) ?? 99)) || (a.nr - b.nr));
+  }, [lopp, st, sortering]);
 
   const folj = () => { const el = ruta.current; if (el && spel) setAvd(avdVid(el.value, el.selectionStart)); };
   const satt = (nr, typ, varde) => setText((t) => andraIText(t, lopp.avd, nr, typ, varde));
@@ -176,9 +185,15 @@ export default function Anteckningar() {
                   </button>
                 ))}
               </div>
-              <div style={{ marginTop: 8, fontWeight: 600 }}>{lopp.titel} <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 13 }}>· {[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></div>
+              <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontWeight: 600 }}>{lopp.titel} <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 13 }}>· {[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></span>
+                <button onClick={() => setSortering((x) => (x === 'rank' ? 'nr' : 'rank'))}
+                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#c9d6cf', border: '1px solid #4a6b5e', borderRadius: 12, padding: '3px 9px', cursor: 'pointer' }}>
+                  {sortering === 'rank' ? 'Sorterat på rank' : 'Sorterat på nummer'}
+                </button>
+              </div>
             </div>
-            {lopp.hastar.map((h) => {
+            {panelHastar.map((h) => {
               const v = st[lopp.avd]?.hastar[h.nr] || {};
               return (
                 <div key={h.nr} style={{ padding: '8px 14px', borderBottom: '1px solid #ebe8df', opacity: h.struken ? 0.4 : 1 }}>
