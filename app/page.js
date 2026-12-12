@@ -6,10 +6,34 @@ import { parseStartList, ratingClass, fmtDate } from '@/lib/rek';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
-2 Tindra Bok   J. Holm
-3 Silverfrost   A. Berg`;
+2 Tindra Bok   J. Holm`;
+
+const idag = () => new Date().toLocaleDateString('sv-SE');
+const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
+
+// Gör om ATG-spel till samma form som en inklistrad lista
+function fromAtg(spel) {
+  return spel.lopp.map((l) => ({
+    title: l.titel,
+    info: [l.bana, l.loppNr && `Lopp ${l.loppNr}`, l.distans && `${l.distans} m`, l.startmetod, klock(l.start) && `Start ${klock(l.start)}`].filter(Boolean).join(' · '),
+    horses: l.hastar.map((h) => ({
+      ...h,
+      info: [
+        h.spar && `Spår ${h.spar}`,
+        h.distans && l.distans && h.distans !== l.distans && `${h.distans} m (+${h.distans - l.distans})`,
+        h.kusk
+      ].filter(Boolean).join(' · ')
+    }))
+  }));
+}
 
 export default function Omgang() {
+  const [mode, setMode] = useState('atg');
+  const [date, setDate] = useState(idag());
+  const [spelLista, setSpelLista] = useState(null);
+  const [spelId, setSpelId] = useState(null);
+  const [atgRaces, setAtgRaces] = useState(null);
+  const [fel, setFel] = useState('');
   const [text, setText] = useState('');
   const [editing, setEditing] = useState(true);
   const [reks, setReks] = useState({});
@@ -19,29 +43,48 @@ export default function Omgang() {
   useEffect(() => {
     const saved = localStorage.getItem('startlista');
     if (saved) { setText(saved); setEditing(false); }
+    if (localStorage.getItem('omgang-mode') === 'paste') setMode('paste');
   }, []);
+  useEffect(() => { localStorage.setItem('omgang-mode', mode); }, [mode]);
 
-  const races = useMemo(() => parseStartList(text), [text]);
+  // Dagens spelformer
+  useEffect(() => {
+    if (mode !== 'atg') return;
+    setSpelLista(null); setAtgRaces(null); setSpelId(null); setFel('');
+    fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => {
+      if (d.error) { setFel(d.error); setSpelLista([]); return; }
+      setSpelLista(d.spel);
+      if (d.spel.length) setSpelId(d.spel[0].id);
+    }).catch((e) => { setFel(String(e)); setSpelLista([]); });
+  }, [date, mode]);
+
+  // Valt spel
+  useEffect(() => {
+    if (!spelId) return;
+    setAtgRaces(null); setSel(0);
+    fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => {
+      if (d.error) { setFel(d.error); return; }
+      setAtgRaces(fromAtg(d));
+    }).catch((e) => setFel(String(e)));
+  }, [spelId]);
+
+  const pasted = useMemo(() => parseStartList(text), [text]);
+  const races = mode === 'atg' ? atgRaces || [] : editing ? [] : pasted;
   const keys = useMemo(() => [...new Set(races.flatMap((r) => r.horses.map((h) => h.key)))], [races]);
 
   useEffect(() => {
-    if (editing || keys.length === 0) return;
+    if (!keys.length) return;
     setLoading(true);
-    supabase.from('reks').select('*').in('horse_key', keys)
-      .order('race_date', { ascending: false, nullsFirst: false })
-      .then(({ data }) => {
-        const by = {};
-        for (const r of data || []) (by[r.horse_key] ||= []).push(r);
-        setReks(by);
-        setLoading(false);
-      });
-  }, [keys, editing]);
-
-  function visa() {
-    localStorage.setItem('startlista', text);
-    setSel(0);
-    setEditing(false);
-  }
+    const chunks = [];
+    for (let i = 0; i < keys.length; i += 150) chunks.push(keys.slice(i, i + 150));
+    Promise.all(chunks.map((c) => supabase.from('reks').select('*').in('horse_key', c)
+      .order('race_date', { ascending: false, nullsFirst: false }))).then((res) => {
+      const by = {};
+      for (const { data } of res) for (const r of data || []) (by[r.horse_key] ||= []).push(r);
+      setReks(by);
+      setLoading(false);
+    });
+  }, [keys]);
 
   const withRek = keys.filter((k) => reks[k]?.length).length;
   const race = races[sel];
@@ -54,21 +97,51 @@ export default function Omgang() {
           <h1>Dina rekar i loppen</h1>
         </div>
         <div className="flex">
-          {!editing && <span className="card" style={{ padding: '10px 16px', fontSize: 14 }}><b>{withRek}</b> av {keys.length} hästar har rekar</span>}
-          {!editing && <button className="btn alt" onClick={() => setEditing(true)}>Ny startlista</button>}
+          {races.length > 0 && <span className="card" style={{ padding: '10px 16px', fontSize: 14 }}><b>{withRek}</b> av {keys.length} hästar har rekar</span>}
           <Link href="/ny" className="btn orange">+ Ny rek</Link>
         </div>
       </div>
 
-      {editing ? (
-        <section className="card pad" style={{ marginTop: 24 }}>
+      <div className="flex" style={{ marginTop: 20 }}>
+        <button className={'chip' + (mode === 'atg' ? ' on' : '')} onClick={() => setMode('atg')}>Hämta från ATG</button>
+        <button className={'chip' + (mode === 'paste' ? ' on' : '')} onClick={() => setMode('paste')}>Klistra in startlista</button>
+      </div>
+
+      {mode === 'atg' && (
+        <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
+          <label style={{ width: 180 }}>Dag<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <div style={{ flex: '1 1 300px' }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#3d4a44', marginBottom: 6 }}>Spel</div>
+            {spelLista === null && <div className="muted">Hämtar dagens spel…</div>}
+            {spelLista && spelLista.length === 0 && !fel && <div className="muted">Inga spel hittades den dagen.</div>}
+            <div className="flex">
+              {(spelLista || []).map((s) => (
+                <button key={s.id} className={'chip' + (s.id === spelId ? ' on' : '')} onClick={() => setSpelId(s.id)}>
+                  {s.typ} {s.bana}{s.start ? ' ' + klock(s.start) : ''}
+                </button>
+              ))}
+            </div>
+          </div>
+          {fel && <div className="msg err" style={{ width: '100%' }}>{fel}</div>}
+        </section>
+      )}
+
+      {mode === 'paste' && editing && (
+        <section className="card pad" style={{ marginTop: 16 }}>
           <label>Klistra in startlistan
             <textarea rows={12} value={text} onChange={(e) => setText(e.target.value)} placeholder={EXEMPEL} />
           </label>
           <p className="muted">En rad per häst som börjar med startnumret. Rader som ”V75-1”, ”Lopp 3” eller ”Avd 2” startar ett nytt lopp.</p>
-          <button className="btn" onClick={visa} disabled={!keys.length}>Visa mina rekar ({keys.length} hästar)</button>
+          <button className="btn" onClick={() => { localStorage.setItem('startlista', text); setSel(0); setEditing(false); }} disabled={!pasted.length}>Visa mina rekar</button>
         </section>
-      ) : (
+      )}
+      {mode === 'paste' && !editing && (
+        <button className="btn alt" style={{ marginTop: 16 }} onClick={() => setEditing(true)}>Ändra startlistan</button>
+      )}
+
+      {mode === 'atg' && spelId && !atgRaces && !fel && <div className="muted" style={{ marginTop: 20 }}>Hämtar startlistan…</div>}
+
+      {races.length > 0 && (
         <>
           <div className="flex" style={{ margin: '24px 0 16px' }}>
             {races.map((r, i) => {
@@ -82,16 +155,19 @@ export default function Omgang() {
           </div>
           {race && (
             <section className="card" style={{ overflow: 'hidden' }}>
+              {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6' }}>{race.title} · {race.info}</div>}
               {loading && <div className="row muted">Hämtar rekar…</div>}
               {race.horses.map((h) => {
                 const list = reks[h.key] || [];
                 const last = list[0];
                 return (
-                  <div key={h.nr + h.key} className={'row' + (last ? '' : ' none')}>
+                  <div key={h.nr + h.key} className={'row' + (last ? '' : ' none')} style={h.struken ? { opacity: 0.45, textDecoration: 'line-through' } : undefined}>
                     <div className="nr">{h.nr}</div>
-                    <div style={{ width: 210, flex: 'none' }}>
+                    <div style={{ width: 230, flex: 'none' }}>
                       <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>{h.name}</Link>
                       {h.info && <div className="muted" style={{ fontSize: 13 }}>{h.info}</div>}
+                      {h.struken && <div style={{ fontSize: 13, color: '#8b1d1d' }}>Struken</div>}
+                      {h.resultat && !h.struken && <div style={{ fontSize: 13, fontWeight: 700, color: '#14532d' }}>Resultat: {h.resultat}</div>}
                     </div>
                     <div style={{ flex: '1 1 380px', minWidth: 0 }}>
                       {last ? (
