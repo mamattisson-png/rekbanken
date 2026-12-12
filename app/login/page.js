@@ -33,7 +33,7 @@ export default function Login() {
       });
       setBusy(false);
       if (error) { setErr(error.message.includes('registered') ? 'Det finns redan ett konto med den e-posten. Logga in i stället.' : 'Kunde inte skapa kontot: ' + error.message); return; }
-      if (data.session) { router.replace('/'); return; }
+      if (data.session) { window.location.assign('/'); return; }
       setInfo('Kontot är skapat. Kolla din e-post och klicka på länken för att bekräfta, logga sedan in här.');
       setLage('in'); setPw(''); setPw2('');
       return;
@@ -42,7 +42,7 @@ export default function Login() {
     const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
     setBusy(false);
     if (error) setErr(error.message.toLowerCase().includes('confirm') ? 'Du behöver bekräfta din e-post först. Kolla inkorgen.' : 'Fel e-post eller lösenord.');
-    else router.replace('/');
+    else window.location.assign('/'); // hel sidladdning gör att webbläsaren erbjuder att spara lösenordet
   }
 
   const flik = (v, t) => (
@@ -61,10 +61,10 @@ export default function Login() {
           {flik('in', 'Logga in')}
           {flik('skapa', 'Skapa konto')}
         </div>
-        <form onSubmit={submit} className="pad" style={{ display: 'grid', gap: 16 }}>
-          <label>E-post<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
+        <form onSubmit={submit} method="post" action="#" className="pad" style={{ display: 'grid', gap: 16 }}>
+          <label>E-post<input type="email" id="email" name="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></label>
           {lage !== 'glomt' && (
-            <label>Lösenord<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete={lage === 'skapa' ? 'new-password' : 'current-password'} /></label>
+            <label>Lösenord<input type="password" id="password" name="password" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete={lage === 'skapa' ? 'new-password' : 'current-password'} /></label>
           )}
           {lage === 'skapa' && (
             <label>Upprepa lösenord<input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} required autoComplete="new-password" /></label>
