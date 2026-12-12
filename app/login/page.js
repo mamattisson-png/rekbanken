@@ -5,30 +5,68 @@ import { supabase } from '@/lib/supabase';
 
 export default function Login() {
   const router = useRouter();
+  const [lage, setLage] = useState('in'); // 'in' | 'skapa'
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
   const [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
-    setBusy(true); setErr('');
+    setErr(''); setInfo('');
+    if (lage === 'skapa') {
+      if (pw.length < 8) { setErr('Lösenordet måste vara minst 8 tecken.'); return; }
+      if (pw !== pw2) { setErr('Lösenorden är inte lika.'); return; }
+      setBusy(true);
+      const { data, error } = await supabase.auth.signUp({
+        email, password: pw, options: { emailRedirectTo: window.location.origin }
+      });
+      setBusy(false);
+      if (error) { setErr(error.message.includes('registered') ? 'Det finns redan ett konto med den e-posten. Logga in i stället.' : 'Kunde inte skapa kontot: ' + error.message); return; }
+      if (data.session) { router.replace('/'); return; }
+      setInfo('Kontot är skapat. Kolla din e-post och klicka på länken för att bekräfta, logga sedan in här.');
+      setLage('in'); setPw(''); setPw2('');
+      return;
+    }
+    setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
     setBusy(false);
-    if (error) setErr('Fel e-post eller lösenord.');
+    if (error) setErr(error.message.toLowerCase().includes('confirm') ? 'Du behöver bekräfta din e-post först. Kolla inkorgen.' : 'Fel e-post eller lösenord.');
     else router.replace('/');
   }
 
+  const flik = (v, t) => (
+    <button type="button" onClick={() => { setLage(v); setErr(''); setInfo(''); }}
+      style={{ flex: 1, font: 'inherit', fontWeight: 600, fontSize: 15, minHeight: 46, border: 0, cursor: 'pointer',
+        background: lage === v ? '#fff' : 'transparent', color: lage === v ? '#16352a' : '#5b6b63',
+        borderBottom: lage === v ? '2px solid #e8833a' : '2px solid transparent' }}>{t}</button>
+  );
+
   return (
-    <main style={{ maxWidth: 420, paddingTop: 80 }}>
+    <main style={{ maxWidth: 440, paddingTop: 72 }}>
       <h1>Rekbanken</h1>
-      <p className="muted">Logga in för att se dina rekar.</p>
-      <form onSubmit={submit} className="card pad" style={{ display: 'grid', gap: 16 }}>
-        <label>E-post<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
-        <label>Lösenord<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete="current-password" /></label>
-        {err && <div className="msg err">{err}</div>}
-        <button className="btn" disabled={busy}>{busy ? 'Loggar in…' : 'Logga in'}</button>
-      </form>
+      <p className="muted">Dina egna rekar, framme när hästen startar.</p>
+      <div className="card" style={{ overflow: 'hidden' }}>
+        <div style={{ display: 'flex', background: '#faf9f6', borderBottom: '1px solid #ebe8df' }}>
+          {flik('in', 'Logga in')}
+          {flik('skapa', 'Skapa konto')}
+        </div>
+        <form onSubmit={submit} className="pad" style={{ display: 'grid', gap: 16 }}>
+          <label>E-post<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
+          <label>Lösenord<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete={lage === 'skapa' ? 'new-password' : 'current-password'} /></label>
+          {lage === 'skapa' && (
+            <label>Upprepa lösenord<input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} required autoComplete="new-password" /></label>
+          )}
+          {err && <div className="msg err">{err}</div>}
+          {info && <div className="msg">{info}</div>}
+          <button className="btn" disabled={busy}>
+            {busy ? 'Vänta…' : lage === 'skapa' ? 'Skapa konto' : 'Logga in'}
+          </button>
+          {lage === 'skapa' && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Varje konto har sina egna rekar. Ingen annan kan se dem.</p>}
+        </form>
+      </div>
     </main>
   );
 }
