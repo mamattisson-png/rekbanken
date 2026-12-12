@@ -1,110 +1,144 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { horseKey, RATINGS, TAGS, ratingClass, fmtDate } from '@/lib/rek';
+import { mall, tolka } from '@/lib/anteckning';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const idag = () => new Date().toLocaleDateString('sv-SE');
+const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
 
-export default function NyRek() {
-  const [meta, setMeta] = useState({ race_date: today(), track: '', race: '' });
-  const [horse, setHorse] = useState('');
-  const [rating, setRating] = useState('Intressant');
-  const [tags, setTags] = useState([]);
-  const [comment, setComment] = useState('');
-  const [known, setKnown] = useState(null);
-  const [saved, setSaved] = useState([]);
-  const [msg, setMsg] = useState(null);
+export default function Anteckningar() {
+  const [date, setDate] = useState(idag());
+  const [spelLista, setSpelLista] = useState(null);
+  const [spelId, setSpelId] = useState(null);
+  const [spel, setSpel] = useState(null);
+  const [text, setText] = useState('');
+  const [status, setStatus] = useState('');
+  const [fel, setFel] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sparad, setSparad] = useState(null); // tid för senaste sparning
+  const laddat = useRef(false);
 
   useEffect(() => {
-    const m = localStorage.getItem('nyrek-meta');
-    if (m) setMeta(JSON.parse(m));
-  }, []);
-  useEffect(() => { localStorage.setItem('nyrek-meta', JSON.stringify(meta)); }, [meta]);
+    setSpelLista(null); setSpelId(null); setSpel(null); setFel('');
+    fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => {
+      if (d.error) { setFel(d.error); setSpelLista([]); return; }
+      setSpelLista(d.spel);
+      if (d.spel.length) setSpelId(d.spel[0].id);
+    }).catch((e) => { setFel(String(e)); setSpelLista([]); });
+  }, [date]);
 
-  // Visa om hästen redan finns
   useEffect(() => {
-    const key = horseKey(horse);
-    if (key.length < 3) { setKnown(null); return; }
-    const t = setTimeout(async () => {
-      const { data } = await supabase.from('reks').select('rating, race_date')
-        .eq('horse_key', key).order('race_date', { ascending: false, nullsFirst: false });
-      setKnown(data || []);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [horse]);
+    if (!spelId) return;
+    laddat.current = false;
+    setSpel(null); setText(''); setStatus(''); setSparad(null);
+    (async () => {
+      const r = await fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((x) => x.json());
+      if (r.error) { setFel(r.error); return; }
+      setSpel(r);
+      const { data } = await supabase.from('anteckningar').select('text, updated_at').eq('game_id', spelId).maybeSingle();
+      const utkast = localStorage.getItem('utkast:' + spelId);
+      if (utkast && (!data || utkast !== data.text)) { setText(utkast); setStatus('Osparat utkast återställt'); }
+      else if (data) { setText(data.text); setSparad(data.updated_at); }
+      else setText(mall(r));
+      laddat.current = true;
+    })();
+  }, [spelId]);
 
-  const toggle = (t) => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
+  useEffect(() => {
+    if (laddat.current && spelId) localStorage.setItem('utkast:' + spelId, text);
+  }, [text, spelId]);
 
-  async function save(next) {
-    if (!horse.trim()) return;
-    setBusy(true); setMsg(null);
-    const row = { ...meta, race_date: meta.race_date || null, horse: horse.trim(), rating, tags, comment: comment.trim() };
-    const { error } = await supabase.from('reks').insert(row);
+  const rader = useMemo(() => (spel ? tolka(text, spel) : []), [text, spel]);
+
+  async function spara() {
+    if (!spel) return;
+    setBusy(true); setStatus('');
+    const vald = spelLista.find((s) => s.id === spelId);
+    const source = 'app:' + spelId;
+    const { error: e1 } = await supabase.from('anteckningar').upsert(
+      { game_id: spelId, race_date: date, track: vald?.bana || null, text, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id,game_id' }
+    );
+    if (e1) { setBusy(false); setStatus('Kunde inte spara: ' + e1.message); return; }
+    // Behåll resultat som redan hämtats
+    const { data: gamla } = await supabase.from('reks').select('horse_key, result').eq('source', source);
+    const res = Object.fromEntries((gamla || []).filter((g) => g.result).map((g) => [g.horse_key, g.result]));
+    await supabase.from('reks').delete().eq('source', source);
+    const nya = rader.map((r) => ({ ...r, race_date: date, source, result: null }));
+    let fel2 = null;
+    if (nya.length) {
+      const { data: ins, error } = await supabase.from('reks').insert(nya).select('id, horse_key');
+      fel2 = error;
+      for (const x of ins || []) if (res[x.horse_key]) await supabase.from('reks').update({ result: res[x.horse_key] }).eq('id', x.id);
+    }
     setBusy(false);
-    if (error) { setMsg({ err: true, text: 'Kunde inte spara: ' + error.message }); return; }
-    setSaved((s) => [{ horse: row.horse, rating, comment: row.comment }, ...s]);
-    setMsg({ text: `Sparat: ${row.horse}` });
-    if (next) { setHorse(''); setComment(''); setTags([]); setRating('Intressant'); }
+    if (fel2) { setStatus('Anteckningen sparades men inte rekarna: ' + fel2.message); return; }
+    localStorage.removeItem('utkast:' + spelId);
+    setSparad(new Date().toISOString());
+    setStatus(`Sparat · ${nya.length} rekar`);
   }
 
-  const set = (k) => (e) => setMeta({ ...meta, [k]: e.target.value });
+  function aterstall() {
+    if (!spel || !window.confirm('Ersätta texten med en tom mall? Det du skrivit försvinner om du inte sparat.')) return;
+    setText(mall(spel));
+  }
 
   return (
-    <main style={{ display: 'flex', flexWrap: 'wrap', gap: 28, alignItems: 'flex-start' }}>
-      <section className="card pad" style={{ flex: '999 1 520px', minWidth: 0 }}>
-        <h1 style={{ fontSize: 30 }}>Skriv in en rek</h1>
-        <p className="muted">Datum, bana och lopp ligger kvar till nästa häst.</p>
-        <div className="grid3">
-          <label>Datum<input type="date" value={meta.race_date} onChange={set('race_date')} /></label>
-          <label>Bana<input value={meta.track} onChange={set('track')} placeholder="Solvalla" /></label>
-          <label>Lopp<input value={meta.race} onChange={set('race')} placeholder="V75-4" /></label>
+    <main style={{ maxWidth: 1000 }}>
+      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <div>
+          <div className="eyebrow">Anteckningar</div>
+          <h1>Skriv rekar</h1>
         </div>
-        <label style={{ marginTop: 18 }}>Häst
-          <input value={horse} onChange={(e) => setHorse(e.target.value)} style={{ fontSize: 18, border: '2px solid #16352a' }} autoFocus />
-        </label>
-        {known && known.length > 0 && (
-          <div className="hint" style={{ marginTop: 8 }}>
-            Känd häst · {known.length} tidigare {known.length === 1 ? 'rek' : 'rekar'} · senast ”{known[0].rating || '–'}” {fmtDate(known[0].race_date)}.{' '}
-            <Link href={'/hast/' + encodeURIComponent(horse)}>Visa hästkort</Link>
-          </div>
-        )}
-        {known && known.length === 0 && <div className="muted" style={{ marginTop: 8 }}>Ny häst, inga tidigare rekar.</div>}
+        <Link href="/ny/enskild" style={{ fontSize: 14 }}>Skriv en enstaka rek i stället</Link>
+      </div>
 
-        <div style={{ marginTop: 18, fontSize: 13, fontWeight: 600 }}>Bedömning</div>
-        <div className="flex" style={{ marginTop: 8 }}>
-          {RATINGS.map((r) => (
-            <button key={r} type="button" className={'chip' + (r === rating ? ' on' : '')} onClick={() => setRating(r)}>{r}</button>
-          ))}
+      <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
+        <label style={{ width: 180 }}>Dag<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <div style={{ flex: '1 1 300px' }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#3d4a44', marginBottom: 6 }}>Spel</div>
+          {spelLista === null && <div className="muted">Hämtar spel…</div>}
+          {spelLista && spelLista.length === 0 && !fel && <div className="muted">Inga spel den dagen.</div>}
+          <div className="flex">
+            {(spelLista || []).map((s) => (
+              <button key={s.id} className={'chip' + (s.id === spelId ? ' on' : '')} onClick={() => setSpelId(s.id)}>
+                {s.typ} {s.bana}{s.start ? ' ' + klock(s.start) : ''}
+              </button>
+            ))}
+          </div>
         </div>
-        <div style={{ marginTop: 18, fontSize: 13, fontWeight: 600 }}>Snabbtaggar</div>
-        <div className="flex" style={{ marginTop: 8 }}>
-          {TAGS.map((t) => (
-            <button key={t} type="button" className={'chip' + (tags.includes(t) ? ' on' : '')} onClick={() => toggle(t)}>{tags.includes(t) ? '✓ ' : ''}{t}</button>
-          ))}
-        </div>
-        <label style={{ marginTop: 18 }}>Kommentar
-          <textarea rows={4} value={comment} onChange={(e) => setComment(e.target.value)} />
-        </label>
-        {msg && <div className={'msg' + (msg.err ? ' err' : '')} style={{ marginTop: 14 }}>{msg.text}</div>}
-        <div className="flex" style={{ marginTop: 20, gap: 12 }}>
-          <button className="btn" onClick={() => save(true)} disabled={busy || !horse.trim()}>Spara och nästa häst</button>
-          <button className="btn alt" onClick={() => save(false)} disabled={busy || !horse.trim()}>Spara</button>
-        </div>
+        {fel && <div className="msg err" style={{ width: '100%' }}>{fel}</div>}
       </section>
-      <aside style={{ flex: '1 1 280px', minWidth: 0 }}>
-        <div className="eyebrow" style={{ marginBottom: 12 }}>Sparat nu</div>
-        {saved.length === 0 && <div className="muted">Inget sparat än.</div>}
-        <div style={{ display: 'grid', gap: 10 }}>
-          {saved.map((s, i) => (
-            <div key={i} className="card" style={{ padding: '12px 16px' }}>
-              <div style={{ fontWeight: 600 }}>{s.horse} <span className={ratingClass(s.rating)} style={{ marginLeft: 6 }}>{s.rating}</span></div>
-              {s.comment && <div className="muted" style={{ marginTop: 4 }}>{s.comment}</div>}
+
+      {spelId && !spel && !fel && <div className="muted" style={{ marginTop: 20 }}>Hämtar startlistan…</div>}
+
+      {spel && (
+        <section className="card" style={{ marginTop: 16, overflow: 'hidden' }}>
+          <div className="flex" style={{ justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #ebe8df', background: '#faf9f6' }}>
+            <span className="muted">
+              Skriv efter ” - ” på hästens rad. Fri text i en avdelning läggs till hos hästarna den nämner.
+            </span>
+            <span className="muted" style={{ fontSize: 13 }}>{rader.length} hästar med kommentar</span>
+          </div>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); spara(); } }}
+            spellCheck={false}
+            style={{ border: 0, borderRadius: 0, minHeight: '70vh', fontSize: 16, lineHeight: 1.65, padding: '18px 20px', resize: 'vertical' }}
+          />
+          <div className="flex" style={{ padding: '12px 16px', borderTop: '1px solid #ebe8df', justifyContent: 'space-between' }}>
+            <div className="flex">
+              <button className="btn" onClick={spara} disabled={busy}>{busy ? 'Sparar…' : 'Spara'}</button>
+              <button className="btn alt" onClick={aterstall}>Tom mall</button>
             </div>
-          ))}
-        </div>
-      </aside>
+            <span className="muted" style={{ fontSize: 14 }}>
+              {status || (sparad ? 'Senast sparad ' + new Date(sparad).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }) : 'Inte sparad än · Ctrl+S sparar')}
+            </span>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

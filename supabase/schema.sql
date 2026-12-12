@@ -39,3 +39,19 @@ alter table public.reks add column if not exists start_nr int;
 alter table public.reks add column if not exists spar int;
 alter table public.reks add column if not exists distans int;
 alter table public.reks add column if not exists startmetod text;
+
+-- Tillägg: anteckningar per spel (den stora rutan under "Ny rek")
+create table if not exists public.anteckningar (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  game_id text not null,
+  race_date date,
+  track text,
+  text text not null default '',
+  updated_at timestamptz not null default now(),
+  unique (user_id, game_id)
+);
+alter table public.anteckningar enable row level security;
+drop policy if exists "egna anteckningar" on public.anteckningar;
+create policy "egna anteckningar" on public.anteckningar
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
