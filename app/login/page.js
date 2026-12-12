@@ -16,6 +16,14 @@ export default function Login() {
   async function submit(e) {
     e.preventDefault();
     setErr(''); setInfo('');
+    if (lage === 'glomt') {
+      setBusy(true);
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/nytt-losenord' });
+      setBusy(false);
+      if (error) setErr('Kunde inte skicka mejlet: ' + error.message);
+      else setInfo('Om det finns ett konto med den adressen har vi skickat en länk för att välja nytt lösenord. Kolla inkorgen och skräpposten.');
+      return;
+    }
     if (lage === 'skapa') {
       if (pw.length < 8) { setErr('Lösenordet måste vara minst 8 tecken.'); return; }
       if (pw !== pw2) { setErr('Lösenorden är inte lika.'); return; }
@@ -55,15 +63,19 @@ export default function Login() {
         </div>
         <form onSubmit={submit} className="pad" style={{ display: 'grid', gap: 16 }}>
           <label>E-post<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
-          <label>Lösenord<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete={lage === 'skapa' ? 'new-password' : 'current-password'} /></label>
+          {lage !== 'glomt' && (
+            <label>Lösenord<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete={lage === 'skapa' ? 'new-password' : 'current-password'} /></label>
+          )}
           {lage === 'skapa' && (
             <label>Upprepa lösenord<input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} required autoComplete="new-password" /></label>
           )}
           {err && <div className="msg err">{err}</div>}
           {info && <div className="msg">{info}</div>}
           <button className="btn" disabled={busy}>
-            {busy ? 'Vänta…' : lage === 'skapa' ? 'Skapa konto' : 'Logga in'}
+            {busy ? 'Vänta…' : lage === 'skapa' ? 'Skapa konto' : lage === 'glomt' ? 'Skicka återställningslänk' : 'Logga in'}
           </button>
+          {lage === 'in' && <button type="button" onClick={() => { setLage('glomt'); setErr(''); setInfo(''); }} style={{ background: 'none', border: 0, color: '#16352a', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 14 }}>Glömt lösenord?</button>}
+          {lage === 'glomt' && <button type="button" onClick={() => { setLage('in'); setErr(''); setInfo(''); }} style={{ background: 'none', border: 0, color: '#16352a', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 14 }}>Tillbaka till inloggning</button>}
           {lage === 'skapa' && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Varje konto har sina egna rekar. Ingen annan kan se dem.</p>}
         </form>
       </div>

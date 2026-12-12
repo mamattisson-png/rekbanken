@@ -17,14 +17,14 @@ export default function Shell({ children }) {
   }, []);
 
   useEffect(() => {
-    if (session === null && path !== '/login') router.replace('/login');
+    if (session === null && path !== '/login' && path !== '/nytt-losenord') router.replace('/login');
   }, [session, path, router]);
 
   useEffect(() => {
     if (session) autoResultat().catch(() => {});
   }, [session]);
 
-  if (path === '/login') return children;
+  if (path === '/login' || path === '/nytt-losenord') return children;
   if (!session) return <main className="muted">Laddar…</main>;
   if (path === '/stream') return children;
 
