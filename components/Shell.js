@@ -1,0 +1,40 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
+
+export default function Shell({ children }) {
+  const path = usePathname();
+  const router = useRouter();
+  const [session, setSession] = useState(undefined);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (session === null && path !== '/login') router.replace('/login');
+  }, [session, path, router]);
+
+  if (path === '/login') return children;
+  if (!session) return <main className="muted">Laddar…</main>;
+
+  const on = (p) => (path === p || (p !== '/' && path.startsWith(p)) ? 'on' : '');
+  return (
+    <>
+      <header className="top">
+        <Link href="/" className="logo">Rekbanken</Link>
+        <nav>
+          <Link href="/" className={path === '/' ? 'on' : ''}>Omgång</Link>
+          <Link href="/ny" className={on('/ny')}>Ny rek</Link>
+          <Link href="/sok" className={on('/sok') || on('/hast')}>Sök</Link>
+        </nav>
+        <button className="out" onClick={() => supabase.auth.signOut()}>Logga ut</button>
+      </header>
+      {children}
+    </>
+  );
+}

@@ -1,0 +1,35 @@
+-- Kör hela filen i Supabase: SQL Editor -> New query -> Run
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.reks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  horse text not null,
+  -- Normaliserat namn så att "Kvällsbris Ås (SE)" och "kvällsbris ås" räknas som samma häst
+  horse_key text generated always as (
+    trim(regexp_replace(
+      regexp_replace(
+        regexp_replace(lower(horse), '\([^)]*\)', '', 'g'),
+        '[^a-zåäöéü0-9 ]', ' ', 'g'),
+      '\s+', ' ', 'g'))
+  ) stored,
+  race_date date,
+  track text,
+  race text,
+  rating text check (rating in ('Stark','Intressant','Neutral','Varning')),
+  tags text[] not null default '{}',
+  comment text,
+  result text,
+  source text,              -- t.ex. vilken Word-fil reken kom från
+  created_at timestamptz not null default now()
+);
+
+create index if not exists reks_user_horse on public.reks (user_id, horse_key);
+create index if not exists reks_user_date on public.reks (user_id, race_date desc);
+
+alter table public.reks enable row level security;
+
+drop policy if exists "egna rekar" on public.reks;
+create policy "egna rekar" on public.reks
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
