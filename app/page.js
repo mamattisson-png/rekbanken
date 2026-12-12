@@ -174,6 +174,7 @@ export default function Omgang() {
                         <>
                           <div className="flex" style={{ marginBottom: 6 }}>
                             {last.rating && <span className={ratingClass(last.rating)}>{last.rating}</span>}
+                            {last.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {last.rank}</span>}
                             <span className="muted" style={{ fontSize: 13 }}>
                               {list.length} {list.length === 1 ? 'rek' : 'rekar'} · senast {fmtDate(last.race_date)}{last.track ? ' · ' + last.track : ''}
                             </span>

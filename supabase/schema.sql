@@ -55,3 +55,6 @@ alter table public.anteckningar enable row level security;
 drop policy if exists "egna anteckningar" on public.anteckningar;
 create policy "egna anteckningar" on public.anteckningar
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Tillägg: rank 1–15 per häst
+alter table public.reks add column if not exists rank int;

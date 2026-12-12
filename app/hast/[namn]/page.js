@@ -81,6 +81,7 @@ export default function Hast({ params }) {
             <div style={{ flex: '1 1 380px', minWidth: 0 }}>
               <div className="flex">
                 {r.rating && <span className={ratingClass(r.rating)}>{r.rating}</span>}
+                {r.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {r.rank}</span>}
                 {(r.tags || []).map((t) => <span key={t} className="muted" style={{ fontSize: 13 }}>#{t}</span>)}
               </div>
               <p style={{ margin: '8px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{r.comment}</p>

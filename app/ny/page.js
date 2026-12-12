@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { mall, tolka } from '@/lib/anteckning';
+import { mall, tolka, sattToken, BETYG } from '@/lib/anteckning';
 
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -17,6 +17,7 @@ export default function Anteckningar() {
   const [busy, setBusy] = useState(false);
   const [sparad, setSparad] = useState(null); // tid för senaste sparning
   const laddat = useRef(false);
+  const ruta = useRef(null);
 
   useEffect(() => {
     setSpelLista(null); setSpelId(null); setSpel(null); setFel('');
@@ -78,6 +79,20 @@ export default function Anteckningar() {
     setStatus(`Sparat · ${nya.length} rekar`);
   }
 
+  function betyg(b, typ = 'betyg') {
+    const el = ruta.current;
+    if (!el) return;
+    const pos = el.selectionStart;
+    const start = text.lastIndexOf('\n', pos - 1) + 1;
+    let slut = text.indexOf('\n', pos);
+    if (slut === -1) slut = text.length;
+    const ny = sattToken(text.slice(start, slut), typ, b);
+    if (ny === null) { setStatus('Ställ markören på en hästs rad först'); return; }
+    const t = text.slice(0, start) + ny + text.slice(slut);
+    setText(t);
+    requestAnimationFrame(() => { el.focus(); el.selectionStart = el.selectionEnd = start + ny.length; });
+  }
+
   function aterstall() {
     if (!spel || !window.confirm('Ersätta texten med en tom mall? Det du skrivit försvinner om du inte sparat.')) return;
     setText(mall(spel));
@@ -115,11 +130,27 @@ export default function Anteckningar() {
         <section className="card" style={{ marginTop: 16, overflow: 'hidden' }}>
           <div className="flex" style={{ justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #ebe8df', background: '#faf9f6' }}>
             <span className="muted">
-              Skriv efter ” - ” på hästens rad. Fri text i en avdelning läggs till hos hästarna den nämner.
+              Skriv efter ” - ” på hästens rad. Bedömning och rank: ställ markören på raden och välj, eller skriv [Stark] [Rank 2].
             </span>
             <span className="muted" style={{ fontSize: 13 }}>{rader.length} hästar med kommentar</span>
           </div>
+          <div className="flex" style={{ padding: '10px 16px', borderBottom: '1px solid #ebe8df' }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: '#3d4a44', marginRight: 4 }}>Bedömning på raden:</span>
+            {BETYG.map((b) => (
+              <button key={b} type="button" className={'tag tag-' + b.toLowerCase()} onMouseDown={(e) => e.preventDefault()} onClick={() => betyg(b)}
+                style={{ border: 0, cursor: 'pointer', fontSize: 14, padding: '8px 14px', minHeight: 36 }}>{b}</button>
+            ))}
+            <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 12 }}>Rank
+              <select value="" onChange={(e) => { betyg(Number(e.target.value), 'rank'); e.target.value = ''; }}
+                style={{ width: 90, padding: '8px 10px', fontSize: 15 }}>
+                <option value="">Välj</option>
+                {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+                <option value="0">Ta bort</option>
+              </select>
+            </label>
+          </div>
           <textarea
+            ref={ruta}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); spara(); } }}
