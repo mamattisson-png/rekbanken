@@ -64,7 +64,7 @@ export default function Resultat() {
             <div key={d} className="row" style={{ padding: '10px 20px', fontSize: 14 }}>
               <div style={{ width: 130 }}>{fmtDate(d)}</div>
               <div className={r.error ? '' : 'muted'} style={{ color: r.error ? '#8b1d1d' : undefined }}>
-                {r.error ? r.error : `${r.ifyllda} av ${r.saknade} rekar fick resultat`}
+                {r.error ? r.error : `${r.ifyllda} av ${r.saknade} rekar fick resultat${r.flyttade ? ` (${r.flyttade} flyttade till rätt datum)` : ''}`}
               </div>
             </div>
           ))}

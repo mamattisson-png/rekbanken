@@ -30,11 +30,37 @@ export async function GET(req) {
     return Response.json({ date, error: 'Kunde inte hämta från ATG: ' + e.message }, { status: 502 });
   }
 
+  // Hästar som inte hittades: datumet i dokumentet kan vara fel. Prova närliggande dagar.
+  const traffar = new Map(reks.filter((r) => karta.has(r.horse_key)).map((r) => [r.id, { hit: karta.get(r.horse_key) }]));
+  let kvar = reks.filter((r) => !traffar.has(r.id) && !r.result);
+  let flyttade = 0;
+  for (const off of [1, -1, 2, -2, 3, -3]) {
+    if (!kvar.length) break;
+    const d = new Date(date + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + off);
+    const alt = d.toISOString().slice(0, 10);
+    if (alt >= new Date().toISOString().slice(0, 10)) continue;
+    let altKarta;
+    try { altKarta = await resultatForDatum(alt); } catch { continue; }
+    const hits = kvar.filter((r) => altKarta.get(r.horse_key)?.res);
+    // Flytta bara om flera hästar pekar på samma dag (annars kan det vara en annan start)
+    const ok = hits.length >= 2 ? hits.length >= Math.ceil(kvar.length * 0.3) : hits.length === 1 && kvar.length === 1 && Math.abs(off) === 1;
+    if (!ok) continue;
+    for (const r of hits) {
+      const hit = altKarta.get(r.horse_key);
+      traffar.set(r.id, { hit, datum: alt, bana: hit.track });
+      flyttade++;
+    }
+    kvar = kvar.filter((r) => !traffar.has(r.id));
+  }
+
   const uppdateringar = [];
   for (const r of reks) {
-    const hit = karta.get(r.horse_key);
-    if (!hit) continue;
+    const t = traffar.get(r.id);
+    if (!t) continue;
+    const hit = t.hit;
     const u = {};
+    if (t.datum) { u.race_date = t.datum; if (t.bana) u.track = t.bana; }
     if (hit.res && !r.result) u.result = hit.res;
     if (hit.spar && r.spar == null) Object.assign(u, { spar: hit.spar, start_nr: hit.start_nr, distans: hit.distans, startmetod: hit.startmetod });
     if (Object.keys(u).length) uppdateringar.push({ id: r.id, u });
@@ -44,5 +70,5 @@ export async function GET(req) {
     const res = await Promise.all(uppdateringar.slice(i, i + 20).map(({ id, u }) => db.from('reks').update(u).eq('id', id)));
     ifyllda += res.filter((x) => !x.error).length;
   }
-  return Response.json({ date, saknade: reks.length, ifyllda, hastarHosAtg: karta.size });
+  return Response.json({ date, saknade: reks.length, ifyllda, flyttade, hastarHosAtg: karta.size });
 }
