@@ -18,8 +18,8 @@ export async function GET(req) {
     auth: { persistSession: false }
   });
 
-  const { data: reks, error } = await db.from('reks').select('id, horse_key')
-    .eq('race_date', date).or('result.is.null,result.eq.');
+  const { data: reks, error } = await db.from('reks').select('id, horse_key, result, spar')
+    .eq('race_date', date).or('result.is.null,result.eq.,spar.is.null');
   if (error) return Response.json({ error: error.message }, { status: 500 });
   if (!reks.length) return Response.json({ date, saknade: 0, ifyllda: 0 });
 
@@ -30,15 +30,19 @@ export async function GET(req) {
     return Response.json({ date, error: 'Kunde inte hämta från ATG: ' + e.message }, { status: 502 });
   }
 
-  const perResultat = {};
+  const uppdateringar = [];
   for (const r of reks) {
     const hit = karta.get(r.horse_key);
-    if (hit) (perResultat[hit.res] ||= []).push(r.id);
+    if (!hit) continue;
+    const u = {};
+    if (hit.res && !r.result) u.result = hit.res;
+    if (hit.spar && r.spar == null) Object.assign(u, { spar: hit.spar, start_nr: hit.start_nr, distans: hit.distans, startmetod: hit.startmetod });
+    if (Object.keys(u).length) uppdateringar.push({ id: r.id, u });
   }
   let ifyllda = 0;
-  for (const [res, ids] of Object.entries(perResultat)) {
-    const { error: e } = await db.from('reks').update({ result: res }).in('id', ids);
-    if (!e) ifyllda += ids.length;
+  for (let i = 0; i < uppdateringar.length; i += 20) {
+    const res = await Promise.all(uppdateringar.slice(i, i + 20).map(({ id, u }) => db.from('reks').update(u).eq('id', id)));
+    ifyllda += res.filter((x) => !x.error).length;
   }
   return Response.json({ date, saknade: reks.length, ifyllda, hastarHosAtg: karta.size });
 }

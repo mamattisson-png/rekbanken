@@ -33,3 +33,9 @@ alter table public.reks enable row level security;
 drop policy if exists "egna rekar" on public.reks;
 create policy "egna rekar" on public.reks
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Tillägg: startinfo från ATG
+alter table public.reks add column if not exists start_nr int;
+alter table public.reks add column if not exists spar int;
+alter table public.reks add column if not exists distans int;
+alter table public.reks add column if not exists startmetod text;

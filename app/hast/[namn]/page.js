@@ -72,6 +72,11 @@ export default function Hast({ params }) {
             <div style={{ width: 150, flex: 'none' }}>
               <div style={{ fontWeight: 700, color: '#16352a' }}>{fmtDate(r.race_date)}</div>
               <div className="muted" style={{ fontSize: 13 }}>{[r.track, r.race].filter(Boolean).join(' · ')}</div>
+              {(r.spar || r.distans) && (
+                <div style={{ fontSize: 13, marginTop: 4, fontWeight: 600, color: '#3d4a44' }}>
+                  {[r.spar && `Spår ${r.spar}`, r.startmetod, r.distans && `${r.distans} m`].filter(Boolean).join(' · ')}
+                </div>
+              )}
             </div>
             <div style={{ flex: '1 1 380px', minWidth: 0 }}>
               <div className="flex">
