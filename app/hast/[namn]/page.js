@@ -1,167 +1,266 @@
 'use client';
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
 import HastInfo from '@/components/HastInfo';
-import { horseKey, ratingClass, fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
+import { horseKey, ratingClass, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
 
-const TOPP3 = /^(1|2|3)(:a|:e)?$/;
+const plats = (r) => (/^\d+$/.test(r || '') ? Number(r) : null);
+const topp3 = (r) => plats(r) && plats(r) <= 3;
+const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
+const ORD = ['snabb ut', 'snabb iväg', 'autostart', 'volt', 'galopp', 'barfota', 'spets', 'rygg', 'dödens', 'satt fast', 'form', 'jänkare', 'tillägg', 'avslutning'];
+
+function Nyckeltal({ varde, text, gron }) {
+  return (
+    <div className="card" style={{ padding: '14px 18px' }}>
+      <div style={{ fontSize: 26, fontWeight: 700, color: gron ? '#14532d' : '#16352a' }}>{varde}</div>
+      <div className="muted" style={{ fontSize: 13 }}>{text}</div>
+    </div>
+  );
+}
+
+// Placering i loppen där det finns en rek, äldst till vänster
+function Formkurva({ starter }) {
+  if (starter.length < 2) return <div className="muted" style={{ fontSize: 13 }}>Kurvan visas när minst två lopp med rek har ett resultat.</div>;
+  const W = 300, H = 150, x0 = 28, x1 = 292, yFor = (p) => 20 + (Math.min(p, 12) - 1) * 9;
+  const steg = (x1 - x0) / (starter.length - 1);
+  const pts = starter.map((s, i) => ({ x: x0 + i * steg, y: s.plats ? yFor(s.plats) : 125, ...s }));
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Placering i de ${starter.length} senaste loppen med rek`}>
+      {[1, 5, 9].map((p) => (
+        <g key={p}><line x1={x0} y1={yFor(p)} x2={x1} y2={yFor(p)} stroke="#ebe8df" /><text x="0" y={yFor(p) + 4} fontSize="11" fill="#5b6b63">{p}:a</text></g>
+      ))}
+      <text x="0" y="129" fontSize="11" fill="#8b1d1d">gal.</text>
+      <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#16352a" strokeWidth="2.5" />
+      {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.egen ? 6 : 5} fill={p.egen ? '#e8833a' : '#8fb3e3'}><title>{`${p.datum}: ${p.res}${p.odds ? ' · ' + fmtOdds(p.odds) : ''}`}</title></circle>)}
+      <text x={x0} y="146" fontSize="11" fill="#5b6b63">{starter[0].datum}</text>
+      <text x={x1} y="146" fontSize="11" fill="#5b6b63" textAnchor="end">{starter[starter.length - 1].datum}</text>
+    </svg>
+  );
+}
 
 export default function Hast({ params }) {
   const { namn } = use(params);
   const name = decodeURIComponent(namn);
+  const key = horseKey(name);
   const [reks, setReks] = useState(null);
-  const [redigerar, setRedigerar] = useState(null); // { id, comment, rating, rank }
-  const [sparar, setSparar] = useState(false);
   const [fakta, setFakta] = useState(null);
+  const [nasta, setNasta] = useState(undefined);
+  const [filter, setFilter] = useState('alla');
+  const [redigerar, setRedigerar] = useState(null);
+  const [sparar, setSparar] = useState(false);
 
-  async function load() {
-    const k = horseKey(name);
-    const by = await rekarFor([k]);
-    setReks(by[k] || []);
-    const { data } = await supabase.from('hastinfo').select('data, uppdaterad').eq('horse_kort', k).maybeSingle();
-    setFakta(data);
-  }
-  useEffect(() => { load(); }, [name]);
+  useEffect(() => {
+    (async () => {
+      const by = await rekarFor([key]);
+      setReks(by[key] || []);
+      const { data } = await supabase.from('hastinfo').select('data, uppdaterad').eq('horse_kort', key).maybeSingle();
+      setFakta(data);
+    })();
+    fetch('/api/atg/nasta?key=' + encodeURIComponent(key)).then((r) => r.json()).then((d) => setNasta(d.nasta || null)).catch(() => setNasta(null));
+  }, [key]);
 
-  async function setResult(id, result) {
-    await supabase.from('reks').update({ result }).eq('id', id);
-    setReks((r) => r.map((x) => (x.id === id ? { ...x, result } : x)));
-  }
+  const egna = useMemo(() => (reks || []).filter((r) => !r.forfattare), [reks]);
+  const visade = useMemo(() => (reks || []).filter((r) => filter === 'alla' || (filter === 'mina' ? !r.forfattare : !!r.forfattare)), [reks, filter]);
+
+  const nyckel = useMemo(() => {
+    const r1 = egna.filter((r) => r.rank === 1 && plats(r.result) != null || (r.rank === 1 && r.result === 'galopp'));
+    const stark = egna.filter((r) => r.rating === 'Stark' && r.result && r.result !== 'struken');
+    const forsta = egna.length ? egna.map((r) => r.race_date).filter(Boolean).sort()[0] : null;
+    return {
+      antal: egna.length, sedan: forsta?.slice(0, 4),
+      r1: { n: r1.length, vann: r1.filter((r) => plats(r.result) === 1).length },
+      stark: { n: stark.length, topp: stark.filter((r) => topp3(r.result)).length }
+    };
+  }, [egna]);
+
+  const form = useMemo(() => {
+    const perLopp = new Map();
+    for (const r of reks || []) {
+      if (!r.result || r.result === 'struken' || !r.race_date) continue;
+      const k = r.race_date + (r.race || '');
+      const f = perLopp.get(k);
+      if (!f || (!f.egen && !r.forfattare)) perLopp.set(k, { datum: fmtDate(r.race_date), d: r.race_date, plats: plats(r.result), res: r.result, odds: r.odds, egen: !r.forfattare || f?.egen });
+    }
+    const lista = [...perLopp.values()].sort((a, b) => a.d.localeCompare(b.d)).slice(-8);
+    const medOdds = lista.filter((s) => s.odds);
+    return {
+      lista,
+      snittOdds: medOdds.length ? medOdds.reduce((s, x) => s + Number(x.odds), 0) / medOdds.length : null,
+      vinster: lista.filter((s) => s.plats === 1).length
+    };
+  }, [reks]);
+
+  const ord = useMemo(() => {
+    const text = egna.map((r) => (r.comment || '').toLowerCase()).join(' ');
+    return ORD.map((o) => [o, (text.match(new RegExp(o, 'g')) || []).length]).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }, [egna]);
+
   async function sparaRedigering() {
-    const { id, comment, rating, rank } = redigerar;
+    const { id, comment, rating, rank, result } = redigerar;
     setSparar(true);
-    const u = { comment, rating: rating || null, rank: rank ? Number(rank) : null };
+    const u = { comment, rating: rating || null, rank: rank ? Number(rank) : null, result: result || null };
     const { error } = await supabase.from('reks').update(u).eq('id', id);
     setSparar(false);
     if (error) { window.alert('Kunde inte spara: ' + error.message); return; }
     setReks((r) => r.map((x) => (x.id === id ? { ...x, ...u } : x)));
     setRedigerar(null);
   }
-
-  // Rekar från Ny rek-dokumentet ändras i dokumentet, annars skrivs ändringen över nästa gång det sparas
-  const dokumentLank = (r) => {
-    if (!r.source?.startsWith('app:')) return null;
-    const game = r.source.slice(4);
-    return `/ny?game=${encodeURIComponent(game)}&date=${r.race_date || ''}`;
-  };
-
-  async function remove(id) {
+  async function taBort(id) {
     if (!window.confirm('Ta bort reken? Den hamnar i papperskorgen i databasen.')) return;
     await supabase.from('reks').delete().eq('id', id);
     setReks((r) => r.filter((x) => x.id !== id));
+    setRedigerar(null);
   }
+  const dokumentLank = (r) => (r.source?.startsWith('app:') ? `/ny?game=${encodeURIComponent(r.source.slice(4))}&date=${r.race_date || ''}` : null);
 
   if (!reks) return <main className="muted">Laddar…</main>;
 
-  const strong = reks.filter((r) => !r.forfattare && r.rating === 'Stark' && r.result);
-  const strongHit = strong.filter((r) => TOPP3.test(r.result.trim())).length;
-  const tagCount = {};
-  reks.forEach((r) => (r.tags || []).forEach((t) => (tagCount[t] = (tagCount[t] || 0) + 1)));
-  const topTags = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const display = reks[0]?.horse || name;
-  const first = reks.length ? reks[reks.length - 1].race_date : null;
+  const info = fakta?.data;
+  const visNamn = egna[0]?.horse || reks[0]?.horse || name;
+  const under = info ? [info.alder && `${info.alder} år`, info.kon, (info.far || info.mor) && [info.far && `e. ${info.far}`, info.mor && `u. ${info.mor}${info.morfar ? ` (${info.morfar})` : ''}`].filter(Boolean).join(' – ')].filter(Boolean).join(' · ') : '';
 
   return (
-    <main>
+    <main style={{ maxWidth: 1216 }}>
       <Link href="/" style={{ fontSize: 14 }}>← Till omgången</Link>
-      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', margin: '12px 0 20px', gap: 20 }}>
-        <h1>{display}</h1>
-        <div className="flex" style={{ gap: 12 }}>
-          <div className="card" style={{ padding: '10px 16px' }}>
-            <div style={{ fontSize: 24, fontWeight: 700, color: '#16352a' }}>{reks.length}</div>
-            <div className="muted" style={{ fontSize: 13 }}>{reks.length === 1 ? 'rek' : 'rekar'}{first ? ' sedan ' + first.slice(0, 4) : ''}</div>
-          </div>
-          {strong.length > 0 && (
-            <div className="card" style={{ padding: '10px 16px' }}>
-              <div style={{ fontSize: 24, fontWeight: 700, color: '#14532d' }}>{strongHit} av {strong.length}</div>
-              <div className="muted" style={{ fontSize: 13 }}>”Stark” blev topp 3</div>
-            </div>
-          )}
-          <Link href="/ny" className="btn orange">+ Ny rek</Link>
+      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, gap: 16 }}>
+        <div>
+          <h1 style={{ fontSize: 'clamp(30px, 6vw, 48px)' }}>{visNamn}</h1>
+          {under && <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>{under}</div>}
         </div>
+        <Link href="/ny" className="btn orange">+ Ny rek om hästen</Link>
       </div>
 
-      {fakta?.data && (
-        <section className="card pad" style={{ marginBottom: 20 }}>
-          <div className="flex" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-            <b>Fakta om hästen</b>
-            <span className="muted" style={{ fontSize: 12 }}>Från ATG, uppdaterad {new Date(fakta.uppdaterad).toLocaleDateString('sv-SE')}</span>
-          </div>
-          <HastInfo info={fakta.data} />
+      {nasta && (
+        <section style={{ marginTop: 18, background: '#16352a', color: '#f4f2ec', borderRadius: 14, padding: '16px 22px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 28px' }}>
+          <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#e8833a' }}>{nasta.struken ? 'Struken' : 'Nästa start'}</span>
+          <span style={{ fontSize: 18, fontWeight: 600 }}>{new Date(nasta.datum + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' })} · {nasta.bana} · {nasta.avd}{nasta.start ? ' · ' + klock(nasta.start) : ''}</span>
+          <span style={{ fontSize: 16, color: '#c9d6cf' }}>{[nasta.spar && `Spår ${nasta.spar}`, nasta.startmetod, nasta.distans && `${nasta.distans} m`, nasta.kusk].filter(Boolean).join(' · ')}</span>
+          {(nasta.odds || nasta.spelprocent != null) && (
+            <span style={{ marginLeft: 'auto', fontSize: 18, fontWeight: 700 }}>
+              {nasta.odds ? `Odds ${fmtOdds(nasta.odds)}` : ''}
+              {nasta.spelprocent != null && <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 15 }}> · {nasta.spel} {fmtProcent(nasta.spelprocent)}</span>}
+            </span>
+          )}
+          <Link href={`/ny?game=${encodeURIComponent(nasta.gameId)}&date=${nasta.datum}`} style={{ color: '#f4f2ec', fontSize: 14 }}>Skriv rek →</Link>
         </section>
       )}
 
-      {topTags.length > 0 && (
-        <div className="flex" style={{ marginBottom: 20 }}>
-          <span className="muted">Återkommande:</span>
-          {topTags.map(([t, n]) => <span key={t} className="chip on" style={{ minHeight: 0, padding: '6px 12px', fontSize: 13, borderRadius: 8 }}>{t} ×{n}</span>)}
-        </div>
-      )}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginTop: 14 }}>
+        <Nyckeltal varde={nyckel.antal} text={`egna rekar${nyckel.sedan ? ' sedan ' + nyckel.sedan : ''}`} />
+        <Nyckeltal varde={nyckel.r1.n ? `${nyckel.r1.vann} av ${nyckel.r1.n}` : '–'} text="gånger Rank 1 och vann" gron={nyckel.r1.vann > 0} />
+        <Nyckeltal varde={nyckel.stark.n ? `${nyckel.stark.topp} av ${nyckel.stark.n}` : '–'} text="gånger Stark och topp 3" gron={nyckel.stark.topp > 0} />
+        <Nyckeltal varde={info?.prispengar != null ? fmtPengar(info.prispengar).replace(' kr', '') : '–'}
+          text={info?.livet?.starter != null ? `${info.livet.starter} starter: ${info.livet.ettor ?? 0}-${info.livet.tvaor ?? 0}-${info.livet.treor ?? 0}` : 'prispengar'} />
+      </div>
 
-      {reks.length === 0 && <div className="card pad muted">Inga rekar om {name} ännu.</div>}
-      <div style={{ display: 'grid', gap: 12 }}>
-        {reks.map((r) => (
-          <article key={r.id} className={'card' + (r.forfattare ? ' annan' : '')} style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', gap: 18 }}>
-            <div style={{ width: 150, flex: 'none' }}>
-              <div style={{ fontWeight: 700, color: '#16352a' }}>{fmtDate(r.race_date)}</div>
-              <div className="muted" style={{ fontSize: 13 }}>{[r.track, r.race].filter(Boolean).join(' · ')}</div>
-              {(r.spar || r.distans || r.odds) && (
-                <div style={{ fontSize: 13, marginTop: 4, fontWeight: 600, color: '#3d4a44' }}>
-                  {[r.spar && `Spår ${r.spar}`, r.startmetod, r.distans && `${r.distans} m`].filter(Boolean).join(' · ')}
-                  {(r.odds || r.spelprocent != null) && (
-                    <div style={{ color: '#8a3b0a' }}>{[r.odds && `Odds ${fmtOdds(r.odds)}`, r.spelprocent != null && `Spelad ${fmtProcent(r.spelprocent)}`].filter(Boolean).join(' · ')}</div>
-                  )}
-                </div>
-              )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: 20, alignItems: 'flex-start' }}>
+        <section style={{ flex: '999 1 560px', minWidth: 0 }}>
+          <div className="flex" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+            <h2 style={{ margin: 0, fontSize: 20, color: '#16352a' }}>Alla rekar om hästen</h2>
+            <div className="flex">
+              {[['alla', 'Alla'], ['mina', 'Mina'], ['andras', 'Andras']].map(([v, t]) => (
+                <button key={v} className={'chip' + (filter === v ? ' on' : '')} style={{ minHeight: 36 }} onClick={() => setFilter(v)}>{t}</button>
+              ))}
             </div>
-            <div style={{ flex: '1 1 380px', minWidth: 0 }}>
+          </div>
+          {visade.length === 0 && <div className="card pad muted">Inga rekar här ännu.</div>}
+          <div style={{ position: 'relative', paddingLeft: 28 }}>
+            {visade.length > 0 && <div style={{ position: 'absolute', left: 9, top: 8, bottom: 8, width: 2, background: '#dcd8cc' }} />}
+            {visade.map((r) => {
+              const t3 = topp3(r.result);
+              const red = redigerar?.id === r.id;
+              return (
+                <div key={r.id} style={{ position: 'relative', marginBottom: 14 }}>
+                  <div style={{ position: 'absolute', left: -26, top: 16, width: 16, height: 16, borderRadius: '50%', border: '3px solid #f4f2ec',
+                    background: r.forfattare ? '#8fb3e3' : t3 ? '#16352a' : '#b8b2a3' }} />
+                  <article className={'card' + (r.forfattare ? ' annan' : '')} style={{ padding: '14px 18px', ...(r.forfattare ? { borderColor: '#d5e2f3' } : {}) }}>
+                    <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+                      <div><b style={{ color: '#16352a' }}>{fmtDate(r.race_date)}</b> <span className="muted" style={{ fontSize: 13 }}>{[r.track, r.race].filter(Boolean).join(' · ')}</span></div>
+                      {r.result && (
+                        <span style={{ fontWeight: 700, fontSize: 14, padding: '3px 10px', borderRadius: 8,
+                          ...(t3 ? { background: '#dcefe3', color: '#14532d' } : /galopp|disk/.test(r.result) ? { background: '#fbdada', color: '#8b1d1d' } : { background: '#ecebe6', color: '#3d4a44' }) }}>
+                          {plats(r.result) ? `${r.result}:a` : r.result}{r.odds ? ` · ${fmtOdds(r.odds)}` : ''}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex" style={{ gap: 6, marginTop: 8 }}>
+                      {r.forfattare && <span className="fran">Från {r.forfattare}</span>}
+                      {r.rating && <span className={ratingClass(r.rating)}>{r.rating}</span>}
+                      {r.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {r.rank}</span>}
+                    </div>
+                    {red ? (
+                      <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+                        <textarea rows={Math.max(3, (redigerar.comment || '').split('\n').length + 1)} value={redigerar.comment}
+                          onChange={(e) => setRedigerar({ ...redigerar, comment: e.target.value })} style={{ fontSize: 15, lineHeight: 1.5 }} autoFocus />
+                        <div className="flex">
+                          <select value={redigerar.rating || ''} onChange={(e) => setRedigerar({ ...redigerar, rating: e.target.value })} style={{ width: 150, padding: 8 }} aria-label="Bedömning">
+                            <option value="">Ingen bedömning</option>
+                            {['Stark', 'Intressant', 'Neutral', 'Varning'].map((b) => <option key={b} value={b}>{b}</option>)}
+                          </select>
+                          <select value={redigerar.rank || ''} onChange={(e) => setRedigerar({ ...redigerar, rank: e.target.value })} style={{ width: 120, padding: 8 }} aria-label="Rank">
+                            <option value="">Ingen rank</option>
+                            {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>Rank {i + 1}</option>)}
+                          </select>
+                          <input value={redigerar.result || ''} onChange={(e) => setRedigerar({ ...redigerar, result: e.target.value })} placeholder="Resultat" aria-label="Resultat" style={{ width: 110, padding: 8 }} />
+                          <button className="btn" style={{ minHeight: 40 }} onClick={sparaRedigering} disabled={sparar}>{sparar ? 'Sparar…' : 'Spara'}</button>
+                          <button className="btn alt" style={{ minHeight: 40 }} onClick={() => setRedigerar(null)}>Avbryt</button>
+                          <button onClick={() => taBort(r.id)} style={{ background: 'none', border: 0, color: '#8b1d1d', fontSize: 14, cursor: 'pointer' }}>Ta bort</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p style={{ margin: '8px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{r.comment}</p>
+                        <div className="flex" style={{ justifyContent: 'space-between', marginTop: 6 }}>
+                          <span className="muted" style={{ fontSize: 13 }}>
+                            {[r.spar && `Spår ${r.spar}`, r.startmetod, r.distans && `${r.distans} m`, r.spelprocent != null && `Spelad ${fmtProcent(r.spelprocent)}`].filter(Boolean).join(' · ')}
+                            {r.annanStavning ? ` · stavat ”${r.horse}”` : ''}
+                          </span>
+                          {dokumentLank(r) ? (
+                            <Link href={dokumentLank(r)} style={{ fontSize: 13 }}>Ändra i dokumentet</Link>
+                          ) : (
+                            <button onClick={() => setRedigerar({ id: r.id, comment: r.comment || '', rating: r.rating || '', rank: r.rank || '', result: r.result || '' })}
+                              style={{ background: 'none', border: 0, color: '#16352a', fontSize: 13, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Ändra</button>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </article>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <aside style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+          <section className="card pad">
+            <div style={{ fontWeight: 700, marginBottom: 4 }}>Form och odds</div>
+            <div className="muted" style={{ fontSize: 13, marginBottom: 10 }}>Placering i de senaste loppen med en rek. Orange = din rek, blå = någon annans.</div>
+            <Formkurva starter={form.lista} />
+            {form.lista.length > 1 && (
+              <div className="flex" style={{ justifyContent: 'space-between', fontSize: 13, marginTop: 6 }}>
+                <span className="muted">Snittodds: <b style={{ color: '#1c1f1d' }}>{form.snittOdds ? fmtOdds(form.snittOdds) : '–'}</b></span>
+                <span className="muted">Vinst: <b style={{ color: '#1c1f1d' }}>{form.vinster} av {form.lista.length}</b></span>
+              </div>
+            )}
+          </section>
+          {info && (
+            <section className="card pad">
+              <div style={{ fontWeight: 700, marginBottom: 10 }}>Fakta om hästen</div>
+              <HastInfo info={info} kompakt />
+              <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>Från ATG, uppdaterad {new Date(fakta.uppdaterad).toLocaleDateString('sv-SE')}</div>
+            </section>
+          )}
+          {ord.length > 0 && (
+            <section className="card pad">
+              <div style={{ fontWeight: 700, marginBottom: 10 }}>Återkommer i dina rekar</div>
               <div className="flex">
-                {r.forfattare && <span className="fran">Från {r.forfattare}</span>}
-                {r.rating && <span className={ratingClass(r.rating)}>{r.rating}</span>}
-                {r.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {r.rank}</span>}
-                {(r.tags || []).map((t) => <span key={t} className="muted" style={{ fontSize: 13 }}>#{t}</span>)}
+                {ord.map(([o, n]) => <span key={o} style={{ background: '#16352a', color: '#fff', fontSize: 13, padding: '6px 12px', borderRadius: 8 }}>{o} ×{n}</span>)}
               </div>
-              {redigerar?.id === r.id ? (
-                <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
-                  <textarea rows={Math.max(3, (redigerar.comment || '').split('\n').length + 1)} value={redigerar.comment}
-                    onChange={(e) => setRedigerar({ ...redigerar, comment: e.target.value })} style={{ fontSize: 15, lineHeight: 1.5 }} autoFocus />
-                  <div className="flex">
-                    <select value={redigerar.rating || ''} onChange={(e) => setRedigerar({ ...redigerar, rating: e.target.value })} style={{ width: 150, padding: 8 }} aria-label="Bedömning">
-                      <option value="">Ingen bedömning</option>
-                      {['Stark', 'Intressant', 'Neutral', 'Varning'].map((b) => <option key={b} value={b}>{b}</option>)}
-                    </select>
-                    <select value={redigerar.rank || ''} onChange={(e) => setRedigerar({ ...redigerar, rank: e.target.value })} style={{ width: 120, padding: 8 }} aria-label="Rank">
-                      <option value="">Ingen rank</option>
-                      {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>Rank {i + 1}</option>)}
-                    </select>
-                    <button className="btn" style={{ minHeight: 40 }} onClick={sparaRedigering} disabled={sparar}>{sparar ? 'Sparar…' : 'Spara'}</button>
-                    <button className="btn alt" style={{ minHeight: 40 }} onClick={() => setRedigerar(null)}>Avbryt</button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <p style={{ margin: '8px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{r.comment}</p>
-                  {r.annanStavning && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Stavat ”{r.horse}” i reken</div>}
-                </>
-              )}
-            </div>
-            <div style={{ width: 130, flex: 'none' }}>
-              <label style={{ fontSize: 12 }}>Resultat
-                <input defaultValue={r.result || ''} placeholder="t.ex. 1, 4, galopp" onBlur={(e) => e.target.value !== (r.result || '') && setResult(r.id, e.target.value)} style={{ padding: 8, fontSize: 15 }} />
-              </label>
-              <div className="flex" style={{ gap: 10 }}>
-                {dokumentLank(r) ? (
-                  <Link href={dokumentLank(r)} style={{ fontSize: 13, padding: '8px 0' }} title="Reken kommer från Ny rek-dokumentet">Ändra i dokumentet</Link>
-                ) : (
-                  <button onClick={() => setRedigerar({ id: r.id, comment: r.comment || '', rating: r.rating || '', rank: r.rank || '' })} style={{ background: 'none', border: 0, color: '#16352a', fontSize: 13, cursor: 'pointer', padding: '8px 0', textDecoration: 'underline' }}>Ändra</button>
-                )}
-                <button onClick={() => remove(r.id)} style={{ background: 'none', border: 0, color: '#8b1d1d', fontSize: 13, cursor: 'pointer', padding: '8px 0' }}>Ta bort</button>
-              </div>
-            </div>
-          </article>
-        ))}
+            </section>
+          )}
+        </aside>
       </div>
     </main>
   );
