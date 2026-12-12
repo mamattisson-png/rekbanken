@@ -6,7 +6,7 @@ import { tillState, plockaRank } from '@/lib/anteckning';
 import { rekarFor } from '@/lib/namn';
 import { lasStreamInst, STANDARD } from '@/lib/streamInst';
 import { hamtaEgnaRekar, rakna, pct } from '@/lib/statistik';
-import { fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
+import { fmtDate, fmtOdds, fmtProcent, infoRad } from '@/lib/rek';
 
 const FARG = { Stark: ['#dcefe3', '#14532d'], Intressant: ['#fde7d3', '#8a3b0a'], Neutral: ['#ecebe6', '#3d4a44'], Varning: ['#fbdada', '#8b1d1d'] };
 const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -154,6 +154,7 @@ function Stream() {
                   </div>
                 </div>
               </div>
+              {fokus.info && infoRad(fokus.info) && <div style={{ fontSize: 24, color: '#a9bdb3', marginTop: -12 }}>{infoRad(fokus.info)}</div>}
               {fokus.kommentar && <div style={{ fontSize: 40, lineHeight: 1.4, fontWeight: 500, whiteSpace: 'pre-line' }}>”{fokus.kommentar}”</div>}
               {!fokus.kommentar && not && <div style={{ fontSize: 32, lineHeight: 1.4, color: '#c9d6cf', whiteSpace: 'pre-line' }}>{not}</div>}
               <div style={{ marginTop: 'auto' }}>

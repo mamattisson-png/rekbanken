@@ -74,3 +74,18 @@ alter table public.reks add column if not exists horse_kort text generated alway
   regexp_replace(regexp_replace(lower(horse), '\([^)]*\)', '', 'g'), '[^a-zåäöéü0-9]', '', 'g')
 ) stored;
 create index if not exists reks_user_kort on public.reks (user_id, horse_kort);
+
+-- Tillägg: fakta om hästar från ATG (delas av alla inloggade, inga rekar här)
+create table if not exists public.hastinfo (
+  horse_kort text primary key,
+  namn text,
+  data jsonb not null,
+  uppdaterad timestamptz not null default now()
+);
+alter table public.hastinfo enable row level security;
+drop policy if exists "alla inloggade läser" on public.hastinfo;
+create policy "alla inloggade läser" on public.hastinfo for select to authenticated using (true);
+drop policy if exists "alla inloggade skriver" on public.hastinfo;
+create policy "alla inloggade skriver" on public.hastinfo for insert to authenticated with check (true);
+drop policy if exists "alla inloggade uppdaterar" on public.hastinfo;
+create policy "alla inloggade uppdaterar" on public.hastinfo for update to authenticated using (true) with check (true);

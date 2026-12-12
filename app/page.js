@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
-import { parseStartList, ratingClass, fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
+import { parseStartList, ratingClass, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
+import HastInfo from '@/components/HastInfo';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -41,6 +42,7 @@ export default function Omgang() {
   const [reks, setReks] = useState({});
   const [sel, setSel] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [oppen, setOppen] = useState(null); // häst vars faktaruta visas
 
   useEffect(() => {
     const saved = localStorage.getItem('startlista');
@@ -67,6 +69,10 @@ export default function Omgang() {
     fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => {
       if (d.error) { setFel(d.error); return; }
       setAtgRaces(fromAtg(d));
+      // Spara fakta om hästarna så att hästkortet kan visa dem
+      const fakta = d.lopp.flatMap((l) => l.hastar).filter((h) => h.info && h.name)
+        .map((h) => ({ horse_kort: horseKey(h.name), namn: h.name, data: h.info, uppdaterad: new Date().toISOString() }));
+      if (fakta.length) supabase.from('hastinfo').upsert(fakta).then(() => {});
     }).catch((e) => setFel(String(e)));
   }, [spelId]);
 
@@ -172,10 +178,21 @@ export default function Omgang() {
                       <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>{h.name}</Link>
                       {h.info && <div className="muted" style={{ fontSize: 13 }}>{h.info}</div>}
                       {h.oddsInfo && <div style={{ fontSize: 13, fontWeight: 700, color: '#8a3b0a' }}>{h.oddsInfo}</div>}
+                      {h.info && (
+                        <button onClick={() => setOppen(oppen === h.key ? null : h.key)}
+                          style={{ background: 'none', border: 0, padding: '4px 0', color: '#16352a', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>
+                          {oppen === h.key ? 'Dölj fakta' : 'Fakta om hästen'}
+                        </button>
+                      )}
                       {h.struken && <div style={{ fontSize: 13, color: '#8b1d1d' }}>Struken</div>}
                       {h.resultat && !h.struken && <div style={{ fontSize: 13, fontWeight: 700, color: '#14532d' }}>Resultat: {h.resultat}</div>}
                     </div>
                     <div style={{ flex: '1 1 380px', minWidth: 0 }}>
+                      {oppen === h.key && h.info && (
+                        <div style={{ background: '#faf9f6', border: '1px solid #ebe8df', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
+                          <HastInfo info={h.info} kompakt />
+                        </div>
+                      )}
                       {last ? (
                         <>
                           <div className="flex" style={{ marginBottom: 6 }}>

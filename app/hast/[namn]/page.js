@@ -3,6 +3,7 @@ import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
+import HastInfo from '@/components/HastInfo';
 import { horseKey, ratingClass, fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
 
 const TOPP3 = /^(1|2|3)(:a|:e)?$/;
@@ -13,11 +14,14 @@ export default function Hast({ params }) {
   const [reks, setReks] = useState(null);
   const [redigerar, setRedigerar] = useState(null); // { id, comment, rating, rank }
   const [sparar, setSparar] = useState(false);
+  const [fakta, setFakta] = useState(null);
 
   async function load() {
     const k = horseKey(name);
     const by = await rekarFor([k]);
     setReks(by[k] || []);
+    const { data } = await supabase.from('hastinfo').select('data, uppdaterad').eq('horse_kort', k).maybeSingle();
+    setFakta(data);
   }
   useEffect(() => { load(); }, [name]);
 
@@ -78,6 +82,16 @@ export default function Hast({ params }) {
           <Link href="/ny" className="btn orange">+ Ny rek</Link>
         </div>
       </div>
+
+      {fakta?.data && (
+        <section className="card pad" style={{ marginBottom: 20 }}>
+          <div className="flex" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+            <b>Fakta om hästen</b>
+            <span className="muted" style={{ fontSize: 12 }}>Från ATG, uppdaterad {new Date(fakta.uppdaterad).toLocaleDateString('sv-SE')}</span>
+          </div>
+          <HastInfo info={fakta.data} />
+        </section>
+      )}
 
       {topTags.length > 0 && (
         <div className="flex" style={{ marginBottom: 20 }}>
