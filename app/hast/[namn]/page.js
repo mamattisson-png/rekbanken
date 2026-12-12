@@ -30,7 +30,7 @@ export default function Hast({ params }) {
 
   if (!reks) return <main className="muted">Laddar…</main>;
 
-  const strong = reks.filter((r) => r.rating === 'Stark' && r.result);
+  const strong = reks.filter((r) => !r.forfattare && r.rating === 'Stark' && r.result);
   const strongHit = strong.filter((r) => TOPP3.test(r.result.trim())).length;
   const tagCount = {};
   reks.forEach((r) => (r.tags || []).forEach((t) => (tagCount[t] = (tagCount[t] || 0) + 1)));
@@ -68,7 +68,7 @@ export default function Hast({ params }) {
       {reks.length === 0 && <div className="card pad muted">Inga rekar om {name} ännu.</div>}
       <div style={{ display: 'grid', gap: 12 }}>
         {reks.map((r) => (
-          <article key={r.id} className="card" style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', gap: 18 }}>
+          <article key={r.id} className={'card' + (r.forfattare ? ' annan' : '')} style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', gap: 18 }}>
             <div style={{ width: 150, flex: 'none' }}>
               <div style={{ fontWeight: 700, color: '#16352a' }}>{fmtDate(r.race_date)}</div>
               <div className="muted" style={{ fontSize: 13 }}>{[r.track, r.race].filter(Boolean).join(' · ')}</div>
@@ -80,6 +80,7 @@ export default function Hast({ params }) {
             </div>
             <div style={{ flex: '1 1 380px', minWidth: 0 }}>
               <div className="flex">
+                {r.forfattare && <span className="fran">Från {r.forfattare}</span>}
                 {r.rating && <span className={ratingClass(r.rating)}>{r.rating}</span>}
                 {r.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {r.rank}</span>}
                 {(r.tags || []).map((t) => <span key={t} className="muted" style={{ fontSize: 13 }}>#{t}</span>)}

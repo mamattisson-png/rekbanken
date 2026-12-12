@@ -37,3 +37,5 @@ textarea { line-height:1.5; resize:vertical; }
 .flex { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .msg { padding:10px 14px; border-radius:8px; background:#dcefe3; color:#14532d; font-size:14px; }
 .err { background:#fbdada; color:#8b1d1d; }
+.fran { font-size:12px; font-weight:700; padding:3px 10px; border-radius:12px; background:#dbe7f7; color:#1e3a66; display:inline-block; }
+.annan { background:#f3f7fc; }

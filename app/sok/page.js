@@ -10,7 +10,7 @@ export default function Sok() {
 
   useEffect(() => {
     const t = setTimeout(async () => {
-      let query = supabase.from('reks').select('id, horse, rating, comment, race_date, track').order('race_date', { ascending: false, nullsFirst: false }).limit(60);
+      let query = supabase.from('reks').select('id, horse, rating, comment, race_date, track, forfattare').order('race_date', { ascending: false, nullsFirst: false }).limit(60);
       const s = q.trim().replace(/[%,()]/g, ' ');
       if (s) query = query.or(`horse.ilike.%${s}%,comment.ilike.%${s}%`);
       const { data } = await query;
@@ -33,6 +33,7 @@ export default function Sok() {
               <div className="muted" style={{ fontSize: 13 }}>{fmtDate(r.race_date)}{r.track ? ' · ' + r.track : ''}</div>
             </div>
             <div style={{ flex: '1 1 360px', minWidth: 0 }}>
+              {r.forfattare && <span className="fran" style={{ marginRight: 6 }}>Från {r.forfattare}</span>}
               {r.rating && <span className={ratingClass(r.rating)}>{r.rating}</span>}
               <div style={{ marginTop: 4 }}>{r.comment}</div>
             </div>

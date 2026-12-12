@@ -167,10 +167,12 @@ export default function Omgang() {
               {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6' }}>{race.title} · {race.info}</div>}
               {loading && <div className="row muted">Hämtar rekar…</div>}
               {race.horses.map((h) => {
-                const list = reks[h.key] || [];
+                const alla = reks[h.key] || [];
+                const list = alla.filter((r) => !r.forfattare);
+                const andras = alla.filter((r) => r.forfattare);
                 const last = list[0];
                 return (
-                  <div key={h.nr + h.key} className={'row' + (last ? '' : ' none')} style={h.struken ? { opacity: 0.45, textDecoration: 'line-through' } : undefined}>
+                  <div key={h.nr + h.key} className={'row' + (last || andras.length ? '' : ' none')} style={h.struken ? { opacity: 0.45, textDecoration: 'line-through' } : undefined}>
                     <div className="nr">{h.nr}</div>
                     <div style={{ width: 230, flex: 'none' }}>
                       <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>{h.name}</Link>
@@ -192,7 +194,14 @@ export default function Omgang() {
                           {list.length > 1 && <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontSize: 14 }}>Visa alla {list.length} rekar →</Link>}
                         </>
                       ) : (
-                        <div className="muted">Inga rekar om hästen ännu</div>
+                        <div className="muted">{andras.length ? 'Inga egna rekar' : 'Inga rekar om hästen ännu'}</div>
+                      )}
+                      {andras.length > 0 && (
+                        <div className="annan" style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8 }}>
+                          <span className="fran">Från {andras[0].forfattare}</span>
+                          <span className="muted" style={{ fontSize: 13, marginLeft: 8 }}>{fmtDate(andras[0].race_date)}{andras.length > 1 ? ` · ${andras.length} rekar från andra` : ''}</span>
+                          <div style={{ fontSize: 14, marginTop: 4 }}>”{andras[0].comment}”</div>
+                        </div>
                       )}
                     </div>
                   </div>

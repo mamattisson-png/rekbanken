@@ -61,3 +61,6 @@ alter table public.reks add column if not exists rank int;
 
 -- Tillägg: rank sparas utanför texten
 alter table public.anteckningar add column if not exists meta jsonb not null default '{}';
+
+-- Tillägg: vems rek (tomt = din egen)
+alter table public.reks add column if not exists forfattare text;

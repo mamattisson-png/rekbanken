@@ -37,6 +37,7 @@ export default function Shell({ children }) {
           <Link href="/" className={path === '/' ? 'on' : ''}>Omgång</Link>
           <Link href="/ny" className={on('/ny')}>Ny rek</Link>
           <Link href="/sok" className={on('/sok') || on('/hast')}>Sök</Link>
+          <Link href="/importera" className={on('/importera')}>Importera</Link>
           <Link href="/resultat" className={on('/resultat')}>Resultat</Link>
         </nav>
         <button className="out" onClick={() => supabase.auth.signOut()}>Logga ut</button>
