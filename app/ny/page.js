@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { fmtOdds, fmtProcent } from '@/lib/rek';
 import { mall, tolka, BETYG, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank } from '@/lib/anteckning';
 
 const idag = () => new Date().toLocaleDateString('sv-SE');
@@ -225,6 +226,11 @@ export default function Anteckningar() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span className="nr" style={{ width: 24, height: 24, fontSize: 12, borderRadius: 6 }}>{h.nr}</span>
                     <span style={{ fontWeight: 600, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}{h.struken ? ' · struken' : ''}</span>
+                    {(h.odds || h.spelprocent != null) && (
+                      <span style={{ fontSize: 12, fontWeight: 700, color: '#8a3b0a', whiteSpace: 'nowrap' }}>
+                        {[h.odds && fmtOdds(h.odds), h.spelprocent != null && fmtProcent(h.spelprocent)].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
                     <select value={rank[lopp.avd + ':' + h.nr] || ''} onChange={(e) => satt(h.nr, 'rank', e.target.value ? Number(e.target.value) : null)}
                       aria-label={'Rank för ' + h.name} style={{ width: 74, padding: '4px 6px', fontSize: 13 }}>
                       <option value="">Rank</option>

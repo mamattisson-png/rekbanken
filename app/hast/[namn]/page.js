@@ -2,7 +2,7 @@
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { horseKey, ratingClass, fmtDate } from '@/lib/rek';
+import { horseKey, ratingClass, fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
 
 const TOPP3 = /^(1|2|3)(:a|:e)?$/;
 
@@ -72,9 +72,12 @@ export default function Hast({ params }) {
             <div style={{ width: 150, flex: 'none' }}>
               <div style={{ fontWeight: 700, color: '#16352a' }}>{fmtDate(r.race_date)}</div>
               <div className="muted" style={{ fontSize: 13 }}>{[r.track, r.race].filter(Boolean).join(' · ')}</div>
-              {(r.spar || r.distans) && (
+              {(r.spar || r.distans || r.odds) && (
                 <div style={{ fontSize: 13, marginTop: 4, fontWeight: 600, color: '#3d4a44' }}>
                   {[r.spar && `Spår ${r.spar}`, r.startmetod, r.distans && `${r.distans} m`].filter(Boolean).join(' · ')}
+                  {(r.odds || r.spelprocent != null) && (
+                    <div style={{ color: '#8a3b0a' }}>{[r.odds && `Odds ${fmtOdds(r.odds)}`, r.spelprocent != null && `Spelad ${fmtProcent(r.spelprocent)}`].filter(Boolean).join(' · ')}</div>
+                  )}
                 </div>
               )}
             </div>

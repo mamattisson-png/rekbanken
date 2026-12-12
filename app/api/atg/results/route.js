@@ -18,8 +18,8 @@ export async function GET(req) {
     auth: { persistSession: false }
   });
 
-  const { data: reks, error } = await db.from('reks').select('id, horse_key, result, spar')
-    .eq('race_date', date).or('result.is.null,result.eq.,spar.is.null');
+  const { data: reks, error } = await db.from('reks').select('id, horse_key, result, spar, odds')
+    .eq('race_date', date).or('result.is.null,result.eq.,spar.is.null,odds.is.null');
   if (error) return Response.json({ error: error.message }, { status: 500 });
   if (!reks.length) return Response.json({ date, saknade: 0, ifyllda: 0 });
 
@@ -63,6 +63,7 @@ export async function GET(req) {
     if (t.datum) { u.race_date = t.datum; if (t.bana) u.track = t.bana; }
     if (hit.res && !r.result) u.result = hit.res;
     if (hit.spar && r.spar == null) Object.assign(u, { spar: hit.spar, start_nr: hit.start_nr, distans: hit.distans, startmetod: hit.startmetod });
+    if (hit.odds && r.odds == null && hit.res) Object.assign(u, { odds: hit.odds, spelprocent: hit.spelprocent });
     if (Object.keys(u).length) uppdateringar.push({ id: r.id, u });
   }
   let ifyllda = 0;

@@ -3,7 +3,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { tillState, plockaRank } from '@/lib/anteckning';
-import { fmtDate } from '@/lib/rek';
+import { fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
 
 const FARG = { Stark: ['#dcefe3', '#14532d'], Intressant: ['#fde7d3', '#8a3b0a'], Neutral: ['#ecebe6', '#3d4a44'], Varning: ['#fbdada', '#8b1d1d'] };
 const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -51,7 +51,7 @@ function Stream() {
     (async () => {
       const by = {};
       for (let k = 0; k < keys.length; k += 150) {
-        const { data } = await supabase.from('reks').select('horse_key, race_date, track, comment, result, source, forfattare')
+        const { data } = await supabase.from('reks').select('horse_key, race_date, track, comment, result, source, forfattare, odds')
           .in('horse_key', keys.slice(k, k + 150)).neq('source', 'app:' + gameId)
           .order('race_date', { ascending: false, nullsFirst: false });
         for (const r of data || []) if ((by[r.horse_key] ||= []).length < 2) by[r.horse_key].push(r);
@@ -142,7 +142,7 @@ function Stream() {
                   <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 68, fontWeight: 700, lineHeight: 1.05 }}>{fokus.name}</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 10, fontSize: 26, color: '#a9bdb3' }}>
                     {fokus.betyg && <span style={pill(fokus.betyg, true)}>{fokus.betyg}</span>}
-                    <span>{[`Nr ${fokus.nr}`, fokus.spar && `Spår ${fokus.spar}`, fokus.kusk].filter(Boolean).join(' · ')}</span>
+                    <span>{[`Nr ${fokus.nr}`, fokus.spar && `Spår ${fokus.spar}`, fokus.kusk, fokus.odds && `Odds ${fmtOdds(fokus.odds)}`, fokus.spelprocent != null && `${spel.typ} ${fmtProcent(fokus.spelprocent)}`].filter(Boolean).join(' · ')}</span>
                   </div>
                 </div>
               </div>
@@ -155,7 +155,7 @@ function Stream() {
                     <div key={k} style={{ flex: 1, minWidth: 0, background: '#0f241c', borderRadius: 18, padding: '20px 24px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 20, color: '#a9bdb3' }}>
                         <span>{x.forfattare ? <b style={{ color: '#9cc0f0' }}>Från {x.forfattare} · </b> : null}{fmtDate(x.race_date)}{x.track ? ' · ' + x.track : ''}</span>
-                        {x.result && <span style={{ fontWeight: 700, color: resFarg(x.result) }}>{/^\d+$/.test(x.result) ? x.result + ':a' : x.result}</span>}
+                        {x.result && <span style={{ fontWeight: 700, color: resFarg(x.result) }}>{/^\d+$/.test(x.result) ? x.result + ':a' : x.result}{x.odds ? ` · ${fmtOdds(x.odds)}` : ''}</span>}
                       </div>
                       <div style={{ fontSize: 24, lineHeight: 1.4, marginTop: 8, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{x.comment}</div>
                     </div>

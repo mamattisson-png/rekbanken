@@ -64,3 +64,7 @@ alter table public.anteckningar add column if not exists meta jsonb not null def
 
 -- Tillägg: vems rek (tomt = din egen)
 alter table public.reks add column if not exists forfattare text;
+
+-- Tillägg: odds och spelprocent (sparas när resultatet hämtas)
+alter table public.reks add column if not exists odds numeric;
+alter table public.reks add column if not exists spelprocent numeric;

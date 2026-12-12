@@ -1,4 +1,4 @@
-import { spelForDatum, hamtaSpel } from '@/lib/atg';
+import { spelForDatum, hamtaSpel, rataStart } from '@/lib/atg';
 
 export const preferredRegion = 'arn1';
 export const dynamic = 'force-dynamic';
@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req) {
   const q = new URL(req.url).searchParams;
   try {
+    if (q.get('game') && q.get('raw')) return Response.json(await rataStart(q.get('game')));
     if (q.get('game')) return Response.json(await hamtaSpel(q.get('game')));
     const date = q.get('date');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return Response.json({ error: 'date saknas' }, { status: 400 });

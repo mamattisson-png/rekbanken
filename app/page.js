@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { parseStartList, ratingClass, fmtDate } from '@/lib/rek';
+import { parseStartList, ratingClass, fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -22,7 +22,8 @@ function fromAtg(spel) {
         h.spar && `Spår ${h.spar}`,
         h.distans && l.distans && h.distans !== l.distans && `${h.distans} m (+${h.distans - l.distans})`,
         h.kusk
-      ].filter(Boolean).join(' · ')
+      ].filter(Boolean).join(' · '),
+      oddsInfo: [h.odds && `Odds ${fmtOdds(h.odds)}`, h.spelprocent != null && `${spel.typ} ${fmtProcent(h.spelprocent)}`].filter(Boolean).join(' · ')
     }))
   }));
 }
@@ -177,6 +178,7 @@ export default function Omgang() {
                     <div style={{ width: 230, flex: 'none' }}>
                       <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>{h.name}</Link>
                       {h.info && <div className="muted" style={{ fontSize: 13 }}>{h.info}</div>}
+                      {h.oddsInfo && <div style={{ fontSize: 13, fontWeight: 700, color: '#8a3b0a' }}>{h.oddsInfo}</div>}
                       {h.struken && <div style={{ fontSize: 13, color: '#8b1d1d' }}>Struken</div>}
                       {h.resultat && !h.struken && <div style={{ fontSize: 13, fontWeight: 700, color: '#14532d' }}>Resultat: {h.resultat}</div>}
                     </div>
