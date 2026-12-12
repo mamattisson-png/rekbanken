@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { autoResultat } from '@/lib/results';
 
 export default function Shell({ children }) {
   const path = usePathname();
@@ -19,6 +20,10 @@ export default function Shell({ children }) {
     if (session === null && path !== '/login') router.replace('/login');
   }, [session, path, router]);
 
+  useEffect(() => {
+    if (session) autoResultat().catch(() => {});
+  }, [session]);
+
   if (path === '/login') return children;
   if (!session) return <main className="muted">Laddar…</main>;
 
@@ -31,6 +36,7 @@ export default function Shell({ children }) {
           <Link href="/" className={path === '/' ? 'on' : ''}>Omgång</Link>
           <Link href="/ny" className={on('/ny')}>Ny rek</Link>
           <Link href="/sok" className={on('/sok') || on('/hast')}>Sök</Link>
+          <Link href="/resultat" className={on('/resultat')}>Resultat</Link>
         </nav>
         <button className="out" onClick={() => supabase.auth.signOut()}>Logga ut</button>
       </header>
