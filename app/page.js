@@ -68,6 +68,15 @@ export default function Omgang() {
     }).catch((e) => setFel(String(e)));
   }, [spelId]);
 
+  // Uppdatera startlistan (strykningar, resultat) varannan minut
+  useEffect(() => {
+    if (mode !== 'atg' || !spelId) return;
+    const id = setInterval(() => {
+      fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => { if (!d.error && d.lopp) setAtgRaces(fromAtg(d)); }).catch(() => {});
+    }, 120000);
+    return () => clearInterval(id);
+  }, [mode, spelId]);
+
   const pasted = useMemo(() => parseStartList(text), [text]);
   const races = mode === 'atg' ? atgRaces || [] : editing ? [] : pasted;
   const keys = useMemo(() => [...new Set(races.flatMap((r) => r.horses.map((h) => h.key)))], [races]);

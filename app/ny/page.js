@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { tolka, BETYG, tillState, tillText } from '@/lib/anteckning';
+import { mall, tolka, BETYG, tillState, andraIText, avdVid, markeraStrukna } from '@/lib/anteckning';
 
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -11,12 +11,15 @@ export default function Anteckningar() {
   const [spelLista, setSpelLista] = useState(null);
   const [spelId, setSpelId] = useState(null);
   const [spel, setSpel] = useState(null);
-  const [st, setSt] = useState(null);
+  const [text, setText] = useState('');
+  const [avd, setAvd] = useState(1);
   const [status, setStatus] = useState('');
   const [fel, setFel] = useState('');
   const [busy, setBusy] = useState(false);
-  const [sparad, setSparad] = useState(null); // tid för senaste sparning
+  const [sparad, setSparad] = useState(null);
+  const [nyaStrukna, setNyaStrukna] = useState([]);
   const laddat = useRef(false);
+  const ruta = useRef(null);
 
   useEffect(() => {
     setSpelLista(null); setSpelId(null); setSpel(null); setFel('');
@@ -30,30 +33,47 @@ export default function Anteckningar() {
   useEffect(() => {
     if (!spelId) return;
     laddat.current = false;
-    setSpel(null); setSt(null); setStatus(''); setSparad(null);
+    setSpel(null); setText(''); setStatus(''); setSparad(null); setAvd(1);
     (async () => {
       const r = await fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((x) => x.json());
       if (r.error) { setFel(r.error); return; }
       setSpel(r);
       const { data } = await supabase.from('anteckningar').select('text, updated_at').eq('game_id', spelId).maybeSingle();
       const utkast = localStorage.getItem('utkast:' + spelId);
-      if (utkast && (!data || utkast !== data.text)) { setSt(tillState(utkast, r)); setStatus('Osparat utkast återställt'); }
-      else if (data) { setSt(tillState(data.text, r)); setSparad(data.updated_at); }
-      else setSt(tillState('', r));
+      if (utkast && (!data || utkast !== data.text)) { setText(markeraStrukna(utkast, r)); setStatus('Osparat utkast återställt'); }
+      else if (data) { setText(markeraStrukna(data.text, r)); setSparad(data.updated_at); }
+      else setText(mall(r));
       laddat.current = true;
     })();
   }, [spelId]);
 
-  const text = useMemo(() => (spel && st ? tillText(st, spel) : ''), [st, spel]);
+  // Kolla strykningar hos ATG varannan minut medan sidan är öppen
   useEffect(() => {
-    if (laddat.current && spelId && text) localStorage.setItem('utkast:' + spelId, text);
+    if (!spelId || !spel) return;
+    const id = setInterval(async () => {
+      try {
+        const r = await fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((x) => x.json());
+        if (r.error || !r.lopp) return;
+        const fore = new Set(spel.lopp.flatMap((l) => l.hastar.filter((h) => h.struken).map((h) => l.avd + ':' + h.nr)));
+        const nya = r.lopp.flatMap((l) => l.hastar.filter((h) => h.struken && !fore.has(l.avd + ':' + h.nr)).map((h) => `${l.titel}: ${h.nr} ${h.name}`));
+        setSpel(r);
+        setText((t) => markeraStrukna(t, r));
+        if (nya.length) setNyaStrukna((x) => [...x, ...nya]);
+      } catch {}
+    }, 120000);
+    return () => clearInterval(id);
+  }, [spelId, spel]);
+
+  useEffect(() => {
+    if (laddat.current && spelId) localStorage.setItem('utkast:' + spelId, text);
   }, [text, spelId]);
 
-  const rader = useMemo(() => (spel && text ? tolka(text, spel) : []), [text, spel]);
+  const rader = useMemo(() => (spel ? tolka(text, spel) : []), [text, spel]);
+  const st = useMemo(() => (spel ? tillState(text, spel) : null), [text, spel]);
+  const lopp = spel?.lopp.find((l) => l.avd === avd) || spel?.lopp[0];
 
-  const andraHast = (avd, nr, falt, varde) =>
-    setSt((s) => ({ ...s, [avd]: { ...s[avd], hastar: { ...s[avd].hastar, [nr]: { ...s[avd].hastar[nr], [falt]: varde } } } }));
-  const andraNot = (avd, varde) => setSt((s) => ({ ...s, [avd]: { ...s[avd], not: varde } }));
+  const folj = () => { const el = ruta.current; if (el && spel) setAvd(avdVid(el.value, el.selectionStart)); };
+  const satt = (nr, typ, varde) => setText((t) => andraIText(t, lopp.avd, nr, typ, varde));
 
   async function spara() {
     if (!spel) return;
@@ -65,7 +85,6 @@ export default function Anteckningar() {
       { onConflict: 'user_id,game_id' }
     );
     if (e1) { setBusy(false); setStatus('Kunde inte spara: ' + e1.message); return; }
-    // Behåll resultat som redan hämtats
     const { data: gamla } = await supabase.from('reks').select('horse_key, result').eq('source', source);
     const res = Object.fromEntries((gamla || []).filter((g) => g.result).map((g) => [g.horse_key, g.result]));
     await supabase.from('reks').delete().eq('source', source);
@@ -84,18 +103,14 @@ export default function Anteckningar() {
   }
 
   function aterstall() {
-    if (!spel || !window.confirm('Tömma alla fält? Det du skrivit försvinner om du inte sparat.')) return;
-    setSt(tillState('', spel));
+    if (!spel || !window.confirm('Ersätta texten med en tom mall? Det du skrivit försvinner om du inte sparat.')) return;
+    setText(mall(spel));
   }
 
   return (
-    <main style={{ maxWidth: 1000 }}>
-      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <div>
-          <div className="eyebrow">Anteckningar</div>
-          <h1>Skriv rekar</h1>
-        </div>
-      </div>
+    <main style={{ maxWidth: 1240 }}>
+      <div className="eyebrow">Anteckningar</div>
+      <h1>Skriv rekar</h1>
 
       <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
         <label style={{ width: 180 }}>Dag<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
@@ -116,66 +131,83 @@ export default function Anteckningar() {
 
       {spelId && !spel && !fel && <div className="muted" style={{ marginTop: 20 }}>Hämtar startlistan…</div>}
 
+      {nyaStrukna.length > 0 && (
+        <div className="msg err" style={{ marginTop: 16, display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <span><b>Ny strykning:</b> {nyaStrukna.join(' · ')}. Markerad i dokumentet.</span>
+          <button onClick={() => setNyaStrukna([])} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'inherit', fontWeight: 600 }}>OK</button>
+        </div>
+      )}
+
       {spel && st && (
-        <>
-          {spel.lopp.map((l) => (
-            <section key={l.avd} className="card" style={{ marginTop: 16, overflow: 'hidden' }}>
-              <div style={{ padding: '12px 18px', background: '#16352a', color: '#fff', fontWeight: 600 }}>
-                {l.titel} <span style={{ fontWeight: 400, color: '#c9d6cf' }}>· {[l.bana, l.loppNr && `Lopp ${l.loppNr}`, l.distans && `${l.distans} m`, l.startmetod, klock(l.start)].filter(Boolean).join(' · ')}</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 16, alignItems: 'flex-start' }}>
+          {/* Dokumentet */}
+          <section className="card" style={{ flex: '999 1 560px', minWidth: 0, overflow: 'hidden' }}>
+            <textarea
+              ref={ruta}
+              value={text}
+              onChange={(e) => { setText(e.target.value); folj(); }}
+              onSelect={folj}
+              onClick={folj}
+              onKeyUp={folj}
+              onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); spara(); } }}
+              spellCheck={false}
+              style={{ border: 0, borderRadius: 0, minHeight: '75vh', fontSize: 16, lineHeight: 1.7, padding: '22px 26px', resize: 'vertical', display: 'block' }}
+            />
+            <div className="flex" style={{ padding: '12px 16px', borderTop: '1px solid #ebe8df', justifyContent: 'space-between' }}>
+              <div className="flex">
+                <button className="btn" onClick={spara} disabled={busy}>{busy ? 'Sparar…' : 'Spara'}</button>
+                <button className="btn alt" onClick={aterstall}>Tom mall</button>
               </div>
-              {l.hastar.map((h) => {
-                const v = st[l.avd].hastar[h.nr] || {};
-                return (
-                  <div key={h.nr} className="row" style={{ alignItems: 'center', gap: 12, padding: '10px 18px', opacity: h.struken ? 0.45 : 1 }}>
-                    <div className="nr" style={{ width: 30, height: 30, fontSize: 14 }}>{h.nr}</div>
-                    <div style={{ width: 190, flex: 'none' }}>
-                      <div style={{ fontWeight: 600, textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}</div>
-                      <div className="muted" style={{ fontSize: 12 }}>{[h.spar && `Spår ${h.spar}`, h.kusk].filter(Boolean).join(' · ')}</div>
-                    </div>
-                    <textarea
-                      value={v.kommentar || ''}
-                      onChange={(e) => andraHast(l.avd, h.nr, 'kommentar', e.target.value)}
-                      onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); spara(); } }}
-                      rows={Math.max(1, (v.kommentar || '').split('\n').length)}
-                      placeholder="Kommentar…"
-                      style={{ flex: '1 1 260px', minWidth: 0, resize: 'none', padding: '8px 10px', fontSize: 15, lineHeight: 1.45 }}
-                    />
-                    <div className="flex" style={{ gap: 4, flex: 'none' }}>
-                      {BETYG.map((b) => (
-                        <button key={b} type="button" title={b}
-                          className={'tag tag-' + b.toLowerCase()}
-                          onClick={() => andraHast(l.avd, h.nr, 'betyg', v.betyg === b ? null : b)}
-                          style={{ border: v.betyg === b ? '2px solid currentColor' : '2px solid transparent', opacity: v.betyg && v.betyg !== b ? 0.35 : 1, cursor: 'pointer', fontSize: 12, padding: '6px 9px', minHeight: 32 }}>
-                          {b}
-                        </button>
-                      ))}
-                    </div>
-                    <select value={v.rank || ''} onChange={(e) => andraHast(l.avd, h.nr, 'rank', e.target.value ? Number(e.target.value) : null)}
-                      aria-label={'Rank för ' + h.name} style={{ width: 92, flex: 'none', padding: '7px 8px', fontSize: 14 }}>
+              <span className="muted" style={{ fontSize: 14 }}>
+                {rader.length} hästar med rek · {status || (sparad ? 'Senast sparad ' + new Date(sparad).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }) : 'Ctrl+S sparar')}
+              </span>
+            </div>
+          </section>
+
+          {/* Panelen följer avdelningen du skriver i */}
+          <aside className="card" style={{ flex: '1 1 340px', position: 'sticky', top: 12, maxHeight: 'calc(100vh - 24px)', overflow: 'auto' }}>
+            <div style={{ padding: '10px 14px', background: '#16352a', color: '#fff' }}>
+              <div className="flex" style={{ gap: 6 }}>
+                {spel.lopp.map((l) => (
+                  <button key={l.avd} onClick={() => setAvd(l.avd)}
+                    style={{ font: 'inherit', fontSize: 13, fontWeight: 600, minHeight: 32, padding: '0 10px', borderRadius: 16, cursor: 'pointer',
+                      border: '1px solid #4a6b5e', background: l.avd === lopp.avd ? '#e8833a' : 'transparent', color: l.avd === lopp.avd ? '#1c1f1d' : '#c9d6cf' }}>
+                    {l.avd}
+                  </button>
+                ))}
+              </div>
+              <div style={{ marginTop: 8, fontWeight: 600 }}>{lopp.titel} <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 13 }}>· {[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></div>
+            </div>
+            {lopp.hastar.map((h) => {
+              const v = st[lopp.avd]?.hastar[h.nr] || {};
+              return (
+                <div key={h.nr} style={{ padding: '8px 14px', borderBottom: '1px solid #ebe8df', opacity: h.struken ? 0.4 : 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className="nr" style={{ width: 24, height: 24, fontSize: 12, borderRadius: 6 }}>{h.nr}</span>
+                    <span style={{ fontWeight: 600, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}{h.struken ? ' · struken' : ''}</span>
+                    <select value={v.rank || ''} onChange={(e) => satt(h.nr, 'rank', e.target.value ? Number(e.target.value) : null)}
+                      aria-label={'Rank för ' + h.name} style={{ width: 74, padding: '4px 6px', fontSize: 13 }}>
                       <option value="">Rank</option>
-                      {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>Rank {i + 1}</option>)}
+                      {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
                     </select>
                   </div>
-                );
-              })}
-              <div style={{ padding: '10px 18px 14px', background: '#faf9f6' }}>
-                <textarea value={st[l.avd].not} onChange={(e) => andraNot(l.avd, e.target.value)}
-                  rows={Math.max(2, st[l.avd].not.split('\n').length)}
-                  placeholder="Om loppet: spetsstrid, upplägg… Nämner du en häst vid namn läggs texten till på dess rek."
-                  style={{ resize: 'vertical', fontSize: 15, lineHeight: 1.5 }} />
-              </div>
-            </section>
-          ))}
-          <div className="card" style={{ position: 'sticky', bottom: 12, marginTop: 16, padding: '12px 16px', display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 18px rgba(0,0,0,.08)' }}>
-            <div className="flex">
-              <button className="btn" onClick={spara} disabled={busy}>{busy ? 'Sparar…' : 'Spara'}</button>
-              <button className="btn alt" onClick={aterstall}>Töm</button>
+                  <div className="flex" style={{ gap: 4, marginTop: 6, paddingLeft: 32 }}>
+                    {BETYG.map((b) => (
+                      <button key={b} type="button" className={'tag tag-' + b.toLowerCase()}
+                        onClick={() => satt(h.nr, 'betyg', v.betyg === b ? null : b)}
+                        style={{ border: v.betyg === b ? '2px solid currentColor' : '2px solid transparent', opacity: v.betyg && v.betyg !== b ? 0.35 : 1, cursor: 'pointer', fontSize: 11, padding: '4px 8px', minHeight: 28 }}>
+                        {b}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="muted" style={{ padding: '10px 14px', fontSize: 12 }}>
+              Panelen följer avdelningen där markören står. Valen skrivs in på hästens rad i dokumentet.
             </div>
-            <span className="muted" style={{ fontSize: 14 }}>
-              {rader.length} hästar med rek · {status || (sparad ? 'Senast sparad ' + new Date(sparad).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }) : 'Inte sparad än · Ctrl+S sparar')}
-            </span>
-          </div>
-        </>
+          </aside>
+        </div>
       )}
     </main>
   );
