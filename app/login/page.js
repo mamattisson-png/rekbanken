@@ -1,7 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import { supabase, sattKomIhag, komIhag } from '@/lib/supabase';
 
 export default function Login() {
   const router = useRouter();
@@ -12,6 +12,12 @@ export default function Login() {
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [minns, setMinns] = useState(true);
+
+  useEffect(() => {
+    setMinns(komIhag());
+    try { const e = localStorage.getItem('rekbanken-epost'); if (e) setEmail(e); } catch {}
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -39,6 +45,8 @@ export default function Login() {
       return;
     }
     setBusy(true);
+    sattKomIhag(minns);
+    try { if (minns) localStorage.setItem('rekbanken-epost', email); else localStorage.removeItem('rekbanken-epost'); } catch {}
     const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
     setBusy(false);
     if (error) setErr(error.message.toLowerCase().includes('confirm') ? 'Du behöver bekräfta din e-post först. Kolla inkorgen.' : 'Fel e-post eller lösenord.');
@@ -68,6 +76,12 @@ export default function Login() {
           )}
           {lage === 'skapa' && (
             <label>Upprepa lösenord<input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} required autoComplete="new-password" /></label>
+          )}
+          {lage === 'in' && (
+            <label style={{ flexDirection: 'row', alignItems: 'center', gap: 10, fontWeight: 500, fontSize: 15, cursor: 'pointer' }}>
+              <input type="checkbox" checked={minns} onChange={(e) => setMinns(e.target.checked)} style={{ width: 20, height: 20, flex: 'none' }} />
+              Kom ihåg mig
+            </label>
           )}
           {err && <div className="msg err">{err}</div>}
           {info && <div className="msg">{info}</div>}
