@@ -18,20 +18,20 @@ export async function GET(req) {
     auth: { persistSession: false }
   });
 
-  const { data: reks, error } = await db.from('reks').select('id, horse_key, result, spar, odds')
+  const { data: reks, error } = await db.from('reks').select('id, horse_kort, result, spar, odds')
     .eq('race_date', date).or('result.is.null,result.eq.,spar.is.null,odds.is.null');
   if (error) return Response.json({ error: error.message }, { status: 500 });
   if (!reks.length) return Response.json({ date, saknade: 0, ifyllda: 0 });
 
   let karta;
   try {
-    karta = await resultatForDatum(date, new Set(reks.map((r) => r.horse_key)));
+    karta = await resultatForDatum(date, new Set(reks.map((r) => r.horse_kort)));
   } catch (e) {
     return Response.json({ date, error: 'Kunde inte hämta från ATG: ' + e.message }, { status: 502 });
   }
 
   // Hästar som inte hittades: datumet i dokumentet kan vara fel. Prova närliggande dagar.
-  const traffar = new Map(reks.filter((r) => karta.has(r.horse_key)).map((r) => [r.id, { hit: karta.get(r.horse_key) }]));
+  const traffar = new Map(reks.filter((r) => karta.has(r.horse_kort)).map((r) => [r.id, { hit: karta.get(r.horse_kort) }]));
   let kvar = reks.filter((r) => !traffar.has(r.id) && !r.result);
   let flyttade = 0;
   for (const off of [1, -1, 2, -2, 3, -3]) {
@@ -42,12 +42,12 @@ export async function GET(req) {
     if (alt >= new Date().toISOString().slice(0, 10)) continue;
     let altKarta;
     try { altKarta = await resultatForDatum(alt); } catch { continue; }
-    const hits = kvar.filter((r) => altKarta.get(r.horse_key)?.res);
+    const hits = kvar.filter((r) => altKarta.get(r.horse_kort)?.res);
     // Flytta bara om flera hästar pekar på samma dag (annars kan det vara en annan start)
     const ok = hits.length >= 2 ? hits.length >= Math.ceil(kvar.length * 0.3) : hits.length === 1 && kvar.length === 1 && Math.abs(off) === 1;
     if (!ok) continue;
     for (const r of hits) {
-      const hit = altKarta.get(r.horse_key);
+      const hit = altKarta.get(r.horse_kort);
       traffar.set(r.id, { hit, datum: alt, bana: hit.track });
       flyttade++;
     }

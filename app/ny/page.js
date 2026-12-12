@@ -24,14 +24,23 @@ export default function Anteckningar() {
   const laddat = useRef(false);
   const ruta = useRef(null);
 
+  // Öppnad från hästkortet: /ny?game=...&date=...
+  const [onskatSpel, setOnskatSpel] = useState(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('date')) setDate(q.get('date'));
+    if (q.get('game')) setOnskatSpel(q.get('game'));
+  }, []);
+
   useEffect(() => {
     setSpelLista(null); setSpelId(null); setSpel(null); setFel('');
     fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => {
       if (d.error) { setFel(d.error); setSpelLista([]); return; }
       setSpelLista(d.spel);
-      if (d.spel.length) setSpelId(d.spel[0].id);
+      const valt = onskatSpel && d.spel.find((x) => x.id === onskatSpel);
+      if (valt) setSpelId(valt.id); else if (d.spel.length) setSpelId(d.spel[0].id);
     }).catch((e) => { setFel(String(e)); setSpelLista([]); });
-  }, [date]);
+  }, [date, onskatSpel]);
 
   useEffect(() => {
     if (!spelId) return;
@@ -105,15 +114,15 @@ export default function Anteckningar() {
       { onConflict: 'user_id,game_id' }
     );
     if (e1) { setBusy(false); setStatus('Kunde inte spara: ' + e1.message); return; }
-    const { data: gamla } = await supabase.from('reks').select('horse_key, result').eq('source', source);
-    const res = Object.fromEntries((gamla || []).filter((g) => g.result).map((g) => [g.horse_key, g.result]));
+    const { data: gamla } = await supabase.from('reks').select('horse_kort, result').eq('source', source);
+    const res = Object.fromEntries((gamla || []).filter((g) => g.result).map((g) => [g.horse_kort, g.result]));
     await supabase.from('reks').delete().eq('source', source);
     const nya = rader.map(({ avd: _a, ...r }) => ({ ...r, race_date: date, source, result: null }));
     let fel2 = null;
     if (nya.length) {
-      const { data: ins, error } = await supabase.from('reks').insert(nya).select('id, horse_key');
+      const { data: ins, error } = await supabase.from('reks').insert(nya).select('id, horse_kort');
       fel2 = error;
-      for (const x of ins || []) if (res[x.horse_key]) await supabase.from('reks').update({ result: res[x.horse_key] }).eq('id', x.id);
+      for (const x of ins || []) if (res[x.horse_kort]) await supabase.from('reks').update({ result: res[x.horse_kort] }).eq('id', x.id);
     }
     setBusy(false);
     if (fel2) { setStatus('Anteckningen sparades men inte rekarna: ' + fel2.message); return; }

@@ -68,3 +68,9 @@ alter table public.reks add column if not exists forfattare text;
 -- Tillägg: odds och spelprocent (sparas när resultatet hämtas)
 alter table public.reks add column if not exists odds numeric;
 alter table public.reks add column if not exists spelprocent numeric;
+
+-- Tillägg: tåligare namnnyckel (utan mellanslag, punkter, apostrofer, bindestreck)
+alter table public.reks add column if not exists horse_kort text generated always as (
+  regexp_replace(regexp_replace(lower(horse), '\([^)]*\)', '', 'g'), '[^a-zåäöéü0-9]', '', 'g')
+) stored;
+create index if not exists reks_user_kort on public.reks (user_id, horse_kort);

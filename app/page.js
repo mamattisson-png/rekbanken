@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { rekarFor } from '@/lib/namn';
 import { parseStartList, ratingClass, fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
 
 const EXEMPEL = `V75-1
@@ -85,15 +86,7 @@ export default function Omgang() {
   useEffect(() => {
     if (!keys.length) return;
     setLoading(true);
-    const chunks = [];
-    for (let i = 0; i < keys.length; i += 150) chunks.push(keys.slice(i, i + 150));
-    Promise.all(chunks.map((c) => supabase.from('reks').select('*').in('horse_key', c)
-      .order('race_date', { ascending: false, nullsFirst: false }))).then((res) => {
-      const by = {};
-      for (const { data } of res) for (const r of data || []) (by[r.horse_key] ||= []).push(r);
-      setReks(by);
-      setLoading(false);
-    });
+    rekarFor(keys).then((by) => { setReks(by); setLoading(false); });
   }, [keys]);
 
   const withRek = keys.filter((k) => reks[k]?.length).length;
@@ -191,6 +184,7 @@ export default function Omgang() {
                             <span className="muted" style={{ fontSize: 13 }}>
                               {list.length} {list.length === 1 ? 'rek' : 'rekar'} · senast {fmtDate(last.race_date)}{last.track ? ' · ' + last.track : ''}
                             </span>
+                            {list.some((r) => r.annanStavning) && <span style={{ fontSize: 12, color: '#8a3b0a' }}>(även stavat ”{list.find((r) => r.annanStavning).horse}”)</span>}
                           </div>
                           <div style={{ lineHeight: 1.45 }}>”{last.comment}”</div>
                           {list.length > 1 && <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontSize: 14 }}>Visa alla {list.length} rekar →</Link>}

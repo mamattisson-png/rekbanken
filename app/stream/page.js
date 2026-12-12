@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { tillState, plockaRank } from '@/lib/anteckning';
+import { rekarFor } from '@/lib/namn';
 import { fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
 
 const FARG = { Stark: ['#dcefe3', '#14532d'], Intressant: ['#fde7d3', '#8a3b0a'], Neutral: ['#ecebe6', '#3d4a44'], Varning: ['#fbdada', '#8b1d1d'] };
@@ -48,16 +49,10 @@ function Stream() {
   useEffect(() => {
     if (!spel) return;
     const keys = [...new Set(spel.lopp.flatMap((l) => l.hastar.map((h) => h.key)))];
-    (async () => {
-      const by = {};
-      for (let k = 0; k < keys.length; k += 150) {
-        const { data } = await supabase.from('reks').select('horse_key, race_date, track, comment, result, source, forfattare, odds')
-          .in('horse_key', keys.slice(k, k + 150)).neq('source', 'app:' + gameId)
-          .order('race_date', { ascending: false, nullsFirst: false });
-        for (const r of data || []) if ((by[r.horse_key] ||= []).length < 2) by[r.horse_key].push(r);
-      }
-      setHist(by);
-    })();
+    rekarFor(keys, {
+      kolumner: 'horse_kort, horse, race_date, track, comment, result, source, forfattare, odds',
+      filter: (q) => q.neq('source', 'app:' + gameId)
+    }).then((by) => setHist(Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v.slice(0, 2)]))));
   }, [spel, gameId]);
 
   const lopp = spel?.lopp.find((l) => l.avd === avd);

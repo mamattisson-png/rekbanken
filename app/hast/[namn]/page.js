@@ -2,6 +2,7 @@
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { rekarFor } from '@/lib/namn';
 import { horseKey, ratingClass, fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
 
 const TOPP3 = /^(1|2|3)(:a|:e)?$/;
@@ -10,11 +11,13 @@ export default function Hast({ params }) {
   const { namn } = use(params);
   const name = decodeURIComponent(namn);
   const [reks, setReks] = useState(null);
+  const [redigerar, setRedigerar] = useState(null); // { id, comment, rating, rank }
+  const [sparar, setSparar] = useState(false);
 
   async function load() {
-    const { data } = await supabase.from('reks').select('*').eq('horse_key', horseKey(name))
-      .order('race_date', { ascending: false, nullsFirst: false });
-    setReks(data || []);
+    const k = horseKey(name);
+    const by = await rekarFor([k]);
+    setReks(by[k] || []);
   }
   useEffect(() => { load(); }, [name]);
 
@@ -22,8 +25,26 @@ export default function Hast({ params }) {
     await supabase.from('reks').update({ result }).eq('id', id);
     setReks((r) => r.map((x) => (x.id === id ? { ...x, result } : x)));
   }
+  async function sparaRedigering() {
+    const { id, comment, rating, rank } = redigerar;
+    setSparar(true);
+    const u = { comment, rating: rating || null, rank: rank ? Number(rank) : null };
+    const { error } = await supabase.from('reks').update(u).eq('id', id);
+    setSparar(false);
+    if (error) { window.alert('Kunde inte spara: ' + error.message); return; }
+    setReks((r) => r.map((x) => (x.id === id ? { ...x, ...u } : x)));
+    setRedigerar(null);
+  }
+
+  // Rekar från Ny rek-dokumentet ändras i dokumentet, annars skrivs ändringen över nästa gång det sparas
+  const dokumentLank = (r) => {
+    if (!r.source?.startsWith('app:')) return null;
+    const game = r.source.slice(4);
+    return `/ny?game=${encodeURIComponent(game)}&date=${r.race_date || ''}`;
+  };
+
   async function remove(id) {
-    if (!window.confirm('Ta bort reken? Det går inte att ångra.')) return;
+    if (!window.confirm('Ta bort reken? Den hamnar i papperskorgen i databasen.')) return;
     await supabase.from('reks').delete().eq('id', id);
     setReks((r) => r.filter((x) => x.id !== id));
   }
@@ -88,13 +109,42 @@ export default function Hast({ params }) {
                 {r.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {r.rank}</span>}
                 {(r.tags || []).map((t) => <span key={t} className="muted" style={{ fontSize: 13 }}>#{t}</span>)}
               </div>
-              <p style={{ margin: '8px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{r.comment}</p>
+              {redigerar?.id === r.id ? (
+                <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+                  <textarea rows={Math.max(3, (redigerar.comment || '').split('\n').length + 1)} value={redigerar.comment}
+                    onChange={(e) => setRedigerar({ ...redigerar, comment: e.target.value })} style={{ fontSize: 15, lineHeight: 1.5 }} autoFocus />
+                  <div className="flex">
+                    <select value={redigerar.rating || ''} onChange={(e) => setRedigerar({ ...redigerar, rating: e.target.value })} style={{ width: 150, padding: 8 }} aria-label="Bedömning">
+                      <option value="">Ingen bedömning</option>
+                      {['Stark', 'Intressant', 'Neutral', 'Varning'].map((b) => <option key={b} value={b}>{b}</option>)}
+                    </select>
+                    <select value={redigerar.rank || ''} onChange={(e) => setRedigerar({ ...redigerar, rank: e.target.value })} style={{ width: 120, padding: 8 }} aria-label="Rank">
+                      <option value="">Ingen rank</option>
+                      {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>Rank {i + 1}</option>)}
+                    </select>
+                    <button className="btn" style={{ minHeight: 40 }} onClick={sparaRedigering} disabled={sparar}>{sparar ? 'Sparar…' : 'Spara'}</button>
+                    <button className="btn alt" style={{ minHeight: 40 }} onClick={() => setRedigerar(null)}>Avbryt</button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p style={{ margin: '8px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{r.comment}</p>
+                  {r.annanStavning && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Stavat ”{r.horse}” i reken</div>}
+                </>
+              )}
             </div>
             <div style={{ width: 130, flex: 'none' }}>
               <label style={{ fontSize: 12 }}>Resultat
                 <input defaultValue={r.result || ''} placeholder="t.ex. 1, 4, galopp" onBlur={(e) => e.target.value !== (r.result || '') && setResult(r.id, e.target.value)} style={{ padding: 8, fontSize: 15 }} />
               </label>
-              <button onClick={() => remove(r.id)} style={{ background: 'none', border: 0, color: '#8b1d1d', fontSize: 13, cursor: 'pointer', padding: '8px 0' }}>Ta bort</button>
+              <div className="flex" style={{ gap: 10 }}>
+                {dokumentLank(r) ? (
+                  <Link href={dokumentLank(r)} style={{ fontSize: 13, padding: '8px 0' }} title="Reken kommer från Ny rek-dokumentet">Ändra i dokumentet</Link>
+                ) : (
+                  <button onClick={() => setRedigerar({ id: r.id, comment: r.comment || '', rating: r.rating || '', rank: r.rank || '' })} style={{ background: 'none', border: 0, color: '#16352a', fontSize: 13, cursor: 'pointer', padding: '8px 0', textDecoration: 'underline' }}>Ändra</button>
+                )}
+                <button onClick={() => remove(r.id)} style={{ background: 'none', border: 0, color: '#8b1d1d', fontSize: 13, cursor: 'pointer', padding: '8px 0' }}>Ta bort</button>
+              </div>
             </div>
           </article>
         ))}
