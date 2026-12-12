@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { datumUtanResultat, hamtaResultat } from '@/lib/results';
 import { fmtDate } from '@/lib/rek';
+import { supabase } from '@/lib/supabase';
 
 export default function Resultat() {
   const [datum, setDatum] = useState(null);
@@ -25,6 +26,23 @@ export default function Resultat() {
     }
     setKor(false);
     datumUtanResultat().then(setDatum);
+  }
+
+  async function laddaNer() {
+    const alla = {};
+    for (const t of ['reks', 'anteckningar']) {
+      alla[t] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data } = await supabase.from(t).select('*').range(from, from + 999);
+        alla[t].push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+    }
+    const blob = new Blob([JSON.stringify({ skapad: new Date().toISOString(), ...alla }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `rekbanken-backup-${new Date().toLocaleDateString('sv-SE')}.json`;
+    a.click();
   }
 
   const total = datum?.length || 0;
@@ -70,6 +88,11 @@ export default function Resultat() {
           ))}
         </section>
       )}
+      <section className="card pad" style={{ marginTop: 24 }}>
+        <div style={{ fontWeight: 600 }}>Backup</div>
+        <p className="muted" style={{ marginTop: 4 }}>Ladda ner alla dina rekar och anteckningar som en fil att spara på datorn eller i molnet.</p>
+        <button className="btn alt" onClick={laddaNer}>Ladda ner backup</button>
+      </section>
     </main>
   );
 }
