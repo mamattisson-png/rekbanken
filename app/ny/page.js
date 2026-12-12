@@ -121,6 +121,18 @@ export default function Anteckningar() {
     setStatus(`Sparat · ${nya.length} rekar`);
   }
 
+  async function laddaNerWord() {
+    const vald = spelLista.find((x) => x.id === spelId);
+    const d = date.slice(2).replace(/-/g, ''); // 2026-12-12 -> 261212
+    const titel = [spel.typ, vald?.bana, d].filter(Boolean).join(' ').replace(/[\/:*?"<>|]/g, '');
+    const { wordFil } = await import('@/lib/word');
+    const blob = await wordFil({ spel, text, rank, titel });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = titel + '.docx';
+    a.click();
+  }
+
   function aterstall() {
     if (!spel || !window.confirm('Ersätta texten med en tom mall? Det du skrivit försvinner om du inte sparat.')) return;
     setText(mall(spel));
@@ -177,6 +189,7 @@ export default function Anteckningar() {
               <div className="flex">
                 <button className="btn" onClick={spara} disabled={busy}>{busy ? 'Sparar…' : 'Spara'}</button>
                 <button className="btn alt" onClick={aterstall}>Tom mall</button>
+                <button className="btn alt" onClick={laddaNerWord}>Ladda ner Word</button>
                 <a className="btn orange" href={'/stream?game=' + encodeURIComponent(spelId)} target="_blank" rel="noreferrer">Öppna stream-läge</a>
               </div>
               <span className="muted" style={{ fontSize: 14 }}>
