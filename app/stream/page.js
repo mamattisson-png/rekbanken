@@ -4,6 +4,8 @@ import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { tillState, plockaRank } from '@/lib/anteckning';
 import { rekarFor } from '@/lib/namn';
+import { lasStreamInst, STANDARD } from '@/lib/streamInst';
+import { hamtaEgnaRekar, rakna, pct } from '@/lib/statistik';
 import { fmtDate, fmtOdds, fmtProcent } from '@/lib/rek';
 
 const FARG = { Stark: ['#dcefe3', '#14532d'], Intressant: ['#fde7d3', '#8a3b0a'], Neutral: ['#ecebe6', '#3d4a44'], Varning: ['#fbdada', '#8b1d1d'] };
@@ -21,6 +23,12 @@ function Stream() {
   const [i, setI] = useState(0);
   const [skala, setSkala] = useState(1);
   const [fel, setFel] = useState('');
+  const [inst, setInst] = useState(STANDARD);
+  const [vy, setVy] = useState('hastar'); // hastar | start | slut | stat
+  const [stat, setStat] = useState(null);
+  useEffect(() => { lasStreamInst().then(setInst); }, []);
+  useEffect(() => { if (vy === 'stat' && !stat) hamtaEgnaRekar().then((r) => setStat(rakna(r, { period: '12m' }))); }, [vy, stat]);
+  const acc = inst.farg || acc;
 
   // Skala 1920×1080 till fönstret (OBS: Browser Source 1920×1080)
   useEffect(() => {
@@ -77,6 +85,11 @@ function Stream() {
       else if (e.key === 'ArrowUp' || e.key === 'PageUp') { setAvd((a) => Math.max(1, a - 1)); setI(0); }
       else if (/^[1-9]$/.test(e.key) && Number(e.key) <= antalAvd) { setAvd(Number(e.key)); setI(0); }
       else if (e.key === 'f') document.documentElement.requestFullscreen?.().catch(() => {});
+      else if (e.key === '0' || e.key === 'Home') setVy('start');
+      else if (e.key === 's' || e.key === 'S') setVy('stat');
+      else if (e.key === 'e' || e.key === 'E' || e.key === 'End') setVy('slut');
+      else if (e.key === 'Escape') setVy('hastar');
+      if (/^(Arrow|[1-9]$| )/.test(e.key)) setVy('hastar');
     };
     window.addEventListener('keydown', tangent);
     return () => window.removeEventListener('keydown', tangent);
@@ -90,11 +103,11 @@ function Stream() {
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#0b1b15', overflow: 'hidden' }}>
-      <div style={{ width: 1920, height: 1080, transform: `scale(${skala})`, transformOrigin: 'top left', boxSizing: 'border-box', background: '#0f241c', color: '#f4f2ec', display: 'flex', flexDirection: 'column', padding: '48px 64px', gap: 32, fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <div style={{ position: 'relative', width: 1920, height: 1080, transform: `scale(${skala})`, transformOrigin: 'top left', boxSizing: 'border-box', background: '#0f241c', color: '#f4f2ec', display: 'flex', flexDirection: 'column', padding: '48px 64px', gap: 32, fontFamily: 'Inter, system-ui, sans-serif' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <div>
-            <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#e8833a' }}>
-              {spel?.typ} {bana}{ant?.race_date ? ' · ' + datumText(ant.race_date) : ''}
+            <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: acc }}>
+              {inst.program !== 'Rekbanken' ? inst.program + ' · ' : ''}{spel?.typ} {bana}{ant?.race_date ? ' · ' + datumText(ant.race_date) : ''}
             </div>
             <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 72, fontWeight: 700, lineHeight: 1.05, marginTop: 6 }}>{lopp?.titel || '…'}</div>
             <div style={{ fontSize: 26, color: '#a9bdb3', marginTop: 6 }}>
@@ -104,7 +117,7 @@ function Stream() {
           <div style={{ display: 'flex', gap: 10 }}>
             {spel?.lopp.map((l) => (
               <div key={l.avd} style={{ width: 52, height: 52, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 700,
-                ...(l.avd === avd ? { background: '#e8833a', color: '#0f241c' } : { border: '2px solid #23493b', color: '#6f8a7e' }) }}>{l.avd}</div>
+                ...(l.avd === avd ? { background: acc, color: '#0f241c' } : { border: '2px solid #23493b', color: '#6f8a7e' }) }}>{l.avd}</div>
             ))}
           </div>
         </div>
@@ -118,7 +131,7 @@ function Stream() {
                 <div key={h.nr} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 18px', borderRadius: 16,
                   background: on ? '#23493b' : '#16352a', border: on ? '2px solid #e8833a' : '2px solid transparent', opacity: on ? 1 : 0.75 }}>
                   <span style={{ width: 48, height: 48, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 800, flex: 'none',
-                    background: on ? '#e8833a' : '#0f241c', color: on ? '#0f241c' : '#f4f2ec' }}>{h.rank || '–'}</span>
+                    background: on ? acc : '#0f241c', color: on ? '#0f241c' : '#f4f2ec' }}>{h.rank || '–'}</span>
                   <span style={{ flex: 1, fontSize: 28, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.nr} {h.name}</span>
                   {h.betyg && <span style={pill(h.betyg)}>{h.betyg}</span>}
                 </div>
@@ -129,7 +142,7 @@ function Stream() {
           {fokus ? (
             <div style={{ flex: 1, minWidth: 0, background: '#16352a', borderRadius: 28, padding: '48px 56px', display: 'flex', flexDirection: 'column', gap: 28, border: '2px solid #23493b' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-                <div style={{ width: 120, height: 120, borderRadius: 24, background: '#e8833a', color: '#0f241c', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                <div style={{ width: 120, height: 120, borderRadius: 24, background: acc, color: '#0f241c', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
                   <div style={{ fontSize: 18, fontWeight: 700, textTransform: 'uppercase' }}>{fokus.rank ? 'Rank' : 'Nr'}</div>
                   <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 64, fontWeight: 700, lineHeight: 1 }}>{fokus.rank || fokus.nr}</div>
                 </div>
@@ -144,7 +157,7 @@ function Stream() {
               {fokus.kommentar && <div style={{ fontSize: 40, lineHeight: 1.4, fontWeight: 500, whiteSpace: 'pre-line' }}>”{fokus.kommentar}”</div>}
               {!fokus.kommentar && not && <div style={{ fontSize: 32, lineHeight: 1.4, color: '#c9d6cf', whiteSpace: 'pre-line' }}>{not}</div>}
               <div style={{ marginTop: 'auto' }}>
-                <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#e8833a', marginBottom: 14 }}>Senast vi pratade om hästen</div>
+                <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: acc, marginBottom: 14 }}>Senast vi pratade om hästen</div>
                 <div style={{ display: 'flex', gap: 16 }}>
                   {historik.length ? historik.map((x, k) => (
                     <div key={k} style={{ flex: 1, minWidth: 0, background: '#0f241c', borderRadius: 18, padding: '20px 24px' }}>
@@ -164,8 +177,52 @@ function Stream() {
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, color: '#6f8a7e' }}>{fel || 'Hämtar…'}</div>
           )}
         </div>
+        {vy !== 'hastar' && (
+          <div style={{ position: 'absolute', inset: 0, background: '#0f241c', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28, padding: 80, boxSizing: 'border-box', textAlign: 'center' }}>
+            {inst.logo && <img src={inst.logo} alt="" style={{ maxHeight: 160, maxWidth: 600 }} />}
+            {vy === 'start' && (
+              <>
+                <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: acc }}>{inst.program}</div>
+                <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 110, fontWeight: 700, lineHeight: 1 }}>{inst.starttext}</div>
+                <div style={{ fontSize: 44, color: '#c9d6cf' }}>{spel?.typ} {bana}{ant?.race_date ? ' · ' + datumText(ant.race_date) : ''}</div>
+                <div style={{ display: 'flex', gap: 18, marginTop: 20 }}>
+                  {spel?.lopp.map((l) => (
+                    <div key={l.avd} style={{ background: '#16352a', borderRadius: 18, padding: '18px 22px', minWidth: 150 }}>
+                      <div style={{ fontSize: 26, fontWeight: 700 }}>{l.titel}</div>
+                      <div style={{ fontSize: 20, color: '#a9bdb3', marginTop: 4 }}>{[l.distans && `${l.distans} m`, klock(l.start)].filter(Boolean).join(' · ')}</div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            {vy === 'slut' && (
+              <>
+                <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 120, fontWeight: 700, lineHeight: 1 }}>{inst.sluttext}</div>
+                <div style={{ fontSize: 36, color: acc, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase' }}>{inst.program}</div>
+              </>
+            )}
+            {vy === 'stat' && (
+              <>
+                <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: acc }}>Träffsäkerhet · senaste året</div>
+                {!stat ? <div style={{ fontSize: 40, color: '#a9bdb3' }}>Räknar…</div> : (
+                  <div style={{ display: 'flex', gap: 40, marginTop: 10 }}>
+                    {[...stat.rank.slice(0, 3), ...stat.betyg.filter((b) => b.rubrik === 'Stark')].map((r) => (
+                      <div key={r.rubrik} style={{ background: '#16352a', borderRadius: 28, padding: '36px 44px', minWidth: 300, border: '2px solid #23493b' }}>
+                        <div style={{ fontSize: 34, fontWeight: 700 }}>{r.rubrik}</div>
+                        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 110, fontWeight: 700, color: acc, lineHeight: 1.1, marginTop: 10 }}>{r.n ? pct(r.vinstPct) : '–'}</div>
+                        <div style={{ fontSize: 26, color: '#c9d6cf' }}>vinner</div>
+                        <div style={{ fontSize: 30, marginTop: 14 }}>{r.n ? `${pct(r.topp3Pct)} topp 3` : 'Inga lopp än'}</div>
+                        <div style={{ fontSize: 20, color: '#6f8a7e', marginTop: 8 }}>{r.n} lopp</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 20, color: '#6f8a7e' }}>
-          <span>Rekbanken</span>
+          <span>{inst.program}</span>
           <span>{fokus ? `${Math.min(i, lista.length - 1) + 1} / ${lista.length}` : ''}</span>
         </div>
       </div>
