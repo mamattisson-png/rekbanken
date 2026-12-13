@@ -37,7 +37,7 @@ export default function Installningar() {
         <ul className="muted" style={{ lineHeight: 1.8, marginBottom: 0 }}>
           <li><b>→ / mellanslag</b> nästa häst · <b>←</b> föregående</li>
           <li><b>↓ / ↑</b> nästa/föregående avdelning · <b>1–9</b> hoppa till avdelning</li>
-          <li><b>0</b> startbild · <b>S</b> träffsäkerhet · <b>E</b> slutbild · <b>Esc</b> tillbaka till hästarna</li>
+          <li><b>0</b> startbild · <b>S</b> träffsäkerhet · <b>U</b> uppföljning · <b>E</b> slutbild · <b>Esc</b> tillbaka till hästarna</li>
           <li><b>F</b> helskärm</li>
         </ul>
       </section>

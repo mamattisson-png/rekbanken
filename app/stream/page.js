@@ -6,6 +6,7 @@ import { tillState, plockaRank } from '@/lib/anteckning';
 import { rekarFor } from '@/lib/namn';
 import { lasStreamInst, STANDARD } from '@/lib/streamInst';
 import { hamtaEgnaRekar, rakna, pct } from '@/lib/statistik';
+import { raknaUppfoljning } from '@/lib/uppfoljning';
 import { fmtDate, fmtOdds, fmtProcent, infoRad } from '@/lib/rek';
 
 const FARG = { Stark: ['#dcefe3', '#14532d'], Intressant: ['#fde7d3', '#8a3b0a'], Neutral: ['#ecebe6', '#3d4a44'], Varning: ['#fbdada', '#8b1d1d'] };
@@ -26,7 +27,7 @@ function Stream() {
   const [inst, setInst] = useState(STANDARD);
   const [vy, setVy] = useState('hastar'); // hastar | start | slut | stat
   const [stat, setStat] = useState(null);
-  useEffect(() => { lasStreamInst().then(setInst); }, []);
+  useEffect(() => { lasStreamInst().then(setInst); if (new URLSearchParams(window.location.search).get('vy') === 'upp') setVy('upp'); }, []);
   useEffect(() => { if (vy === 'stat' && !stat) hamtaEgnaRekar().then((r) => setStat(rakna(r, { period: '12m' }))); }, [vy, stat]);
   const acc = inst.farg || acc;
 
@@ -38,7 +39,9 @@ function Stream() {
   }, []);
 
   const hamta = useCallback(async () => {
-    if (!gameId) return;
+    const upp = useMemo(() => (spel && ant ? raknaUppfoljning(spel, ant) : null), [spel, ant]);
+
+  if (!gameId) return;
     const r = await fetch('/api/atg/omgang?game=' + encodeURIComponent(gameId)).then((x) => x.json()).catch(() => null);
     if (r?.error) setFel(r.error); else if (r) setSpel(r);
     const { data } = await supabase.from('anteckningar').select('text, meta, race_date, track').eq('game_id', gameId).maybeSingle();
@@ -88,6 +91,7 @@ function Stream() {
       else if (e.key === '0' || e.key === 'Home') setVy('start');
       else if (e.key === 's' || e.key === 'S') setVy('stat');
       else if (e.key === 'e' || e.key === 'E' || e.key === 'End') setVy('slut');
+      else if (e.key === 'u' || e.key === 'U') setVy('upp');
       else if (e.key === 'Escape') setVy('hastar');
       if (/^(Arrow|[1-9]$| )/.test(e.key)) setVy('hastar');
     };
@@ -180,7 +184,7 @@ function Stream() {
         </div>
         {vy !== 'hastar' && (
           <div style={{ position: 'absolute', inset: 0, background: '#0f241c', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28, padding: 80, boxSizing: 'border-box', textAlign: 'center' }}>
-            {inst.logo && <img src={inst.logo} alt="" style={{ maxHeight: 160, maxWidth: 600 }} />}
+            {inst.logo && vy !== 'upp' && <img src={inst.logo} alt="" style={{ maxHeight: 160, maxWidth: 600 }} />}
             {vy === 'start' && (
               <>
                 <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: acc }}>{inst.program}</div>
@@ -201,6 +205,42 @@ function Stream() {
                 <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 120, fontWeight: 700, lineHeight: 1 }}>{inst.sluttext}</div>
                 <div style={{ fontSize: 36, color: acc, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase' }}>{inst.program}</div>
               </>
+            )}
+            {vy === 'upp' && (
+              <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 26, alignItems: 'stretch', textAlign: 'left' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                  <div>
+                    <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: acc }}>Uppföljning</div>
+                    <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 64, fontWeight: 700 }}>{spel?.typ} {bana}{ant?.race_date ? ' · ' + datumText(ant.race_date) : ''}</div>
+                  </div>
+                  {upp && (
+                    <div style={{ display: 'flex', gap: 24 }}>
+                      <div style={{ background: '#16352a', borderRadius: 22, padding: '18px 28px' }}>
+                        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 60, fontWeight: 700, color: acc, lineHeight: 1 }}>{upp.r1.av ? `${upp.r1.vann}/${upp.r1.av}` : '–'}</div>
+                        <div style={{ fontSize: 22, color: '#c9d6cf' }}>Rank 1 vann</div>
+                      </div>
+                      <div style={{ background: '#16352a', borderRadius: 22, padding: '18px 28px' }}>
+                        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 60, fontWeight: 700, color: '#8fe0ad', lineHeight: 1 }}>{upp.klara ? `${upp.topp3rank.ja}/${upp.klara}` : '–'}</div>
+                        <div style={{ fontSize: 22, color: '#c9d6cf' }}>vinnare i min topp 3</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 18 }}>
+                  {upp?.avd.map((a) => (
+                    <div key={a.avd} style={{ background: '#16352a', borderRadius: 22, padding: '20px 24px', border: a.domTyp === 'trff' ? `3px solid ${acc}` : '3px solid #23493b' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 30, fontWeight: 700 }}>{a.titel}</span>
+                        {a.dom && <span style={{ fontSize: 17, fontWeight: 800, padding: '4px 12px', borderRadius: 999, ...(a.domTyp === 'trff' ? { background: acc, color: '#0f241c' } : a.domTyp === 'nara' ? { background: '#dcefe3', color: '#14532d' } : { background: '#fde7d3', color: '#8a3b0a' }) }}>{a.domTyp === 'trff' ? 'Träff' : a.domTyp === 'nara' ? 'Nära' : 'Skräll'}</span>}
+                      </div>
+                      <div style={{ fontSize: 22, color: '#a9bdb3', marginTop: 12 }}>Vinnare</div>
+                      <div style={{ fontSize: 28, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.vinnare ? `${a.vinnare.nr} ${a.vinnare.name}` : 'Ej klart'}</div>
+                      <div style={{ fontSize: 22, color: '#a9bdb3' }}>{a.vinnare?.odds ? fmtOdds(a.vinnare.odds) : ''}{a.vinnare?.rank ? ` · min rank ${a.vinnare.rank}` : ''}</div>
+                      {a.r1 && <div style={{ fontSize: 20, marginTop: 10, color: '#c9d6cf' }}>Min Rank 1: {a.r1.name} · {a.r1.plats ? `${a.r1.plats}:a` : a.r1.resultat || '–'}</div>}
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
             {vy === 'stat' && (
               <>
