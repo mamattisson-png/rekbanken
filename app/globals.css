@@ -107,3 +107,12 @@ textarea { line-height:1.5; resize:vertical; }
   .r-pilar button { height: 20px; font-size: 12px; }
   .rankgrupp { width: 34px; height: 32px; font-size: 14px; }
 }
+
+.sokflikar { display:flex; gap:0; flex-wrap:wrap; border-bottom:2px solid #e6e2d6; margin:18px 0 4px; }
+.sokflikar .flik { font:inherit; background:none; border:0; cursor:pointer; padding:12px 20px 10px; font-weight:600; font-size:16px; color:#5b6b63; border-bottom:3px solid transparent; margin-bottom:-2px; }
+.sokflikar .flik.on { color:#16352a; border-color:#16352a; }
+.sokflikar .flik span { font-size:12px; font-weight:600; background:#ebe8df; color:#5b6b63; border-radius:10px; padding:2px 8px; margin-left:6px; }
+.sokflikar .flik.on span { background:#16352a; color:#fff; }
+.segment { display:inline-flex; background:#ebe8df; border-radius:12px; padding:4px; flex-wrap:wrap; }
+.segment button { font:inherit; font-size:14px; border:0; background:none; padding:0 14px; min-height:36px; border-radius:9px; cursor:pointer; color:#3d4a44; }
+.segment button.on { background:#fff; color:#16352a; font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.12); }

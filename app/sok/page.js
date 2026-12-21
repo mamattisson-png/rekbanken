@@ -3,15 +3,23 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { ratingClass, bokstav, fmtDate } from '@/lib/rek';
+import SokTravdata from '@/components/SokTravdata';
 
 export default function Sok() {
   const [q, setQ] = useState('');
   const [rows, setRows] = useState([]);
-  useEffect(() => { const q0 = new URLSearchParams(window.location.search).get('q'); if (q0) setQ(q0); }, []);
+  const [flik, setFlik] = useState('rekar');
+  const [antalRekar, setAntalRekar] = useState(null);
   useEffect(() => {
-    const url = q.trim() ? `/sok?q=${encodeURIComponent(q.trim())}` : '/sok';
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('q')) setQ(p.get('q'));
+    if (p.get('flik') === 'databas') setFlik('databas');
+    supabase.from('reks').select('id', { count: 'exact', head: true }).then(({ count }) => setAntalRekar(count));
+  }, []);
+  useEffect(() => {
+    const url = flik === 'databas' ? '/sok?flik=databas' : q.trim() ? `/sok?q=${encodeURIComponent(q.trim())}` : '/sok';
     if (window.location.pathname + window.location.search !== url) window.history.replaceState(window.history.state, '', url);
-  }, [q]);
+  }, [q, flik]);
 
   useEffect(() => {
     const t = setTimeout(async () => {
@@ -27,7 +35,12 @@ export default function Sok() {
   return (
     <main>
       <div className="eyebrow">Sök</div>
-      <h1>Alla rekar</h1>
+      <h1>Rekar, hästar och folk</h1>
+      <div className="sokflikar">
+        <button className={'flik' + (flik === 'rekar' ? ' on' : '')} onClick={() => setFlik('rekar')}>Mina rekar{antalRekar != null && <span>{antalRekar.toLocaleString('sv-SE')}</span>}</button>
+        <button className={'flik' + (flik === 'databas' ? ' on' : '')} onClick={() => setFlik('databas')}>Travdatabasen</button>
+      </div>
+      {flik === 'databas' ? <SokTravdata /> : <>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Häst eller ord i kommentaren, t.ex. galopp" style={{ margin: '20px 0', fontSize: 18 }} autoFocus />
       <section className="card" style={{ overflow: 'hidden' }}>
         {rows.length === 0 && <div className="row muted">Inga träffar.</div>}
@@ -45,6 +58,7 @@ export default function Sok() {
           </div>
         ))}
       </section>
+      </>}
     </main>
   );
 }
