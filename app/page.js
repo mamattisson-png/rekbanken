@@ -137,6 +137,7 @@ export default function Omgang() {
         </div>
         <div className="flex">
           {races.length > 0 && <span className="card" style={{ padding: '10px 16px', fontSize: 14 }}><b>{withRek}</b> av {keys.length} hästar har rekar</span>}
+          <Link href={spelId ? `/lordag?date=${date}&game=${encodeURIComponent(spelId)}` : '/lordag'} className="btn alt">📱 Lördagsläge</Link>
           <Link href="/ny" className="btn orange">+ Ny rek</Link>
         </div>
       </div>

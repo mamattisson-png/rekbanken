@@ -48,7 +48,7 @@ export default function Shell({ children }) {
 
   if (path === '/login' || path === '/nytt-losenord') return children;
   if (!session) return <main className="muted">Laddar…</main>;
-  if (path === '/stream') return children;
+  if (path === '/stream' || path === '/lordag') return children;
 
   const on = (p) => (path === p || (p !== '/' && path.startsWith(p)) ? 'on' : '');
   return (
