@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
@@ -43,8 +43,15 @@ export default function Omgang() {
   const [sel, setSel] = useState(0);
   const [loading, setLoading] = useState(false);
   const [oppen, setOppen] = useState(null); // häst vars faktaruta visas
+  // Dag, spel och avdelning ligger i adressen, så att bakåtknappen kommer tillbaka till samma ställe
+  const [redo, setRedo] = useState(false);
+  const fran = useRef({ game: null, avd: null });
 
   useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('date')) setDate(q.get('date'));
+    fran.current = { game: q.get('game'), avd: Number(q.get('avd')) || null };
+    setRedo(true);
     const saved = localStorage.getItem('startlista');
     if (saved) { setText(saved); setEditing(false); }
     if (localStorage.getItem('omgang-mode') === 'paste') setMode('paste');
@@ -53,19 +60,23 @@ export default function Omgang() {
 
   // Dagens spelformer
   useEffect(() => {
-    if (mode !== 'atg') return;
+    if (mode !== 'atg' || !redo) return;
     setSpelLista(null); setAtgRaces(null); setSpelId(null); setFel('');
     fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => {
       if (d.error) { setFel(d.error); setSpelLista([]); return; }
       setSpelLista(d.spel);
-      if (d.spel.length) setSpelId(d.spel[0].id);
+      const onskat = fran.current.game && d.spel.find((x) => x.id === fran.current.game);
+      if (onskat) setSpelId(onskat.id); else if (d.spel.length) setSpelId(d.spel[0].id);
     }).catch((e) => { setFel(String(e)); setSpelLista([]); });
-  }, [date, mode]);
+  }, [date, mode, redo]);
 
   // Valt spel
   useEffect(() => {
     if (!spelId) return;
-    setAtgRaces(null); setSel(0);
+    setAtgRaces(null);
+    const avd = fran.current.game === spelId && fran.current.avd ? fran.current.avd - 1 : 0;
+    fran.current = { game: null, avd: null };
+    setSel(avd);
     fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => {
       if (d.error) { setFel(d.error); return; }
       setAtgRaces(fromAtg(d));
@@ -75,6 +86,14 @@ export default function Omgang() {
       if (fakta.length) supabase.from('hastinfo').upsert(fakta).then(() => {});
     }).catch((e) => setFel(String(e)));
   }, [spelId]);
+
+  // Håll adressen i takt med valet (ersätter, lägger inte till nya steg i historiken)
+  useEffect(() => {
+    if (!redo) return;
+    const url = mode === 'atg' && spelId ? `/?date=${date}&game=${encodeURIComponent(spelId)}&avd=${sel + 1}` : '/';
+    if (window.location.pathname + window.location.search !== url) window.history.replaceState(window.history.state, '', url);
+    try { sessionStorage.setItem('senaste-omgang', url); } catch {}
+  }, [redo, mode, date, spelId, sel]);
 
   // Uppdatera startlistan (strykningar, resultat) varannan minut
   useEffect(() => {

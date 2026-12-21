@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
 import HastInfo from '@/components/HastInfo';
+import Tillbaka from '@/components/Tillbaka';
 import { horseKey, ratingClass, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
 
 const plats = (r) => (/^\d+$/.test(r || '') ? Number(r) : null);
@@ -139,7 +140,7 @@ export default function Hast({ params }) {
 
   return (
     <main style={{ maxWidth: 1216 }}>
-      <Link href="/" style={{ fontSize: 14 }}>← Till omgången</Link>
+      <Tillbaka />
       <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, gap: 16 }}>
         <div>
           <h1 style={{ fontSize: 'clamp(30px, 6vw, 48px)' }}>{visNamn}</h1>

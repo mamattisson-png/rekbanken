@@ -45,6 +45,12 @@ export default function Anteckningar() {
 
   useEffect(() => {
     if (!spelId) return;
+    const url = `/ny?date=${date}&game=${encodeURIComponent(spelId)}`;
+    if (window.location.pathname + window.location.search !== url) window.history.replaceState(window.history.state, '', url);
+  }, [spelId, date]);
+
+  useEffect(() => {
+    if (!spelId) return;
     laddat.current = false;
     setSpel(null); setText(''); setRank({}); setStatus(''); setSparad(null); setAvd(1);
     (async () => {

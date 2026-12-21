@@ -7,6 +7,11 @@ import { ratingClass, fmtDate } from '@/lib/rek';
 export default function Sok() {
   const [q, setQ] = useState('');
   const [rows, setRows] = useState([]);
+  useEffect(() => { const q0 = new URLSearchParams(window.location.search).get('q'); if (q0) setQ(q0); }, []);
+  useEffect(() => {
+    const url = q.trim() ? `/sok?q=${encodeURIComponent(q.trim())}` : '/sok';
+    if (window.location.pathname + window.location.search !== url) window.history.replaceState(window.history.state, '', url);
+  }, [q]);
 
   useEffect(() => {
     const t = setTimeout(async () => {

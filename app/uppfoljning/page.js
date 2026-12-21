@@ -47,6 +47,11 @@ export default function Uppfoljning() {
   const ant = omgangar?.find((a) => a.game_id === valt);
   useEffect(() => {
     if (!valt) return;
+    const url = `/uppfoljning?game=${encodeURIComponent(valt)}`;
+    if (window.location.pathname + window.location.search !== url) window.history.replaceState(window.history.state, '', url);
+  }, [valt]);
+  useEffect(() => {
+    if (!valt) return;
     setSpel(null); setFel('');
     fetch('/api/atg/omgang?game=' + encodeURIComponent(valt)).then((r) => r.json()).then((d) => (d.error ? setFel(d.error) : setSpel(d))).catch((e) => setFel(String(e)));
   }, [valt]);
