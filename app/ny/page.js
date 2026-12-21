@@ -18,6 +18,8 @@ export default function Anteckningar() {
   const [rank, setRank] = useState({});
   const [procent, setProcent] = useState({});
   const [dras, setDras] = useState(null);
+  const [meny, setMeny] = useState(null); // häst vars gruppval är utfällt
+  const [nollMeny, setNollMeny] = useState(false);
   const [avd, setAvd] = useState(1);
   const [status, setStatus] = useState('');
   const [fel, setFel] = useState('');
@@ -120,6 +122,7 @@ export default function Anteckningar() {
     });
     const gammal = ordning.find((o) => o.h.nr === nr)?.g || null;
     if (gammal !== g) setText((t) => andraIText(t, a, nr, 'betyg', g ? betygFor(g) : null));
+    setMeny(null);
     if (!g) setProcent((x) => { const u = { ...x }; delete u[pre + nr]; return u; });
   }
   function upp(i) {
@@ -143,6 +146,7 @@ export default function Anteckningar() {
   const antalRankade = (a) => spel ? spel.lopp.filter((l) => a == null || l.avd === a).reduce((t, l) => t + rankOrdning(l, st, rank).length, 0) + Object.keys(procent).filter((k) => a == null || k.startsWith(a + ':')).length : 0;
   function nollstall(alla) {
     const fraga = alla ? 'Ta bort all rankning i hela omgången?' : `Ta bort rankningen i ${lopp.titel}?`;
+    setNollMeny(false);
     if (!window.confirm(fraga + ' Grupp (A, B, C), ordning och procent försvinner. Kommentarerna ligger kvar. Det sparas först när du trycker Spara.')) return;
     const avds = alla ? spel.lopp.map((l) => l.avd) : [lopp.avd];
     const traff = (k) => avds.some((a) => k.startsWith(a + ':'));
@@ -276,77 +280,79 @@ export default function Anteckningar() {
                   </button>
                 ))}
               </div>
-              <div style={{ marginTop: 8, fontWeight: 600 }}>{lopp.titel} <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 13 }}>· {[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                <button onClick={() => nollstall(false)} disabled={!antalRankade(lopp.avd)}
-                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#f4f2ec', border: '1px solid #4a6b5e', borderRadius: 12, padding: '4px 10px', cursor: 'pointer', opacity: antalRankade(lopp.avd) ? 1 : 0.4 }}>
-                  Nollställ rank i {lopp.titel}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 8, position: 'relative' }}>
+                <span style={{ fontWeight: 600 }}>{lopp.titel} <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 13 }}>· {[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></span>
+                <button onClick={() => setNollMeny((x) => !x)} disabled={!antalRankade(null)}
+                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#c9d6cf', border: '1px solid #4a6b5e', borderRadius: 12, padding: '3px 9px', cursor: 'pointer', opacity: antalRankade(null) ? 1 : 0.4 }}>
+                  Nollställ
                 </button>
-                <button onClick={() => nollstall(true)} disabled={!antalRankade(null)}
-                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#c9d6cf', border: '1px solid #4a6b5e', borderRadius: 12, padding: '4px 10px', cursor: 'pointer', opacity: antalRankade(null) ? 1 : 0.4 }}>
-                  Hela omgången
-                </button>
+                {nollMeny && (
+                  <div style={{ position: 'absolute', right: 0, top: 30, zIndex: 3, background: '#fff', color: '#1c1f1d', border: '1px solid #dcd8cc', borderRadius: 10, boxShadow: '0 6px 18px rgba(0,0,0,0.15)', overflow: 'hidden' }}>
+                    <button className="nollval" onClick={() => nollstall(false)} disabled={!antalRankade(lopp.avd)}>Bara {lopp.titel}</button>
+                    <button className="nollval" onClick={() => nollstall(true)}>Hela omgången</button>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Summa procent */}
-            <div style={{ margin: '10px 10px 0', padding: '8px 12px', borderRadius: 10, background: summa === 100 ? '#dcefe3' : '#fde7d3', color: summa === 100 ? '#14532d' : '#8a3b0a', fontSize: 14 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                <b>Summa {summa} %</b>
-                <span>{summa === 100 ? 'Precis 100 %' : summa < 100 ? `${100 - summa} % kvar` : `${summa - 100} % för mycket`}</span>
-              </div>
-              <div style={{ height: 6, background: 'rgba(0,0,0,0.08)', borderRadius: 4, marginTop: 6, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 10px', padding: '6px 10px', borderRadius: 8, fontSize: 13,
+              background: summa === 100 ? '#dcefe3' : '#fde7d3', color: summa === 100 ? '#14532d' : '#8a3b0a' }}>
+              <b style={{ whiteSpace: 'nowrap' }}>Summa {summa} %</b>
+              <div style={{ flex: 1, height: 6, background: 'rgba(0,0,0,0.08)', borderRadius: 4, overflow: 'hidden' }}>
                 <div style={{ height: '100%', width: Math.min(100, summa) + '%', background: summa === 100 ? '#14532d' : '#b8730f' }} />
               </div>
+              <span style={{ whiteSpace: 'nowrap' }}>{summa === 100 ? 'Klart' : summa < 100 ? `${100 - summa} % kvar` : `${summa - 100} % för mycket`}</span>
+            </div>
+
+            <div className="rankrad rubrikrad">
+              <span style={{ width: 58 }}>Rank</span><span style={{ flex: 1 }}>Häst</span><span className="r-spel">Spelad</span><span className="r-pct">Din %</span><span className="r-varde">Värde</span><span style={{ width: 22 }} />
             </div>
 
             {GRUPPER.map((g) => {
               const iGrupp = ordning.map((o, i) => ({ ...o, i })).filter((o) => o.g === g);
               return (
                 <section key={g} onDragOver={(e) => e.preventDefault()} onDrop={(e) => slapp(e, g, null)}
-                  style={{ margin: 10, background: '#fff', border: '1px solid #dcd8cc', borderRadius: 12, overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '7px 12px', background: GRUPP_FARG[g], color: '#fff' }}>
-                    <b style={{ fontSize: 18 }}>{g}</b>
-                    <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>{iGrupp.reduce((t, o) => t + pct(o.h.nr), 0)} %</span>
+                  style={{ margin: '0 10px 8px', background: '#fff', border: '1px solid #dcd8cc', borderRadius: 10, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', padding: '4px 10px', background: GRUPP_FARG[g], color: '#fff' }}>
+                    <b style={{ fontSize: 14 }}>{g}</b>
+                    <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 600 }}>{iGrupp.reduce((t, o) => t + pct(o.h.nr), 0)} %</span>
                   </div>
-                  {!iGrupp.length && <div className="muted" style={{ padding: '10px 12px', fontSize: 13 }}>Dra hit en häst eller tryck {g} på den.</div>}
+                  {!iGrupp.length && <div className="muted" style={{ padding: '6px 10px', fontSize: 12 }}>Dra hit en häst eller tryck {g} under Ej rankade.</div>}
                   {iGrupp.map(({ h, i }) => {
                     const p = pct(h.nr);
                     const kant = p && h.spelprocent != null ? Math.round(p - h.spelprocent) : null;
                     return (
                       <div key={h.nr} {...dra(h.nr)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => slapp(e, g, h.nr)}
-                        style={{ padding: '7px 10px', borderTop: '1px solid #f1efe8', opacity: dras === h.nr ? 0.4 : h.struken ? 0.45 : 1, background: '#fff' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                          <span aria-hidden="true" title="Dra för att flytta" style={{ color: '#b8b2a3', cursor: 'grab', letterSpacing: -2 }}>⋮⋮</span>
-                          <span style={{ minWidth: 26, height: 24, borderRadius: 6, background: '#16352a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 12 }}>{i + 1}</span>
-                          <span style={{ width: 20, fontWeight: 700, color: '#5b6b63', fontSize: 13 }}>{h.nr}</span>
-                          <span style={{ fontWeight: 600, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}</span>
-                          <button onClick={() => upp(i)} disabled={i === 0} aria-label="Flytta upp" className="rankpil">▲</button>
-                          <button onClick={() => ner(i)} disabled={i === ordning.length - 1} aria-label="Flytta ner" className="rankpil">▼</button>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5, paddingLeft: 22, flexWrap: 'wrap' }}>
-                          <button onClick={() => sattPct(h.nr, p - 1)} aria-label="Minska procent" className="rankpil">−</button>
-                          <input type="number" min="0" max="100" inputMode="numeric" value={p || ''} placeholder="0"
-                            onChange={(e) => sattPct(h.nr, e.target.value)} aria-label={'Procent för ' + h.name}
-                            style={{ width: 54, padding: '4px 6px', fontSize: 14, fontWeight: 700, textAlign: 'center' }} />
-                          <button onClick={() => sattPct(h.nr, p + 1)} aria-label="Öka procent" className="rankpil">+</button>
-                          <span style={{ fontSize: 13, color: '#5b6b63' }}>%</span>
-                          {kant != null && (
-                            <span title="Din procent minus spelprocenten" style={{ fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 7,
-                              background: kant >= 3 ? '#dcefe3' : kant <= -3 ? '#fbdada' : '#ecebe6', color: kant >= 3 ? '#14532d' : kant <= -3 ? '#8b1d1d' : '#3d4a44' }}>
-                              {kant > 0 ? '+' : ''}{kant}
-                            </span>
-                          )}
-                          <span style={{ marginLeft: 'auto', fontSize: 12, color: '#8a3b0a', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                            {[h.spelprocent != null && 'Spelad ' + fmtProcent(h.spelprocent), h.odds && fmtOdds(h.odds)].filter(Boolean).join(' · ')}
+                        style={{ borderTop: '1px solid #f1efe8', opacity: dras === h.nr ? 0.4 : h.struken ? 0.45 : 1 }}>
+                        <div className="rankrad">
+                          <span aria-hidden="true" className="r-grepp">⋮⋮</span>
+                          <button onClick={() => setMeny(meny === h.nr ? null : h.nr)} title="Byt grupp" className="r-rank" style={{ background: GRUPP_FARG[g] }}>{i + 1}</button>
+                          <span className="r-nr">{h.nr}</span>
+                          <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }} title={h.name}>{h.name}</span>
+                          <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>
+                          <span className="r-pct">
+                            <input type="number" min="0" max="100" inputMode="numeric" value={p || ''} placeholder="0"
+                              onChange={(e) => sattPct(h.nr, e.target.value)} aria-label={'Din procent för ' + h.name} />
                           </span>
-                          <span style={{ display: 'flex', gap: 3 }}>
+                          <span className="r-varde" title="Din procent minus spelprocenten"
+                            style={kant == null ? undefined : { background: kant >= 3 ? '#dcefe3' : kant <= -3 ? '#fbdada' : '#ecebe6', color: kant >= 3 ? '#14532d' : kant <= -3 ? '#8b1d1d' : '#3d4a44' }}>
+                            {kant == null ? '' : (kant > 0 ? '+' : '') + kant}
+                          </span>
+                          <span className="r-pilar">
+                            <button onClick={() => upp(i)} disabled={i === 0} aria-label="Flytta upp">▲</button>
+                            <button onClick={() => ner(i)} disabled={i === ordning.length - 1} aria-label="Flytta ner">▼</button>
+                          </span>
+                        </div>
+                        {meny === h.nr && (
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '4px 10px 8px 42px', background: '#faf9f6', fontSize: 12, color: '#5b6b63', flexWrap: 'wrap' }}>
+                            Flytta till
                             {GRUPPER.filter((x) => x !== g).map((x) => (
-                              <button key={x} onClick={() => placera(h.nr, x, null)} className="rankgrupp" style={{ color: GRUPP_FARG[x] }} aria-label={'Flytta till ' + x}>{x}</button>
+                              <button key={x} onClick={() => placera(h.nr, x, null)} className="rankgrupp" style={{ color: GRUPP_FARG[x] }}>{x}</button>
                             ))}
-                            <button onClick={() => placera(h.nr, null)} className="rankgrupp" aria-label="Ta bort ur rankningen" title="Ta bort ur rankningen">✕</button>
-                          </span>
-                        </div>
+                            <button onClick={() => placera(h.nr, null)} className="rankgrupp" style={{ width: 'auto', padding: '0 8px' }}>Ta bort</button>
+                            {h.odds && <span style={{ marginLeft: 'auto' }}>Odds {fmtOdds(h.odds)}</span>}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -355,24 +361,24 @@ export default function Anteckningar() {
             })}
 
             <section onDragOver={(e) => e.preventDefault()} onDrop={(e) => slapp(e, null)}
-              style={{ margin: 10, background: '#fff', border: '1px solid #dcd8cc', borderRadius: 12, overflow: 'hidden' }}>
-              <div style={{ padding: '7px 12px', background: '#16352a', color: '#fff', fontWeight: 700, fontSize: 14 }}>Ej rankade</div>
+              style={{ margin: '0 10px 8px', background: '#fff', border: '1px solid #dcd8cc', borderRadius: 10, overflow: 'hidden' }}>
+              <div style={{ padding: '4px 10px', background: '#16352a', color: '#fff', fontWeight: 700, fontSize: 13 }}>Ej rankade</div>
               {ejRankade.map((h) => (
-                <div key={h.nr} {...dra(h.nr)} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '7px 10px', borderTop: '1px solid #f1efe8', opacity: dras === h.nr ? 0.4 : h.struken ? 0.45 : 1 }}>
-                  <span aria-hidden="true" style={{ color: '#b8b2a3', cursor: 'grab', letterSpacing: -2 }}>⋮⋮</span>
-                  <span style={{ width: 20, fontWeight: 700, color: '#5b6b63', fontSize: 13 }}>{h.nr}</span>
-                  <span style={{ fontWeight: 600, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}{h.struken ? ' · struken' : ''}</span>
-                  <span style={{ fontSize: 12, color: '#8a3b0a', fontWeight: 600, whiteSpace: 'nowrap' }}>{[h.spelprocent != null && fmtProcent(h.spelprocent), h.odds && fmtOdds(h.odds)].filter(Boolean).join(' · ')}</span>
+                <div key={h.nr} {...dra(h.nr)} className="rankrad" style={{ borderTop: '1px solid #f1efe8', opacity: dras === h.nr ? 0.4 : h.struken ? 0.45 : 1 }}>
+                  <span aria-hidden="true" className="r-grepp">⋮⋮</span>
+                  <span className="r-nr">{h.nr}</span>
+                  <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }} title={h.name}>{h.name}{h.struken ? ' · struken' : ''}</span>
+                  <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>
                   {!h.struken && GRUPPER.map((x) => (
                     <button key={x} onClick={() => placera(h.nr, x, null)} className="rankgrupp" style={{ color: GRUPP_FARG[x] }} aria-label={'Lägg i ' + x}>{x}</button>
                   ))}
                 </div>
               ))}
-              {!ejRankade.length && <div className="muted" style={{ padding: '10px 12px', fontSize: 13 }}>Alla hästar är rankade.</div>}
+              {!ejRankade.length && <div className="muted" style={{ padding: '6px 10px', fontSize: 12 }}>Alla hästar är rankade.</div>}
             </section>
 
             <div className="muted" style={{ padding: '4px 14px 12px', fontSize: 12 }}>
-              Ordningen uppifrån och ner är ranken. Dra hästarna eller använd ▲▼. A, B och C skrivs in på hästens rad i dokumentet. Procenten är din vinstchans; +/− jämför den med spelprocenten.
+              En rad per häst. Tryck på ranksiffran för att byta grupp. Dra eller ▲▼ för ordningen.
             </div>
           </aside>
         </div>

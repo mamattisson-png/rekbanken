@@ -20,6 +20,7 @@ function fromAtg(spel) {
     info: [l.bana, l.loppNr && `Lopp ${l.loppNr}`, l.distans && `${l.distans} m`, l.startmetod, klock(l.start) && `Start ${klock(l.start)}`].filter(Boolean).join(' · '),
     horses: l.hastar.map((h) => ({
       ...h,
+      fakta: h.info,
       info: [
         h.spar && `Spår ${h.spar}`,
         h.distans && l.distans && h.distans !== l.distans && `${h.distans} m (+${h.distans - l.distans})`,
@@ -197,7 +198,7 @@ export default function Omgang() {
                       <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>{h.name}</Link>
                       {h.info && <div className="muted" style={{ fontSize: 13 }}>{h.info}</div>}
                       {h.oddsInfo && <div style={{ fontSize: 13, fontWeight: 700, color: '#8a3b0a' }}>{h.oddsInfo}</div>}
-                      {h.info && (
+                      {h.fakta && (
                         <button onClick={() => setOppen(oppen === h.key ? null : h.key)}
                           style={{ background: 'none', border: 0, padding: '4px 0', color: '#16352a', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>
                           {oppen === h.key ? 'Dölj fakta' : 'Fakta om hästen'}
@@ -207,9 +208,9 @@ export default function Omgang() {
                       {h.resultat && !h.struken && <div style={{ fontSize: 13, fontWeight: 700, color: '#14532d' }}>Resultat: {h.resultat}</div>}
                     </div>
                     <div style={{ flex: '1 1 380px', minWidth: 0 }}>
-                      {oppen === h.key && h.info && (
+                      {oppen === h.key && h.fakta && (
                         <div style={{ background: '#faf9f6', border: '1px solid #ebe8df', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
-                          <HastInfo info={h.info} kompakt />
+                          <HastInfo info={h.fakta} kompakt />
                         </div>
                       )}
                       {last ? (
