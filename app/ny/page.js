@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { fmtOdds, fmtProcent } from '@/lib/rek';
-import { mall, tolka, BETYG, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank } from '@/lib/anteckning';
+import { mall, tolka, BETYG, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank, flyttaRank } from '@/lib/anteckning';
 
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -107,7 +107,7 @@ export default function Anteckningar() {
 
   const folj = () => { const el = ruta.current; if (el && spel) setAvd(avdVid(el.value, el.selectionStart)); };
   const satt = (nr, typ, varde) => {
-    if (typ === 'rank') setRank((x) => ({ ...x, [lopp.avd + ':' + nr]: varde || undefined }));
+    if (typ === 'rank') setRank((x) => flyttaRank(x, lopp.avd, nr, varde));
     else setText((t) => andraIText(t, lopp.avd, nr, typ, varde));
   };
 
