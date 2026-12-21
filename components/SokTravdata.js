@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { sokNamn, siffror, senasteStarter, databasFinns } from '@/lib/travsok';
+import { sokNamn, siffror, senasteStarter, databasFinns, formLista } from '@/lib/travsok';
 import { fmtDate, fmtOdds } from '@/lib/rek';
 
 const TYPER = [['alla', 'Alla'], ['hast', 'Hästar'], ['kusk', 'Kuskar'], ['tranare', 'Tränare']];
@@ -52,6 +52,26 @@ function Rad({ t }) {
   );
 }
 
+function FormKort({ typ, titel }) {
+  const [lista, setLista] = useState(null);
+  useEffect(() => { formLista(typ).then(setLista).catch(() => setLista([])); }, [typ]);
+  return (
+    <section className="card pad" style={{ flex: '1 1 380px', minWidth: 0 }}>
+      <div style={{ fontWeight: 700, fontSize: 17 }}>{titel}</div>
+      <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Segrar senaste 30 dagarna mot vad oddsen väntade · minst 10 starter</div>
+      {lista === null && <div className="muted">Räknar…</div>}
+      {lista && !lista.length && <div className="muted">För lite data än. Hämta travdatabasen under Resultat.</div>}
+      {lista && lista.map((x) => (
+        <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid #ebe8df', fontSize: 14 }}>
+          <Link href={`/folk/${typ}/${encodeURIComponent(x.id)}`} style={{ fontWeight: 700, flex: 1, minWidth: 0, textDecoration: 'none' }}>{x.namn}</Link>
+          <span className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{x.segrar} segrar på {x.starter} · väntat {String(x.vantat).replace('.', ',')}</span>
+          <span style={{ fontSize: 12, fontWeight: 800, borderRadius: 6, padding: '3px 7px', whiteSpace: 'nowrap', background: x.over > 0 ? '#dcefe3' : '#ecebe6', color: x.over > 0 ? '#14532d' : '#3d4a44' }}>{x.over > 0 ? '+' : ''}{String(x.over).replace('.', ',')}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export default function SokTravdata() {
   const [q, setQ] = useState('');
   const [typ, setTyp] = useState('alla');
@@ -89,6 +109,12 @@ export default function SokTravdata() {
         {q.trim().length >= 2 && !laddar && !traffar.length && !fel && <div className="row muted">Inga träffar.</div>}
         {traffar.map((t) => <Rad key={t.typ + t.id} t={t} />)}
       </section>
+      {q.trim().length < 2 && dagar > 0 && (
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 16 }}>
+          {(typ === 'alla' || typ === 'tranare') && <FormKort typ="tranare" titel="Tränare i form" />}
+          {(typ === 'alla' || typ === 'kusk') && <FormKort typ="kusk" titel="Kuskar i form" />}
+        </div>
+      )}
     </>
   );
 }

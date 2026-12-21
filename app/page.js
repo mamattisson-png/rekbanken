@@ -7,6 +7,7 @@ import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, hor
 import HastInfo from '@/components/HastInfo';
 import OmgangInsikter from '@/components/OmgangInsikter';
 import { fyllI, fyllKommande } from '@/lib/travdata';
+import { forraStarter } from '@/lib/travsok';
 import Bevakningar from '@/components/Bevakningar';
 
 const EXEMPEL = `V75-1
@@ -125,6 +126,13 @@ export default function Omgang() {
     rekarFor(keys).then((by) => { setReks(by); setLoading(false); });
   }, [keys]);
 
+  // Förra starten för varje häst, för att se kuskbyten
+  const [forra, setForra] = useState(new Map());
+  useEffect(() => {
+    if (mode !== 'atg' || !keys.length) return setForra(new Map());
+    forraStarter(keys, date).then(setForra).catch(() => setForra(new Map()));
+  }, [keys, date, mode]);
+
   const withRek = keys.filter((k) => reks[k]?.length).length;
   const race = races[sel];
 
@@ -212,6 +220,9 @@ export default function Omgang() {
                       <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>{h.name}</Link>
                       {h.info && <div className="muted" style={{ fontSize: 13 }}>{h.info}</div>}
                       {h.oddsInfo && <div style={{ fontSize: 13, fontWeight: 700, color: '#8a3b0a' }}>{h.oddsInfo}</div>}
+                      {h.kusk && forra.get(h.key)?.kusk && forra.get(h.key).kusk !== h.kusk && !h.struken && (
+                        <div style={{ fontSize: 12, fontWeight: 700, color: '#8a3b0a', background: '#fde7d3', borderRadius: 6, padding: '2px 7px', display: 'inline-block', marginTop: 3 }} title={`Förra starten ${forra.get(h.key).datum} på ${forra.get(h.key).bana}`}>⇄ Ny kusk (förut {forra.get(h.key).kusk})</div>
+                      )}
                       {h.fakta && (
                         <button onClick={() => setOppen(oppen === h.key ? null : h.key)}
                           style={{ background: 'none', border: 0, padding: '4px 0', color: '#16352a', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>

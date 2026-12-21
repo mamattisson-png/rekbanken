@@ -3,7 +3,7 @@ import { use, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import Tillbaka from '@/components/Tillbaka';
-import { allaStarter } from '@/lib/travsok';
+import { allaStarter, forraStarter } from '@/lib/travsok';
 import { horseKey, bokstav, ratingClass, fmtDate, fmtOdds } from '@/lib/rek';
 
 // Kusk- eller tränarkort: nyckeltal, form, statistik per bana och spår, och dina rekar på deras hästar
@@ -31,6 +31,7 @@ export default function Folk({ params }) {
   const [starter, setStarter] = useState(null);
   const [rekar, setRekar] = useState([]);
   const [fel, setFel] = useState('');
+  const [forra, setForra] = useState(new Map());
 
   useEffect(() => {
     allaStarter(typ, id).then(setStarter).catch((e) => setFel(e.message));
@@ -68,6 +69,11 @@ export default function Folk({ params }) {
       mina, aRek, aVann: aRek.filter((x) => x.r.plats === 1).length, aTopp3: aRek.filter((x) => x.r.plats && x.r.plats <= 3).length
     };
   }, [starter, rekar, typ, id]);
+
+  useEffect(() => {
+    if (!s?.kommande.length) return;
+    forraStarter([...new Set(s.kommande.map((r) => r.hast_kort))], idag()).then(setForra).catch(() => {});
+  }, [s]);
 
   const roll = typ === 'kusk' ? 'Kusk' : 'Tränare';
   return (
@@ -164,6 +170,9 @@ export default function Folk({ params }) {
                     <Link href={'/hast/' + encodeURIComponent(r.hast)} style={{ fontWeight: 700, minWidth: 130, textDecoration: 'none' }}>{r.hast}</Link>
                     <span className="muted" style={{ flex: 1 }}>{fmtDate(r.datum)} · {r.bana}{r.lopp_nr ? ` lopp ${r.lopp_nr}` : ''}{r.startnr ? ` · nr ${r.startnr}` : ''}</span>
                     <span className="muted">{typ === 'kusk' ? r.tranare : r.kusk}</span>
+                    {forra.get(r.hast_kort)?.kusk && r.kusk && forra.get(r.hast_kort).kusk !== r.kusk && (
+                      <span style={{ width: '100%', fontSize: 12, fontWeight: 700, color: '#8a3b0a' }}>⇄ {typ === 'kusk' ? 'Tar över' : 'Ny kusk'} efter {forra.get(r.hast_kort).kusk}</span>
+                    )}
                   </div>
                 ))}
               </div>
