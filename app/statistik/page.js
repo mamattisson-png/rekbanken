@@ -67,7 +67,7 @@ export default function Statistik() {
           </section>
 
           <section className="card" style={{ marginTop: 16, overflow: 'hidden' }}>
-            <div className="row" style={{ fontWeight: 600, background: '#faf9f6' }}>Per bedömning</div>
+            <div className="row" style={{ fontWeight: 600, background: '#faf9f6' }}>Per grupp (A, B, C)</div>
             {s.betyg.map((r) => <Rad key={r.rubrik} r={r} bas={s.alla.vinstPct} />)}
           </section>
 

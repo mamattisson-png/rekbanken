@@ -1,4 +1,5 @@
 'use client';
+import { bokstav } from '@/lib/rek';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -137,7 +138,7 @@ function Stream() {
                   <span style={{ width: 48, height: 48, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 800, flex: 'none',
                     background: on ? acc : '#0f241c', color: on ? '#0f241c' : '#f4f2ec' }}>{h.rank || '–'}</span>
                   <span style={{ flex: 1, fontSize: 28, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.nr} {h.name}</span>
-                  {h.betyg && <span style={pill(h.betyg)}>{h.betyg}</span>}
+                  {h.betyg && <span style={pill(h.betyg)}>{bokstav(h.betyg)}</span>}
                 </div>
               );
             })}
@@ -153,7 +154,7 @@ function Stream() {
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 68, fontWeight: 700, lineHeight: 1.05 }}>{fokus.name}</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 10, fontSize: 26, color: '#a9bdb3' }}>
-                    {fokus.betyg && <span style={pill(fokus.betyg, true)}>{fokus.betyg}</span>}
+                    {fokus.betyg && <span style={pill(fokus.betyg, true)}>{bokstav(fokus.betyg)}</span>}
                     <span>{[`Nr ${fokus.nr}`, fokus.spar && `Spår ${fokus.spar}`, fokus.kusk, fokus.odds && `Odds ${fmtOdds(fokus.odds)}`, fokus.spelprocent != null && `${spel.typ} ${fmtProcent(fokus.spelprocent)}`].filter(Boolean).join(' · ')}</span>
                   </div>
                 </div>
@@ -247,7 +248,7 @@ function Stream() {
                 <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: acc }}>Träffsäkerhet · senaste året</div>
                 {!stat ? <div style={{ fontSize: 40, color: '#a9bdb3' }}>Räknar…</div> : (
                   <div style={{ display: 'flex', gap: 40, marginTop: 10 }}>
-                    {[...stat.rank.slice(0, 3), ...stat.betyg.filter((b) => b.rubrik === 'Stark')].map((r) => (
+                    {[...stat.rank.slice(0, 3), ...stat.betyg.filter((b) => b.rubrik.startsWith('A'))].map((r) => (
                       <div key={r.rubrik} style={{ background: '#16352a', borderRadius: 28, padding: '36px 44px', minWidth: 300, border: '2px solid #23493b' }}>
                         <div style={{ fontSize: 34, fontWeight: 700 }}>{r.rubrik}</div>
                         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 110, fontWeight: 700, color: acc, lineHeight: 1.1, marginTop: 10 }}>{r.n ? pct(r.vinstPct) : '–'}</div>

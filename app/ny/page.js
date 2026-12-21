@@ -1,8 +1,10 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { fmtOdds, fmtProcent } from '@/lib/rek';
-import { mall, tolka, BETYG, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank, flyttaRank } from '@/lib/anteckning';
+import { fmtOdds, fmtProcent, GRUPPER, GRUPP_NAMN, betygFor } from '@/lib/rek';
+import { mall, tolka, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank, rankOrdning, placeraIOrdning } from '@/lib/anteckning';
+
+const GRUPP_FARG = { A: '#14532d', B: '#b8730f', C: '#8b1d1d' };
 
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -14,13 +16,14 @@ export default function Anteckningar() {
   const [spel, setSpel] = useState(null);
   const [text, setText] = useState('');
   const [rank, setRank] = useState({});
+  const [procent, setProcent] = useState({});
+  const [dras, setDras] = useState(null);
   const [avd, setAvd] = useState(1);
   const [status, setStatus] = useState('');
   const [fel, setFel] = useState('');
   const [busy, setBusy] = useState(false);
   const [sparad, setSparad] = useState(null);
   const [nyaStrukna, setNyaStrukna] = useState([]);
-  const [sortering, setSortering] = useState('rank');
   const [flik, setFlik] = useState('dok'); // mobil: dok | panel
   const laddat = useRef(false);
   const ruta = useRef(null);
@@ -52,7 +55,7 @@ export default function Anteckningar() {
   useEffect(() => {
     if (!spelId) return;
     laddat.current = false;
-    setSpel(null); setText(''); setRank({}); setStatus(''); setSparad(null); setAvd(1);
+    setSpel(null); setText(''); setRank({}); setProcent({}); setStatus(''); setSparad(null); setAvd(1);
     (async () => {
       const r = await fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((x) => x.json());
       if (r.error) { setFel(r.error); return; }
@@ -60,13 +63,15 @@ export default function Anteckningar() {
       const { data } = await supabase.from('anteckningar').select('text, meta, updated_at').eq('game_id', spelId).maybeSingle();
       let utkast = null;
       try { utkast = JSON.parse(localStorage.getItem('utkast2:' + spelId) || 'null'); } catch {}
-      const ladda = (t, metaRank) => {
+      const ladda = (t, metaRank, metaProcent) => {
         const p = plockaRank(t); // gamla texter kan ha [Rank N] i sig
         setText(markeraStrukna(p.text, r));
         setRank({ ...p.rank, ...(metaRank || {}) });
+        setProcent(metaProcent || {});
       };
-      if (utkast && (!data || utkast.text !== data.text || JSON.stringify(utkast.rank) !== JSON.stringify(data.meta?.rank || {}))) { ladda(utkast.text, utkast.rank); setStatus('Osparat utkast återställt'); }
-      else if (data) { ladda(data.text, data.meta?.rank); setSparad(data.updated_at); }
+      const lika = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
+      if (utkast && (!data || utkast.text !== data.text || !lika(utkast.rank, data.meta?.rank) || !lika(utkast.procent, data.meta?.procent))) { ladda(utkast.text, utkast.rank, utkast.procent); setStatus('Osparat utkast återställt'); }
+      else if (data) { ladda(data.text, data.meta?.rank, data.meta?.procent); setSparad(data.updated_at); }
       else setText(mall(r));
       laddat.current = true;
     })();
@@ -90,34 +95,64 @@ export default function Anteckningar() {
   }, [spelId, spel]);
 
   useEffect(() => {
-    if (laddat.current && spelId) localStorage.setItem('utkast2:' + spelId, JSON.stringify({ text, rank }));
-  }, [text, rank, spelId]);
+    if (laddat.current && spelId) localStorage.setItem('utkast2:' + spelId, JSON.stringify({ text, rank, procent }));
+  }, [text, rank, procent, spelId]);
 
   const rader = useMemo(() => (spel ? medRank(tolka(text, spel), rank, spel) : []), [text, rank, spel]);
   const st = useMemo(() => (spel ? tillState(text, spel) : null), [text, spel]);
   const lopp = spel?.lopp.find((l) => l.avd === avd) || spel?.lopp[0];
-  // Panelens ordning: rankade först (1, 2, 3…), sedan orankade i startnummerordning, strukna sist
-  const panelHastar = useMemo(() => {
-    if (!lopp || !st) return [];
-    const r = (h) => rank[lopp.avd + ':' + h.nr];
-    const lista = [...lopp.hastar];
-    if (sortering === 'nr') return lista;
-    return lista.sort((a, b) => (a.struken - b.struken) || ((r(a) ?? 99) - (r(b) ?? 99)) || (a.nr - b.nr));
-  }, [lopp, st, rank, sortering]);
+  // Rankningen: A, B, C i ordning. Platsen i listan är ranken.
+  const ordning = useMemo(() => rankOrdning(lopp, st, rank), [lopp, st, rank]);
+  const ejRankade = useMemo(() => (lopp ? lopp.hastar.filter((h) => !ordning.some((o) => o.h.nr === h.nr)).sort((a, b) => (a.struken - b.struken) || (a.nr - b.nr)) : []), [lopp, ordning]);
+  const pct = (nr) => procent[lopp.avd + ':' + nr] || 0;
+  const summa = ordning.reduce((t, o) => t + pct(o.h.nr), 0);
 
   const folj = () => { const el = ruta.current; if (el && spel) setAvd(avdVid(el.value, el.selectionStart)); };
-  // Antal rankade hästar i en avdelning (null = hela omgången)
-  const antalRank = (a) => Object.entries(rank).filter(([k, v]) => v && (a == null || k.startsWith(a + ':'))).length;
-  function nollstall(alla) {
-    const fraga = alla ? 'Ta bort all rank i hela omgången?' : `Ta bort all rank i ${lopp.titel}?`;
-    if (!window.confirm(fraga + ' Det sparas först när du trycker Spara.')) return;
-    setRank((x) => (alla ? {} : Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(lopp.avd + ':')))));
-  }
 
-  const satt = (nr, typ, varde) => {
-    if (typ === 'rank') setRank((x) => flyttaRank(x, lopp.avd, nr, varde));
-    else setText((t) => andraIText(t, lopp.avd, nr, typ, varde));
-  };
+  // Flyttar en häst till grupp g (null = ej rankad), före häst foreNr eller sist i gruppen
+  function placera(nr, g, foreNr) {
+    const a = lopp.avd, pre = a + ':';
+    const ny = placeraIOrdning(ordning, nr, g, foreNr);
+    setRank((x) => {
+      const ut = Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(pre)));
+      ny.forEach((o, i) => { ut[pre + o.nr] = i + 1; });
+      return ut;
+    });
+    const gammal = ordning.find((o) => o.h.nr === nr)?.g || null;
+    if (gammal !== g) setText((t) => andraIText(t, a, nr, 'betyg', g ? betygFor(g) : null));
+    if (!g) setProcent((x) => { const u = { ...x }; delete u[pre + nr]; return u; });
+  }
+  function upp(i) {
+    const o = ordning[i], fore = ordning[i - 1];
+    if (!fore) return;
+    if (fore.g === o.g) placera(o.h.nr, o.g, fore.h.nr);
+    else placera(o.h.nr, fore.g, null); // överst i B -> sist i A
+  }
+  function ner(i) {
+    const o = ordning[i], nasta = ordning[i + 1];
+    if (!nasta) return;
+    if (nasta.g !== o.g) return placera(o.h.nr, nasta.g, nasta.h.nr); // sist i A -> först i B
+    const efter = ordning[i + 2];
+    placera(o.h.nr, o.g, efter && efter.g === o.g ? efter.h.nr : null);
+  }
+  const sattPct = (nr, v) => setProcent((x) => ({ ...x, [lopp.avd + ':' + nr]: Math.max(0, Math.min(100, Math.round(Number(v) || 0))) }));
+  const slapp = (e, g, foreNr) => { e.preventDefault(); e.stopPropagation(); const nr = Number(e.dataTransfer.getData('text/plain')); setDras(null); if (nr) placera(nr, g, foreNr); };
+  const dra = (nr) => ({ draggable: true, onDragStart: (e) => { e.dataTransfer.setData('text/plain', String(nr)); setDras(nr); }, onDragEnd: () => setDras(null) });
+
+  // Nollställ rankningen: grupper, ordning och procent
+  const antalRankade = (a) => spel ? spel.lopp.filter((l) => a == null || l.avd === a).reduce((t, l) => t + rankOrdning(l, st, rank).length, 0) + Object.keys(procent).filter((k) => a == null || k.startsWith(a + ':')).length : 0;
+  function nollstall(alla) {
+    const fraga = alla ? 'Ta bort all rankning i hela omgången?' : `Ta bort rankningen i ${lopp.titel}?`;
+    if (!window.confirm(fraga + ' Grupp (A, B, C), ordning och procent försvinner. Kommentarerna ligger kvar. Det sparas först när du trycker Spara.')) return;
+    const avds = alla ? spel.lopp.map((l) => l.avd) : [lopp.avd];
+    const traff = (k) => avds.some((a) => k.startsWith(a + ':'));
+    setRank((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !traff(k))));
+    setProcent((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !traff(k))));
+    setText((t) => {
+      for (const l of spel.lopp) if (avds.includes(l.avd)) for (const o of rankOrdning(l, st, rank)) t = andraIText(t, l.avd, o.h.nr, 'betyg', null);
+      return t;
+    });
+  }
 
   async function spara() {
     if (!spel) return;
@@ -125,7 +160,7 @@ export default function Anteckningar() {
     const vald = spelLista.find((s) => s.id === spelId);
     const source = 'app:' + spelId;
     const { error: e1 } = await supabase.from('anteckningar').upsert(
-      { game_id: spelId, race_date: date, track: vald?.bana || null, text, meta: { rank }, updated_at: new Date().toISOString() },
+      { game_id: spelId, race_date: date, track: vald?.bana || null, text, meta: { rank, procent }, updated_at: new Date().toISOString() },
       { onConflict: 'user_id,game_id' }
     );
     if (e1) { setBusy(false); setStatus('Kunde inte spara: ' + e1.message); return; }
@@ -162,6 +197,7 @@ export default function Anteckningar() {
     if (!spel || !window.confirm('Ersätta texten med en tom mall? Det du skrivit försvinner om du inte sparat.')) return;
     setText(mall(spel));
     setRank({});
+    setProcent({});
   }
 
   return (
@@ -199,7 +235,7 @@ export default function Anteckningar() {
         <>
         <div className="mobilflikar">
           <button className={flik === 'dok' ? 'on' : ''} onClick={() => setFlik('dok')}>Dokument</button>
-          <button className={flik === 'panel' ? 'on' : ''} onClick={() => setFlik('panel')}>Bedömning och rank</button>
+          <button className={flik === 'panel' ? 'on' : ''} onClick={() => setFlik('panel')}>Rankning</button>
         </div>
         <div className="nyrek-layout" data-flik={flik} style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 16, alignItems: 'flex-start' }}>
           {/* Dokumentet */}
@@ -229,7 +265,7 @@ export default function Anteckningar() {
           </section>
 
           {/* Panelen följer avdelningen du skriver i */}
-          <aside className="card nyrek-panel" style={{ flex: '1 1 340px', position: 'sticky', top: 12, maxHeight: 'calc(100vh - 24px)', overflow: 'auto' }}>
+          <aside className="card nyrek-panel" style={{ flex: '1 1 400px', position: 'sticky', top: 12, maxHeight: 'calc(100vh - 24px)', overflow: 'auto', background: '#f4f2ec' }}>
             <div style={{ padding: '10px 14px', background: '#16352a', color: '#fff' }}>
               <div className="flex" style={{ gap: 6 }}>
                 {spel.lopp.map((l) => (
@@ -240,56 +276,104 @@ export default function Anteckningar() {
                   </button>
                 ))}
               </div>
-              <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontWeight: 600 }}>{lopp.titel} <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 13 }}>· {[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></span>
-                <button onClick={() => setSortering((x) => (x === 'rank' ? 'nr' : 'rank'))}
-                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#c9d6cf', border: '1px solid #4a6b5e', borderRadius: 12, padding: '3px 9px', cursor: 'pointer' }}>
-                  {sortering === 'rank' ? 'Sorterat på rank' : 'Sorterat på nummer'}
-                </button>
-              </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <button onClick={() => nollstall(false)} disabled={!antalRank(lopp.avd)}
-                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#f4f2ec', border: '1px solid #4a6b5e', borderRadius: 12, padding: '4px 10px', cursor: 'pointer', opacity: antalRank(lopp.avd) ? 1 : 0.4 }}>
+              <div style={{ marginTop: 8, fontWeight: 600 }}>{lopp.titel} <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 13 }}>· {[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                <button onClick={() => nollstall(false)} disabled={!antalRankade(lopp.avd)}
+                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#f4f2ec', border: '1px solid #4a6b5e', borderRadius: 12, padding: '4px 10px', cursor: 'pointer', opacity: antalRankade(lopp.avd) ? 1 : 0.4 }}>
                   Nollställ rank i {lopp.titel}
                 </button>
-                <button onClick={() => nollstall(true)} disabled={!antalRank(null)}
-                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#c9d6cf', border: '1px solid #4a6b5e', borderRadius: 12, padding: '4px 10px', cursor: 'pointer', opacity: antalRank(null) ? 1 : 0.4 }}>
+                <button onClick={() => nollstall(true)} disabled={!antalRankade(null)}
+                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#c9d6cf', border: '1px solid #4a6b5e', borderRadius: 12, padding: '4px 10px', cursor: 'pointer', opacity: antalRankade(null) ? 1 : 0.4 }}>
                   Hela omgången
                 </button>
               </div>
             </div>
-            {panelHastar.map((h) => {
-              const v = st[lopp.avd]?.hastar[h.nr] || {};
+
+            {/* Summa procent */}
+            <div style={{ margin: '10px 10px 0', padding: '8px 12px', borderRadius: 10, background: summa === 100 ? '#dcefe3' : '#fde7d3', color: summa === 100 ? '#14532d' : '#8a3b0a', fontSize: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                <b>Summa {summa} %</b>
+                <span>{summa === 100 ? 'Precis 100 %' : summa < 100 ? `${100 - summa} % kvar` : `${summa - 100} % för mycket`}</span>
+              </div>
+              <div style={{ height: 6, background: 'rgba(0,0,0,0.08)', borderRadius: 4, marginTop: 6, overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: Math.min(100, summa) + '%', background: summa === 100 ? '#14532d' : '#b8730f' }} />
+              </div>
+            </div>
+
+            {GRUPPER.map((g) => {
+              const iGrupp = ordning.map((o, i) => ({ ...o, i })).filter((o) => o.g === g);
               return (
-                <div key={h.nr} style={{ padding: '8px 14px', borderBottom: '1px solid #ebe8df', opacity: h.struken ? 0.4 : 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className="nr" style={{ width: 24, height: 24, fontSize: 12, borderRadius: 6 }}>{h.nr}</span>
-                    <span style={{ fontWeight: 600, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}{h.struken ? ' · struken' : ''}</span>
-                    {(h.odds || h.spelprocent != null) && (
-                      <span style={{ fontSize: 12, fontWeight: 700, color: '#8a3b0a', whiteSpace: 'nowrap' }}>
-                        {[h.odds && fmtOdds(h.odds), h.spelprocent != null && fmtProcent(h.spelprocent)].filter(Boolean).join(' · ')}
-                      </span>
-                    )}
-                    <select value={rank[lopp.avd + ':' + h.nr] || ''} onChange={(e) => satt(h.nr, 'rank', e.target.value ? Number(e.target.value) : null)}
-                      aria-label={'Rank för ' + h.name} style={{ width: 74, padding: '4px 6px', fontSize: 13 }}>
-                      <option value="">Rank</option>
-                      {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
-                    </select>
+                <section key={g} onDragOver={(e) => e.preventDefault()} onDrop={(e) => slapp(e, g, null)}
+                  style={{ margin: 10, background: '#fff', border: '1px solid #dcd8cc', borderRadius: 12, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '7px 12px', background: GRUPP_FARG[g], color: '#fff' }}>
+                    <b style={{ fontSize: 18 }}>{g}</b>
+                    <span style={{ fontSize: 12, opacity: 0.85 }}>{GRUPP_NAMN[g]}</span>
+                    <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>{iGrupp.reduce((t, o) => t + pct(o.h.nr), 0)} %</span>
                   </div>
-                  <div className="flex" style={{ gap: 4, marginTop: 6, paddingLeft: 32 }}>
-                    {BETYG.map((b) => (
-                      <button key={b} type="button" className={'tag tag-' + b.toLowerCase()}
-                        onClick={() => satt(h.nr, 'betyg', v.betyg === b ? null : b)}
-                        style={{ border: v.betyg === b ? '2px solid currentColor' : '2px solid transparent', opacity: v.betyg && v.betyg !== b ? 0.35 : 1, cursor: 'pointer', fontSize: 11, padding: '4px 8px', minHeight: 28 }}>
-                        {b}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                  {!iGrupp.length && <div className="muted" style={{ padding: '10px 12px', fontSize: 13 }}>Dra hit en häst eller tryck {g} på den.</div>}
+                  {iGrupp.map(({ h, i }) => {
+                    const p = pct(h.nr);
+                    const kant = p && h.spelprocent != null ? Math.round(p - h.spelprocent) : null;
+                    return (
+                      <div key={h.nr} {...dra(h.nr)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => slapp(e, g, h.nr)}
+                        style={{ padding: '7px 10px', borderTop: '1px solid #f1efe8', opacity: dras === h.nr ? 0.4 : h.struken ? 0.45 : 1, background: '#fff' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                          <span aria-hidden="true" title="Dra för att flytta" style={{ color: '#b8b2a3', cursor: 'grab', letterSpacing: -2 }}>⋮⋮</span>
+                          <span style={{ minWidth: 26, height: 24, borderRadius: 6, background: '#16352a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 12 }}>{i + 1}</span>
+                          <span style={{ width: 20, fontWeight: 700, color: '#5b6b63', fontSize: 13 }}>{h.nr}</span>
+                          <span style={{ fontWeight: 600, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}</span>
+                          <button onClick={() => upp(i)} disabled={i === 0} aria-label="Flytta upp" className="rankpil">▲</button>
+                          <button onClick={() => ner(i)} disabled={i === ordning.length - 1} aria-label="Flytta ner" className="rankpil">▼</button>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5, paddingLeft: 22, flexWrap: 'wrap' }}>
+                          <button onClick={() => sattPct(h.nr, p - 1)} aria-label="Minska procent" className="rankpil">−</button>
+                          <input type="number" min="0" max="100" inputMode="numeric" value={p || ''} placeholder="0"
+                            onChange={(e) => sattPct(h.nr, e.target.value)} aria-label={'Procent för ' + h.name}
+                            style={{ width: 54, padding: '4px 6px', fontSize: 14, fontWeight: 700, textAlign: 'center' }} />
+                          <button onClick={() => sattPct(h.nr, p + 1)} aria-label="Öka procent" className="rankpil">+</button>
+                          <span style={{ fontSize: 13, color: '#5b6b63' }}>%</span>
+                          {kant != null && (
+                            <span title="Din procent minus spelprocenten" style={{ fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 7,
+                              background: kant >= 3 ? '#dcefe3' : kant <= -3 ? '#fbdada' : '#ecebe6', color: kant >= 3 ? '#14532d' : kant <= -3 ? '#8b1d1d' : '#3d4a44' }}>
+                              {kant > 0 ? '+' : ''}{kant}
+                            </span>
+                          )}
+                          <span style={{ marginLeft: 'auto', fontSize: 12, color: '#8a3b0a', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                            {[h.spelprocent != null && 'Spelad ' + fmtProcent(h.spelprocent), h.odds && fmtOdds(h.odds)].filter(Boolean).join(' · ')}
+                          </span>
+                          <span style={{ display: 'flex', gap: 3 }}>
+                            {GRUPPER.filter((x) => x !== g).map((x) => (
+                              <button key={x} onClick={() => placera(h.nr, x, null)} className="rankgrupp" style={{ color: GRUPP_FARG[x] }} aria-label={'Flytta till ' + x}>{x}</button>
+                            ))}
+                            <button onClick={() => placera(h.nr, null)} className="rankgrupp" aria-label="Ta bort ur rankningen" title="Ta bort ur rankningen">✕</button>
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </section>
               );
             })}
-            <div className="muted" style={{ padding: '10px 14px', fontSize: 12 }}>
-              Panelen följer avdelningen där markören står (i mobilen: välj avdelning med knapparna ovan). Bedömningen skrivs in på hästens rad. Ranken sparas bara här i panelen.
+
+            <section onDragOver={(e) => e.preventDefault()} onDrop={(e) => slapp(e, null)}
+              style={{ margin: 10, background: '#fff', border: '1px solid #dcd8cc', borderRadius: 12, overflow: 'hidden' }}>
+              <div style={{ padding: '7px 12px', background: '#16352a', color: '#fff', fontWeight: 700, fontSize: 14 }}>Ej rankade</div>
+              {ejRankade.map((h) => (
+                <div key={h.nr} {...dra(h.nr)} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '7px 10px', borderTop: '1px solid #f1efe8', opacity: dras === h.nr ? 0.4 : h.struken ? 0.45 : 1 }}>
+                  <span aria-hidden="true" style={{ color: '#b8b2a3', cursor: 'grab', letterSpacing: -2 }}>⋮⋮</span>
+                  <span style={{ width: 20, fontWeight: 700, color: '#5b6b63', fontSize: 13 }}>{h.nr}</span>
+                  <span style={{ fontWeight: 600, fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}{h.struken ? ' · struken' : ''}</span>
+                  <span style={{ fontSize: 12, color: '#8a3b0a', fontWeight: 600, whiteSpace: 'nowrap' }}>{[h.spelprocent != null && fmtProcent(h.spelprocent), h.odds && fmtOdds(h.odds)].filter(Boolean).join(' · ')}</span>
+                  {!h.struken && GRUPPER.map((x) => (
+                    <button key={x} onClick={() => placera(h.nr, x, null)} className="rankgrupp" style={{ color: GRUPP_FARG[x] }} aria-label={'Lägg i ' + x}>{x}</button>
+                  ))}
+                </div>
+              ))}
+              {!ejRankade.length && <div className="muted" style={{ padding: '10px 12px', fontSize: 13 }}>Alla hästar är rankade.</div>}
+            </section>
+
+            <div className="muted" style={{ padding: '4px 14px 12px', fontSize: 12 }}>
+              Ordningen uppifrån och ner är ranken. Dra hästarna eller använd ▲▼. A, B och C skrivs in på hästens rad i dokumentet. Procenten är din vinstchans; +/− jämför den med spelprocenten.
             </div>
           </aside>
         </div>

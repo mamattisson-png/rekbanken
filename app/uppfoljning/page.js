@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { raknaUppfoljning } from '@/lib/uppfoljning';
-import { ratingClass, fmtOdds } from '@/lib/rek';
+import { ratingClass, bokstav, fmtOdds } from '@/lib/rek';
 
 const datumText = (d) => new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' });
 const DOM = { trff: { background: '#16352a', color: '#fff' }, nara: { background: '#dcefe3', color: '#14532d' }, skrall: { background: '#fde7d3', color: '#8a3b0a' } };
@@ -115,7 +115,7 @@ export default function Uppfoljning() {
                       <span style={{ width: 30, height: 30, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flex: 'none',
                         ...(h.rank === 1 ? { background: '#e8833a', color: '#1c1f1d' } : h.rank ? { background: '#16352a', color: '#fff' } : { background: '#ecebe6', color: '#5b6b63' }) }}>{h.rank || '–'}</span>
                       <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: 'none' }}>{h.nr} {h.name}</Link>
-                      {h.betyg && <span className={ratingClass(h.betyg)}>{h.betyg}</span>}
+                      {h.betyg && <span className={ratingClass(h.betyg)}>{bokstav(h.betyg)}</span>}
                       <Res h={h} />
                     </div>
                   ))}

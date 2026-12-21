@@ -70,3 +70,11 @@ textarea { line-height:1.5; resize:vertical; }
   .nyrek-knappar { flex-wrap: wrap; }
   .nyrek-knappar .btn { flex: 1 1 140px; justify-content: center; }
 }
+
+/* Rankningspanelen i Ny rek */
+.rankpil { font: inherit; font-size: 12px; width: 28px; height: 28px; border-radius: 7px; border: 1px solid #cfcabd; background: #fff; color: #16352a; cursor: pointer; padding: 0; }
+.rankpil:disabled { opacity: 0.3; cursor: default; }
+.rankgrupp { font: inherit; font-size: 12px; font-weight: 800; width: 28px; height: 28px; border-radius: 7px; border: 1px solid #cfcabd; background: #fff; color: #5b6b63; cursor: pointer; padding: 0; }
+@media (max-width: 760px) {
+  .rankpil, .rankgrupp { width: 38px; height: 38px; font-size: 15px; }
+}

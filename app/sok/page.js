@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { ratingClass, fmtDate } from '@/lib/rek';
+import { ratingClass, bokstav, fmtDate } from '@/lib/rek';
 
 export default function Sok() {
   const [q, setQ] = useState('');
@@ -39,7 +39,7 @@ export default function Sok() {
             </div>
             <div style={{ flex: '1 1 360px', minWidth: 0 }}>
               {r.forfattare && <span className="fran" style={{ marginRight: 6 }}>Från {r.forfattare}</span>}
-              {r.rating && <span className={ratingClass(r.rating)}>{r.rating}</span>}
+              {r.rating && <span className={ratingClass(r.rating)}>{bokstav(r.rating)}</span>}
               <div style={{ marginTop: 4 }}>{r.comment}</div>
             </div>
           </div>

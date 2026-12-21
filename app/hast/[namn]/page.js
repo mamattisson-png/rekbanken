@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
 import HastInfo from '@/components/HastInfo';
 import Tillbaka from '@/components/Tillbaka';
-import { horseKey, ratingClass, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
+import { horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
 
 const plats = (r) => (/^\d+$/.test(r || '') ? Number(r) : null);
 const topp3 = (r) => plats(r) && plats(r) <= 3;
@@ -204,7 +204,7 @@ export default function Hast({ params }) {
                     </div>
                     <div className="flex" style={{ gap: 6, marginTop: 8 }}>
                       {r.forfattare && <span className="fran">Från {r.forfattare}</span>}
-                      {r.rating && <span className={ratingClass(r.rating)}>{r.rating}</span>}
+                      {r.rating && <span className={ratingClass(r.rating)}>{bokstav(r.rating)}</span>}
                       {r.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {r.rank}</span>}
                     </div>
                     {red ? (
@@ -212,9 +212,9 @@ export default function Hast({ params }) {
                         <textarea rows={Math.max(3, (redigerar.comment || '').split('\n').length + 1)} value={redigerar.comment}
                           onChange={(e) => setRedigerar({ ...redigerar, comment: e.target.value })} style={{ fontSize: 15, lineHeight: 1.5 }} autoFocus />
                         <div className="flex">
-                          <select value={redigerar.rating || ''} onChange={(e) => setRedigerar({ ...redigerar, rating: e.target.value })} style={{ width: 150, padding: 8 }} aria-label="Bedömning">
-                            <option value="">Ingen bedömning</option>
-                            {['Stark', 'Intressant', 'Neutral', 'Varning'].map((b) => <option key={b} value={b}>{b}</option>)}
+                          <select value={betygFor(bokstav(redigerar.rating)) || ''} onChange={(e) => setRedigerar({ ...redigerar, rating: e.target.value })} style={{ width: 150, padding: 8 }} aria-label="Bedömning">
+                            <option value="">Ingen grupp</option>
+                            {GRUPPER.map((g) => <option key={g} value={betygFor(g)}>{g} · {betygFor(g)}</option>)}
                           </select>
                           <select value={redigerar.rank || ''} onChange={(e) => setRedigerar({ ...redigerar, rank: e.target.value })} style={{ width: 120, padding: 8 }} aria-label="Rank">
                             <option value="">Ingen rank</option>

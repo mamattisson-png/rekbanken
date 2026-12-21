@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
-import { parseStartList, ratingClass, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
+import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
 
 const EXEMPEL = `V75-1
@@ -215,7 +215,7 @@ export default function Omgang() {
                       {last ? (
                         <>
                           <div className="flex" style={{ marginBottom: 6 }}>
-                            {last.rating && <span className={ratingClass(last.rating)}>{last.rating}</span>}
+                            {last.rating && <span className={ratingClass(last.rating)}>{bokstav(last.rating)}</span>}
                             {last.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {last.rank}</span>}
                             <span className="muted" style={{ fontSize: 13 }}>
                               {list.length} {list.length === 1 ? 'rek' : 'rekar'} · senast {fmtDate(last.race_date)}{last.track ? ' · ' + last.track : ''}
