@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
 import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
+import OmgangInsikter from '@/components/OmgangInsikter';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -37,6 +38,7 @@ export default function Omgang() {
   const [spelLista, setSpelLista] = useState(null);
   const [spelId, setSpelId] = useState(null);
   const [atgRaces, setAtgRaces] = useState(null);
+  const [atgSpel, setAtgSpel] = useState(null); // spelet som det kom från ATG, för tips och sammanfattning
   const [fel, setFel] = useState('');
   const [text, setText] = useState('');
   const [editing, setEditing] = useState(true);
@@ -74,13 +76,13 @@ export default function Omgang() {
   // Valt spel
   useEffect(() => {
     if (!spelId) return;
-    setAtgRaces(null);
+    setAtgRaces(null); setAtgSpel(null);
     const avd = fran.current.game === spelId && fran.current.avd ? fran.current.avd - 1 : 0;
     fran.current = { game: null, avd: null };
     setSel(avd);
     fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => {
       if (d.error) { setFel(d.error); return; }
-      setAtgRaces(fromAtg(d));
+      setAtgRaces(fromAtg(d)); setAtgSpel(d);
       // Spara fakta om hästarna så att hästkortet kan visa dem
       const fakta = d.lopp.flatMap((l) => l.hastar).filter((h) => h.info && h.name)
         .map((h) => ({ horse_kort: horseKey(h.name), namn: h.name, data: h.info, uppdaterad: new Date().toISOString() }));
@@ -100,7 +102,7 @@ export default function Omgang() {
   useEffect(() => {
     if (mode !== 'atg' || !spelId) return;
     const id = setInterval(() => {
-      fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => { if (!d.error && d.lopp) setAtgRaces(fromAtg(d)); }).catch(() => {});
+      fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => { if (!d.error && d.lopp) { setAtgRaces(fromAtg(d)); setAtgSpel(d); } }).catch(() => {});
     }, 120000);
     return () => clearInterval(id);
   }, [mode, spelId]);
@@ -169,6 +171,8 @@ export default function Omgang() {
       )}
 
       {mode === 'atg' && spelId && !atgRaces && !fel && <div className="muted" style={{ marginTop: 20 }}>Hämtar startlistan…</div>}
+
+      {mode === 'atg' && atgSpel && <OmgangInsikter spel={atgSpel} date={date} onValjAvd={setSel} />}
 
       {races.length > 0 && (
         <>
