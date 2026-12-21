@@ -51,13 +51,15 @@ export default function Shell({ children }) {
           <Link href={omgangUrl} className={path === '/' ? 'on' : ''}>Omgång</Link>
           <Link href="/ny" className={on('/ny')}>Ny rek</Link>
           <Link href="/sok" className={on('/sok')}>Sök</Link>
-          <Link href="/importera" className={on('/importera')}>Importera</Link>
           <Link href="/uppfoljning" className={on('/uppfoljning')}>Uppföljning</Link>
           <Link href="/statistik" className={on('/statistik')}>Statistik</Link>
           <Link href="/resultat" className={on('/resultat')}>Resultat</Link>
-          <Link href="/installningar" className={on('/installningar')}>Inställningar</Link>
         </nav>
-        <button className="out" onClick={() => supabase.auth.signOut()}>Logga ut</button>
+        <div className="ikoner">
+          <Link href="/importera" className={on('/importera')} title="Importera" aria-label="Importera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg></Link>
+          <Link href="/installningar" className={on('/installningar')} title="Inställningar" aria-label="Inställningar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></Link>
+          <button type="button" className="ikon" onClick={() => supabase.auth.signOut()} title="Logga ut" aria-label="Logga ut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
+        </div>
       </header>
       {children}
     </>
