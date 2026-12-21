@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { fmtOdds, fmtProcent, GRUPPER, GRUPP_NAMN, betygFor } from '@/lib/rek';
+import { fmtOdds, fmtProcent, GRUPPER, betygFor } from '@/lib/rek';
 import { mall, tolka, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank, rankOrdning, placeraIOrdning } from '@/lib/anteckning';
 
 const GRUPP_FARG = { A: '#14532d', B: '#b8730f', C: '#8b1d1d' };
@@ -307,7 +307,6 @@ export default function Anteckningar() {
                   style={{ margin: 10, background: '#fff', border: '1px solid #dcd8cc', borderRadius: 12, overflow: 'hidden' }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '7px 12px', background: GRUPP_FARG[g], color: '#fff' }}>
                     <b style={{ fontSize: 18 }}>{g}</b>
-                    <span style={{ fontSize: 12, opacity: 0.85 }}>{GRUPP_NAMN[g]}</span>
                     <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>{iGrupp.reduce((t, o) => t + pct(o.h.nr), 0)} %</span>
                   </div>
                   {!iGrupp.length && <div className="muted" style={{ padding: '10px 12px', fontSize: 13 }}>Dra hit en häst eller tryck {g} på den.</div>}

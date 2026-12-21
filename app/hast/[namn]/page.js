@@ -214,7 +214,7 @@ export default function Hast({ params }) {
                         <div className="flex">
                           <select value={betygFor(bokstav(redigerar.rating)) || ''} onChange={(e) => setRedigerar({ ...redigerar, rating: e.target.value })} style={{ width: 150, padding: 8 }} aria-label="Bedömning">
                             <option value="">Ingen grupp</option>
-                            {GRUPPER.map((g) => <option key={g} value={betygFor(g)}>{g} · {betygFor(g)}</option>)}
+                            {GRUPPER.map((g) => <option key={g} value={betygFor(g)}>{g}</option>)}
                           </select>
                           <select value={redigerar.rank || ''} onChange={(e) => setRedigerar({ ...redigerar, rank: e.target.value })} style={{ width: 120, padding: 8 }} aria-label="Rank">
                             <option value="">Ingen rank</option>
