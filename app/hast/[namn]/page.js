@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
 import HastInfo from '@/components/HastInfo';
 import Tillbaka from '@/components/Tillbaka';
+import BevakaKnapp from '@/components/BevakaKnapp';
 import { rattaFakta, horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
 
 const plats = (r) => (/^\d+$/.test(r || '') ? Number(r) : null);
@@ -174,7 +175,10 @@ export default function Hast({ params }) {
           <h1 style={{ fontSize: 'clamp(30px, 6vw, 48px)' }}>{visNamn}</h1>
           {under && <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>{under}</div>}
         </div>
-        <Link href="/ny" className="btn orange">+ Ny rek om hästen</Link>
+        <div className="flex" style={{ alignItems: 'flex-start' }}>
+          <BevakaKnapp kort={horseKey(visNamn)} hast={visNamn} />
+          <Link href="/ny" className="btn orange">+ Ny rek om hästen</Link>
+        </div>
       </div>
 
       {nasta && (

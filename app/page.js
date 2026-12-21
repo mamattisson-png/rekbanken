@@ -6,7 +6,8 @@ import { rekarFor } from '@/lib/namn';
 import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
 import OmgangInsikter from '@/components/OmgangInsikter';
-import { fyllI } from '@/lib/travdata';
+import { fyllI, fyllKommande } from '@/lib/travdata';
+import Bevakningar from '@/components/Bevakningar';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -65,7 +66,7 @@ export default function Omgang() {
   // Travdatabasen: fyll i de senaste dagarna i bakgrunden, en gång per besök
   useEffect(() => {
     try { if (sessionStorage.getItem('travdata-fylld')) return; sessionStorage.setItem('travdata-fylld', '1'); } catch {}
-    fyllI({ antal: 7, paus: 300 }).catch(() => {});
+    fyllI({ antal: 7, paus: 300 }).then(() => fyllKommande()).catch(() => {});
   }, []);
 
   // Dagens spelformer
@@ -179,6 +180,7 @@ export default function Omgang() {
 
       {mode === 'atg' && spelId && !atgRaces && !fel && <div className="muted" style={{ marginTop: 20 }}>Hämtar startlistan…</div>}
 
+      <Bevakningar />
       {mode === 'atg' && atgSpel && <OmgangInsikter spel={atgSpel} date={date} onValjAvd={setSel} />}
 
       {races.length > 0 && (
