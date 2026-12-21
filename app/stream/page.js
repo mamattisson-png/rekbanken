@@ -30,7 +30,7 @@ function Stream() {
   const [stat, setStat] = useState(null);
   useEffect(() => { lasStreamInst().then(setInst); if (new URLSearchParams(window.location.search).get('vy') === 'upp') setVy('upp'); }, []);
   useEffect(() => { if (vy === 'stat' && !stat) hamtaEgnaRekar().then((r) => setStat(rakna(r, { period: '12m' }))); }, [vy, stat]);
-  const acc = inst.farg || acc;
+  const acc = inst.farg || STANDARD.farg;
 
   // Skala 1920×1080 till fönstret (OBS: Browser Source 1920×1080)
   useEffect(() => {
@@ -40,9 +40,7 @@ function Stream() {
   }, []);
 
   const hamta = useCallback(async () => {
-    const upp = useMemo(() => (spel && ant ? raknaUppfoljning(spel, ant) : null), [spel, ant]);
-
-  if (!gameId) return;
+    if (!gameId) return;
     const r = await fetch('/api/atg/omgang?game=' + encodeURIComponent(gameId)).then((x) => x.json()).catch(() => null);
     if (r?.error) setFel(r.error); else if (r) setSpel(r);
     const { data } = await supabase.from('anteckningar').select('text, meta, race_date, track').eq('game_id', gameId).maybeSingle();
@@ -56,6 +54,8 @@ function Stream() {
     const p = plockaRank(ant.text || '');
     return { ...tillState(p.text, spel), rank: { ...p.rank, ...(ant.meta?.rank || {}) } };
   }, [spel, ant]);
+
+  const upp = useMemo(() => (spel && ant ? raknaUppfoljning(spel, ant) : null), [spel, ant]);
 
   // Tidigare rekar om hästarna (inte från den här omgången)
   useEffect(() => {
