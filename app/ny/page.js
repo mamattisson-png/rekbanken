@@ -106,6 +106,14 @@ export default function Anteckningar() {
   }, [lopp, st, rank, sortering]);
 
   const folj = () => { const el = ruta.current; if (el && spel) setAvd(avdVid(el.value, el.selectionStart)); };
+  // Antal rankade hästar i en avdelning (null = hela omgången)
+  const antalRank = (a) => Object.entries(rank).filter(([k, v]) => v && (a == null || k.startsWith(a + ':'))).length;
+  function nollstall(alla) {
+    const fraga = alla ? 'Ta bort all rank i hela omgången?' : `Ta bort all rank i ${lopp.titel}?`;
+    if (!window.confirm(fraga + ' Det sparas först när du trycker Spara.')) return;
+    setRank((x) => (alla ? {} : Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(lopp.avd + ':')))));
+  }
+
   const satt = (nr, typ, varde) => {
     if (typ === 'rank') setRank((x) => flyttaRank(x, lopp.avd, nr, varde));
     else setText((t) => andraIText(t, lopp.avd, nr, typ, varde));
@@ -237,6 +245,16 @@ export default function Anteckningar() {
                 <button onClick={() => setSortering((x) => (x === 'rank' ? 'nr' : 'rank'))}
                   style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#c9d6cf', border: '1px solid #4a6b5e', borderRadius: 12, padding: '3px 9px', cursor: 'pointer' }}>
                   {sortering === 'rank' ? 'Sorterat på rank' : 'Sorterat på nummer'}
+                </button>
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button onClick={() => nollstall(false)} disabled={!antalRank(lopp.avd)}
+                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#f4f2ec', border: '1px solid #4a6b5e', borderRadius: 12, padding: '4px 10px', cursor: 'pointer', opacity: antalRank(lopp.avd) ? 1 : 0.4 }}>
+                  Nollställ rank i {lopp.titel}
+                </button>
+                <button onClick={() => nollstall(true)} disabled={!antalRank(null)}
+                  style={{ font: 'inherit', fontSize: 12, background: 'transparent', color: '#c9d6cf', border: '1px solid #4a6b5e', borderRadius: 12, padding: '4px 10px', cursor: 'pointer', opacity: antalRank(null) ? 1 : 0.4 }}>
+                  Hela omgången
                 </button>
               </div>
             </div>
