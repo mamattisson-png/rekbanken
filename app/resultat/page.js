@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { datumUtanResultat, hamtaResultat } from '@/lib/results';
 import { fmtDate } from '@/lib/rek';
 import { supabase } from '@/lib/supabase';
+import Travdatabas from '@/components/Travdatabas';
 
 export default function Resultat() {
   const [datum, setDatum] = useState(null);
@@ -88,6 +89,7 @@ export default function Resultat() {
           ))}
         </section>
       )}
+      <Travdatabas />
       <section className="card pad" style={{ marginTop: 24 }}>
         <div style={{ fontWeight: 600 }}>Backup</div>
         <p className="muted" style={{ marginTop: 4 }}>Ladda ner alla dina rekar och anteckningar som en fil att spara på datorn eller i molnet.</p>

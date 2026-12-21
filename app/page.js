@@ -6,6 +6,7 @@ import { rekarFor } from '@/lib/namn';
 import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
 import OmgangInsikter from '@/components/OmgangInsikter';
+import { fyllI } from '@/lib/travdata';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -60,6 +61,12 @@ export default function Omgang() {
     if (localStorage.getItem('omgang-mode') === 'paste') setMode('paste');
   }, []);
   useEffect(() => { localStorage.setItem('omgang-mode', mode); }, [mode]);
+
+  // Travdatabasen: fyll i de senaste dagarna i bakgrunden, en gång per besök
+  useEffect(() => {
+    try { if (sessionStorage.getItem('travdata-fylld')) return; sessionStorage.setItem('travdata-fylld', '1'); } catch {}
+    fyllI({ antal: 7, paus: 300 }).catch(() => {});
+  }, []);
 
   // Dagens spelformer
   useEffect(() => {
