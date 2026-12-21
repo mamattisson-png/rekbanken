@@ -50,7 +50,7 @@ export default function Shell({ children }) {
         <nav>
           <Link href={omgangUrl} className={path === '/' ? 'on' : ''}>Omgång</Link>
           <Link href="/ny" className={on('/ny')}>Ny rek</Link>
-          <Link href="/sok" className={on('/sok') || on('/hast')}>Sök</Link>
+          <Link href="/sok" className={on('/sok')}>Sök</Link>
           <Link href="/importera" className={on('/importera')}>Importera</Link>
           <Link href="/uppfoljning" className={on('/uppfoljning')}>Uppföljning</Link>
           <Link href="/statistik" className={on('/statistik')}>Statistik</Link>

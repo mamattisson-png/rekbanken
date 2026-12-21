@@ -201,7 +201,7 @@ export default function Hast({ params }) {
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: 20, alignItems: 'flex-start' }}>
-        <section style={{ flex: '999 1 560px', minWidth: 0 }}>
+        <section style={{ flex: '1.2 1 520px', minWidth: 0 }}>
           <div className="flex" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
             <h2 style={{ margin: 0, fontSize: 20, color: '#16352a' }}>Alla rekar om hästen</h2>
             <div className="flex">
@@ -278,7 +278,7 @@ export default function Hast({ params }) {
           </div>
         </section>
 
-        <aside style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+        <aside style={{ flex: '1 1 440px', display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
           <section className="card pad">
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ fontWeight: 700, fontSize: 18 }}>Form och odds</div>
