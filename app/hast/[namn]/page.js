@@ -167,7 +167,7 @@ export default function Hast({ params }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginTop: 14 }}>
         <Nyckeltal varde={nyckel.antal} text={`egna rekar${nyckel.sedan ? ' sedan ' + nyckel.sedan : ''}`} />
         <Nyckeltal varde={nyckel.r1.n ? `${nyckel.r1.vann} av ${nyckel.r1.n}` : '–'} text="gånger Rank 1 och vann" gron={nyckel.r1.vann > 0} />
-        <Nyckeltal varde={nyckel.stark.n ? `${nyckel.stark.topp} av ${nyckel.stark.n}` : '–'} text="gånger Stark och topp 3" gron={nyckel.stark.topp > 0} />
+        <Nyckeltal varde={nyckel.stark.n ? `${nyckel.stark.topp} av ${nyckel.stark.n}` : '–'} text="gånger A och topp 3" gron={nyckel.stark.topp > 0} />
         <Nyckeltal varde={info?.prispengar != null ? fmtPengar(info.prispengar).replace(' kr', '') : '–'}
           text={info?.livet?.starter != null ? `${info.livet.starter} starter: ${info.livet.ettor ?? 0}-${info.livet.tvaor ?? 0}-${info.livet.treor ?? 0}` : 'prispengar'} />
       </div>

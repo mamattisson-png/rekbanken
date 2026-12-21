@@ -82,7 +82,7 @@ export default function Uppfoljning() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginTop: 18 }}>
             <Tal mork varde={u.r1.av ? `${u.r1.vann} av ${u.r1.av}` : '–'} text="avdelningar där Rank 1 vann" />
             <Tal varde={u.klara ? `${u.topp3rank.ja} av ${u.klara}` : '–'} text="vinnare fanns bland Rank 1–3" />
-            <Tal varde={u.stark.av ? `${u.stark.topp} av ${u.stark.av}` : '–'} text="Stark slutade topp 3" />
+            <Tal varde={u.stark.av ? `${u.stark.topp} av ${u.stark.av}` : '–'} text="A-hästar topp 3" />
             <Tal varde={u.skrallar.length} text={u.skrallar.length ? `skräll utan rek (${u.skrallar.map((s) => s.titel + (s.odds ? ', ' + fmtOdds(s.odds) : '')).join('; ')})` : 'skrällar utan rek'} />
           </div>
 
