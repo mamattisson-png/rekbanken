@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { rekarFor } from '@/lib/namn';
 import HastInfo from '@/components/HastInfo';
 import Tillbaka from '@/components/Tillbaka';
-import { horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
+import { rattaFakta, horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
 
 const plats = (r) => (/^\d+$/.test(r || '') ? Number(r) : null);
 const topp3 = (r) => plats(r) && plats(r) <= 3;
@@ -162,7 +162,7 @@ export default function Hast({ params }) {
 
   if (!reks) return <main className="muted">Laddar…</main>;
 
-  const info = fakta?.data;
+  const info = rattaFakta(fakta?.data, fakta?.uppdaterad);
   const visNamn = egna[0]?.horse || reks[0]?.horse || name;
   const under = info ? [info.alder && `${info.alder} år`, info.kon, (info.far || info.mor) && [info.far && `e. ${info.far}`, info.mor && `u. ${info.mor}${info.morfar ? ` (${info.morfar})` : ''}`].filter(Boolean).join(' – ')].filter(Boolean).join(' · ') : '';
 
