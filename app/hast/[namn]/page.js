@@ -321,22 +321,23 @@ export default function Hast({ params }) {
               );
             })()}
             {form.lista.length > 0 && (
-              <div style={{ overflowX: 'auto', marginTop: 12 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <div style={{ marginTop: 12 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, tableLayout: 'fixed' }}>
+                  <colgroup><col style={{ width: '17%' }} /><col /><col style={{ width: '9%' }} /><col style={{ width: '15%' }} /><col style={{ width: '13%' }} /><col style={{ width: '12%' }} /><col style={{ width: '7%' }} /></colgroup>
                   <thead>
-                    <tr style={{ color: '#8a8576', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'left' }}>
+                    <tr style={{ color: '#8a8576', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.03em', textAlign: 'left' }}>
                       <th style={{ padding: 4, fontWeight: 600 }}>Datum</th><th style={{ fontWeight: 600 }}>Bana</th><th style={{ fontWeight: 600, textAlign: 'center' }}>Spår</th>
-                      <th style={{ fontWeight: 600, textAlign: 'right' }}>Dist</th><th style={{ fontWeight: 600, textAlign: 'center' }}>Plac</th><th style={{ fontWeight: 600, textAlign: 'right' }}>Odds</th><th style={{ fontWeight: 600, textAlign: 'center' }}>Rek</th>
+                      <th style={{ fontWeight: 600, textAlign: 'right' }}>Dist</th><th style={{ fontWeight: 600, textAlign: 'center' }}>Plac</th><th style={{ fontWeight: 600, textAlign: 'right' }}>Odds</th><th style={{ fontWeight: 600, textAlign: 'center' }} title="Rek">R</th>
                     </tr>
                   </thead>
                   <tbody>
                     {form.lista.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => (
                       <tr key={i} onClick={() => setValdStart(i)} style={{ borderTop: '1px solid #f1efe8', cursor: 'pointer', background: i === (valdStart ?? form.lista.length - 1) ? '#fdf1e6' : undefined }}>
                         <td style={{ padding: '6px 4px', whiteSpace: 'nowrap' }}>{kortDatum(s.d)} {s.d?.slice(2, 4)}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{s.bana || ''}</td>
+                        <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={s.bana || ''}>{s.bana || ''}</td>
                         <td style={{ textAlign: 'center', fontWeight: 700 }}>{s.spar || ''}</td>
                         <td style={{ textAlign: 'right', color: '#5b6b63', whiteSpace: 'nowrap' }}>{s.distans ? s.distans + (s.metod ? s.metod[0].toLowerCase() : '') : ''}</td>
-                        <td style={{ textAlign: 'center' }}><span style={platsStil(s)}>{platsText(s)}</span></td>
+                        <td style={{ textAlign: 'center' }}><span style={{ ...platsStil(s), minWidth: 0, padding: '2px 4px', fontSize: 11 }}>{s.plats ? s.plats + ':a' : /galopp/.test(s.res || '') ? 'gal' : s.res || '–'}</span></td>
                         <td style={{ textAlign: 'right', fontWeight: 700, color: '#8a3b0a' }}>{s.odds ? fmtOdds(s.odds) : ''}</td>
                         <td style={{ textAlign: 'center' }}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: rekTyp(s) === 'ingen' ? 'transparent' : REKFARG[rekTyp(s)], border: rekTyp(s) === 'ingen' ? '1px solid #cfcabd' : 0 }} /></td>
                       </tr>
