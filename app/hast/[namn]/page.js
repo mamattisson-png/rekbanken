@@ -21,22 +21,43 @@ function Nyckeltal({ varde, text, gron }) {
   );
 }
 
-// Placering i loppen där det finns en rek, äldst till vänster
-function Formkurva({ starter }) {
-  if (starter.length < 2) return <div className="muted" style={{ fontSize: 13 }}>Kurvan visas när minst två lopp med rek har ett resultat.</div>;
-  const W = 300, H = 150, x0 = 28, x1 = 292, yFor = (p) => 20 + (Math.min(p, 12) - 1) * 9;
+// Formkurva: placering per start, odds ovanför punkten, spår och datum under. Äldst till vänster.
+const REKFARG = { egen: '#e8833a', annan: '#5b8fd4', ingen: '#16352a' };
+const rekTyp = (s) => (s.egen ? 'egen' : s.annan ? 'annan' : 'ingen');
+const kortDatum = (d) => (d ? `${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}` : '');
+const platsText = (s) => (s.plats ? s.plats + ':a' : s.res || '–');
+const platsStil = (s) => ({ display: 'inline-block', minWidth: 28, textAlign: 'center', fontWeight: 800, fontSize: 12, padding: '2px 6px', borderRadius: 6,
+  ...(s.plats && s.plats <= 3 ? { background: '#dcefe3', color: '#14532d' } : s.plats ? { background: '#ecebe6', color: '#3d4a44' } : { background: '#fbdada', color: '#8b1d1d' }) });
+
+function Formkurva({ starter, vald, valj }) {
+  if (starter.length < 2) return <div className="muted" style={{ fontSize: 13 }}>Kurvan visas när minst två starter har ett resultat.</div>;
+  const x0 = 60, x1 = 455, yFor = (p) => (p ? 18 + (Math.min(p, 12) - 1) * 11.25 : 148);
   const steg = (x1 - x0) / (starter.length - 1);
-  const pts = starter.map((s, i) => ({ x: x0 + i * steg, y: s.plats ? yFor(s.plats) : 125, ...s }));
+  const pts = starter.map((s, i) => ({ x: x0 + i * steg, y: yFor(s.plats), i, ...s }));
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Placering i de ${starter.length} senaste loppen med rek`}>
+    <svg viewBox="0 0 480 205" width="100%" role="img" aria-label={`Placering i de ${starter.length} senaste starterna`} style={{ display: 'block', marginTop: 12 }}>
+      <rect x="40" y="18" width="430" height="22.5" fill="#edf6f0" />
+      <text x="466" y="32" fontSize="10" fill="#14532d" textAnchor="end">topp 3</text>
       {[1, 5, 9].map((p) => (
-        <g key={p}><line x1={x0} y1={yFor(p)} x2={x1} y2={yFor(p)} stroke="#ebe8df" /><text x="0" y={yFor(p) + 4} fontSize="11" fill="#5b6b63">{p}:a</text></g>
+        <g key={p}><line x1="40" y1={yFor(p)} x2="470" y2={yFor(p)} stroke="#ebe8df" /><text x="32" y={yFor(p) + 4} fontSize="11" fill="#5b6b63" textAnchor="end">{p}:a</text></g>
       ))}
-      <text x="0" y="129" fontSize="11" fill="#8b1d1d">gal.</text>
+      <line x1="40" y1="148" x2="470" y2="148" stroke="#f3d6d6" strokeDasharray="4 4" />
+      <text x="32" y="152" fontSize="11" fill="#8b1d1d" textAnchor="end">gal.</text>
       <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#16352a" strokeWidth="2.5" />
-      {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.utanRek ? 4 : 6} fill={p.egen ? '#e8833a' : p.utanRek ? '#fff' : '#8fb3e3'} stroke={p.utanRek ? '#8a958f' : 'none'} strokeWidth={p.utanRek ? 2 : 0}><title>{`${p.datum}${p.bana ? ' ' + p.bana : ''}: ${p.res}${p.odds ? ' · ' + fmtOdds(p.odds) : ''}`}</title></circle>)}
-      <text x={x0} y="146" fontSize="11" fill="#5b6b63">{starter[0].datum}</text>
-      <text x={x1} y="146" fontSize="11" fill="#5b6b63" textAnchor="end">{starter[starter.length - 1].datum}</text>
+      {pts.map((p) => {
+        const v = p.i === vald;
+        return (
+          <g key={p.i} onClick={() => valj(p.i)} style={{ cursor: 'pointer' }}>
+            {p.odds && <text x={p.x} y={p.y - 14} fontSize="10" fontWeight="700" fill="#8a3b0a" textAnchor="middle">{fmtOdds(p.odds)}</text>}
+            <circle cx={p.x} cy={p.y} r={v ? 11 : 9} fill={REKFARG[rekTyp(p)]} stroke={v ? '#e8833a' : '#fff'} strokeWidth={v ? 3 : 2} />
+            <text x={p.x} y={p.y + 3.5} fontSize="10" fontWeight="800" fill="#fff" textAnchor="middle">{p.plats || '×'}</text>
+            <text x={p.x} y="176" fontSize="10" fontWeight="700" fill="#1c1f1d" textAnchor="middle">{p.spar || ''}</text>
+            <text x={p.x} y="192" fontSize="10" fill="#5b6b63" textAnchor="middle">{kortDatum(p.d)}</text>
+          </g>
+        );
+      })}
+      <text x="40" y="176" fontSize="10" fill="#5b6b63" textAnchor="end">spår</text>
+      <text x="40" y="192" fontSize="10" fill="#5b6b63" textAnchor="end">datum</text>
     </svg>
   );
 }
@@ -50,6 +71,7 @@ export default function Hast({ params }) {
   const [nasta, setNasta] = useState(undefined);
   const [filter, setFilter] = useState('alla');
   const [redigerar, setRedigerar] = useState(null);
+  const [valdStart, setValdStart] = useState(null);
   const [sparar, setSparar] = useState(false);
   const [historik, setHistorik] = useState(null);
 
@@ -85,12 +107,16 @@ export default function Hast({ params }) {
     if (historik) {
       const rekDatum = new Map();
       for (const r of reks || []) if (r.race_date) rekDatum.set(r.race_date, rekDatum.get(r.race_date) === 'egen' || !r.forfattare ? 'egen' : 'annan');
+      const rekText = new Map();
+      for (const r of reks || []) if (r.race_date && r.comment && (!rekText.has(r.race_date) || !r.forfattare)) rekText.set(r.race_date, r);
       const lista = historik.slice(0, 10).reverse().map((h) => ({
         datum: fmtDate(h.datum), d: h.datum, plats: h.plats, res: h.res, odds: h.odds, bana: h.bana,
+        spar: h.spar, distans: h.distans, metod: h.metod, kusk: h.kusk, km: h.km, rek: rekText.get(h.datum) || null,
         egen: rekDatum.get(h.datum) === 'egen', annan: rekDatum.get(h.datum) === 'annan', utanRek: !rekDatum.has(h.datum)
       }));
-      const medRek = lista.filter((s) => !s.utanRek && s.odds);
-      return { lista, alla: true, snittOdds: medRek.length ? medRek.reduce((s, x) => s + Number(x.odds), 0) / medRek.length : null,
+      const medOdds = lista.filter((s) => s.odds);
+      return { lista, alla: true, snittOdds: medOdds.length ? medOdds.reduce((s, x) => s + Number(x.odds), 0) / medOdds.length : null,
+        rekTopp3: lista.filter((s) => !s.utanRek && s.plats && s.plats <= 3).length,
         vinster: lista.filter((s) => s.plats === 1).length, rekVinster: lista.filter((s) => !s.utanRek && s.plats === 1).length, rekAntal: lista.filter((s) => !s.utanRek).length };
     }
     const perLopp = new Map();
@@ -98,14 +124,16 @@ export default function Hast({ params }) {
       if (!r.result || r.result === 'struken' || !r.race_date) continue;
       const k = r.race_date + (r.race || '');
       const f = perLopp.get(k);
-      if (!f || (!f.egen && !r.forfattare)) perLopp.set(k, { datum: fmtDate(r.race_date), d: r.race_date, plats: plats(r.result), res: r.result, odds: r.odds, egen: !r.forfattare || f?.egen });
+      if (!f || (!f.egen && !r.forfattare)) perLopp.set(k, { datum: fmtDate(r.race_date), d: r.race_date, plats: plats(r.result), res: r.result, odds: r.odds,
+        bana: r.track, spar: r.spar, distans: r.distans, metod: r.startmetod, rek: r, egen: !r.forfattare || f?.egen, annan: !!r.forfattare && !f?.egen });
     }
     const lista = [...perLopp.values()].sort((a, b) => a.d.localeCompare(b.d)).slice(-8);
     const medOdds = lista.filter((s) => s.odds);
     return {
       lista,
       snittOdds: medOdds.length ? medOdds.reduce((s, x) => s + Number(x.odds), 0) / medOdds.length : null,
-      vinster: lista.filter((s) => s.plats === 1).length
+      vinster: lista.filter((s) => s.plats === 1).length,
+      rekAntal: lista.length, rekTopp3: lista.filter((s) => s.plats && s.plats <= 3).length
     };
   }, [reks, historik]);
 
@@ -252,15 +280,69 @@ export default function Hast({ params }) {
 
         <aside style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
           <section className="card pad">
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>Form och odds</div>
-            <div className="muted" style={{ fontSize: 13, marginBottom: 10 }}>
-              {form.alla ? `Placering i hästens ${form.lista.length} senaste starter. Orange = du hade en rek, blå = någon annans rek, vit ring = ingen rek.` : 'Placering i de senaste loppen med en rek. Orange = din rek, blå = någon annans.'}
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ fontWeight: 700, fontSize: 18 }}>Form och odds</div>
+              <div className="muted" style={{ fontSize: 13 }}>{form.alla ? `${form.lista.length} senaste starter` : `${form.lista.length} lopp med rek`}</div>
             </div>
-            <Formkurva starter={form.lista} />
+            {form.lista.length > 0 && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 12 }}>
+                {[[form.vinster, 'vinst'], [form.lista.filter((s) => s.plats && s.plats <= 3).length, 'topp 3'], [form.snittOdds ? fmtOdds(form.snittOdds) : '–', 'snittodds'],
+                  [form.rekAntal ? `${form.rekTopp3} av ${form.rekAntal}` : '–', 'topp 3 med rek']].map(([v, t]) => (
+                  <div key={t} style={{ background: '#f4f2ec', borderRadius: 10, padding: '8px 10px' }}>
+                    <div style={{ fontSize: 19, fontWeight: 800 }}>{v}</div><div className="muted" style={{ fontSize: 12 }}>{t}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <Formkurva starter={form.lista} vald={valdStart} valj={setValdStart} />
             {form.lista.length > 1 && (
-              <div className="flex" style={{ justifyContent: 'space-between', fontSize: 13, marginTop: 6 }}>
-                <span className="muted">Snittodds{form.alla ? ' med rek' : ''}: <b style={{ color: '#1c1f1d' }}>{form.snittOdds ? fmtOdds(form.snittOdds) : '–'}</b></span>
-                <span className="muted">Vinst: <b style={{ color: '#1c1f1d' }}>{form.vinster} av {form.lista.length}</b>{form.alla && form.rekAntal ? ` · med rek ${form.rekVinster} av ${form.rekAntal}` : ''}</span>
+              <div className="flex" style={{ gap: 14, fontSize: 12, color: '#5b6b63', marginTop: 4 }}>
+                {[['egen', 'din rek'], ['annan', 'annans rek'], ['ingen', 'ingen rek']].map(([k, t]) => (
+                  <span key={k}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: REKFARG[k], verticalAlign: -1 }} /> {t}</span>
+                ))}
+                <span style={{ color: '#8a3b0a' }}>siffran ovanför = odds</span>
+              </div>
+            )}
+            {(() => {
+              const v = form.lista[valdStart ?? form.lista.length - 1];
+              if (!v) return null;
+              return (
+                <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 12, background: '#16352a', color: '#fff' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                    <b>{v.datum}{v.bana ? ' · ' + v.bana : ''}</b><span style={platsStil(v)}>{platsText(v)}</span>
+                  </div>
+                  <div style={{ fontSize: 13, color: '#c9d6cf', marginTop: 4 }}>
+                    {[v.spar && `Spår ${v.spar}`, v.distans && `${v.distans} m${v.metod ? ' ' + v.metod.toLowerCase() : ''}`, v.odds && `Odds ${fmtOdds(v.odds)}`, v.km && `km ${v.km}`, v.kusk].filter(Boolean).join(' · ')}
+                  </div>
+                  <div style={{ fontSize: 13, marginTop: 6 }}>
+                    {v.rek ? <>{v.rek.forfattare ? `${v.rek.forfattare}: ` : 'Din rek: '}”{v.rek.comment}”</> : v.utanRek || !v.rek ? 'Ingen rek för den här starten.' : ''}
+                  </div>
+                </div>
+              );
+            })()}
+            {form.lista.length > 0 && (
+              <div style={{ overflowX: 'auto', marginTop: 12 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ color: '#8a8576', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'left' }}>
+                      <th style={{ padding: 4, fontWeight: 600 }}>Datum</th><th style={{ fontWeight: 600 }}>Bana</th><th style={{ fontWeight: 600, textAlign: 'center' }}>Spår</th>
+                      <th style={{ fontWeight: 600, textAlign: 'right' }}>Dist</th><th style={{ fontWeight: 600, textAlign: 'center' }}>Plac</th><th style={{ fontWeight: 600, textAlign: 'right' }}>Odds</th><th style={{ fontWeight: 600, textAlign: 'center' }}>Rek</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {form.lista.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => (
+                      <tr key={i} onClick={() => setValdStart(i)} style={{ borderTop: '1px solid #f1efe8', cursor: 'pointer', background: i === (valdStart ?? form.lista.length - 1) ? '#fdf1e6' : undefined }}>
+                        <td style={{ padding: '6px 4px', whiteSpace: 'nowrap' }}>{kortDatum(s.d)} {s.d?.slice(2, 4)}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{s.bana || ''}</td>
+                        <td style={{ textAlign: 'center', fontWeight: 700 }}>{s.spar || ''}</td>
+                        <td style={{ textAlign: 'right', color: '#5b6b63', whiteSpace: 'nowrap' }}>{s.distans ? s.distans + (s.metod ? s.metod[0].toLowerCase() : '') : ''}</td>
+                        <td style={{ textAlign: 'center' }}><span style={platsStil(s)}>{platsText(s)}</span></td>
+                        <td style={{ textAlign: 'right', fontWeight: 700, color: '#8a3b0a' }}>{s.odds ? fmtOdds(s.odds) : ''}</td>
+                        <td style={{ textAlign: 'center' }}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: rekTyp(s) === 'ingen' ? 'transparent' : REKFARG[rekTyp(s)], border: rekTyp(s) === 'ingen' ? '1px solid #cfcabd' : 0 }} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </section>
