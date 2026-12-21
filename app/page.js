@@ -8,6 +8,7 @@ import HastInfo from '@/components/HastInfo';
 import OmgangInsikter from '@/components/OmgangInsikter';
 import { fyllI, fyllKommande } from '@/lib/travdata';
 import { forraStarter } from '@/lib/travsok';
+import { marktaSpaningar, underlag, matchar } from '@/lib/spaning';
 import Bevakningar from '@/components/Bevakningar';
 
 const EXEMPEL = `V75-1
@@ -133,6 +134,19 @@ export default function Omgang() {
     forraStarter(keys, date).then(setForra).catch(() => setForra(new Map()));
   }, [keys, date, mode]);
 
+  // Spaningar som är märkta på Omgång: etiketter på hästarna
+  const [spEtiketter, setSpEtiketter] = useState(new Map());
+  useEffect(() => {
+    if (mode !== 'atg' || !keys.length) return setSpEtiketter(new Map());
+    marktaSpaningar().then(async (sp) => {
+      if (!sp.length) return setSpEtiketter(new Map());
+      const { rader } = await underlag({ fran: date, till: date, bara: keys });
+      const ut = new Map();
+      for (const r of rader) for (const x of sp) if (matchar(x.villkor, r.fk)) ut.set(r.s.hast_kort, [...(ut.get(r.s.hast_kort) || []), x.namn]);
+      setSpEtiketter(ut);
+    }).catch(() => {});
+  }, [keys, date, mode]);
+
   const withRek = keys.filter((k) => reks[k]?.length).length;
   const race = races[sel];
 
@@ -220,6 +234,9 @@ export default function Omgang() {
                       <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>{h.name}</Link>
                       {h.info && <div className="muted" style={{ fontSize: 13 }}>{h.info}</div>}
                       {h.oddsInfo && <div style={{ fontSize: 13, fontWeight: 700, color: '#8a3b0a' }}>{h.oddsInfo}</div>}
+                      {(spEtiketter.get(h.key) || []).map((n) => (
+                        <div key={n} style={{ fontSize: 12, fontWeight: 700, color: '#fff', background: '#16352a', borderRadius: 6, padding: '2px 7px', display: 'inline-block', marginTop: 3, marginRight: 4 }}>⚡ {n}</div>
+                      ))}
                       {h.kusk && forra.get(h.key)?.kusk && forra.get(h.key).kusk !== h.kusk && !h.struken && (
                         <div style={{ fontSize: 12, fontWeight: 700, color: '#8a3b0a', background: '#fde7d3', borderRadius: 6, padding: '2px 7px', display: 'inline-block', marginTop: 3 }} title={`Förra starten ${forra.get(h.key).datum} på ${forra.get(h.key).bana}`}>⇄ Ny kusk (förut {forra.get(h.key).kusk})</div>
                       )}

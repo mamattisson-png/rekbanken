@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { sokNamn, siffror, senasteStarter, databasFinns, formLista } from '@/lib/travsok';
 import { fmtDate, fmtOdds } from '@/lib/rek';
+import Spaningar from '@/components/Spaningar';
 
-const TYPER = [['alla', 'Alla'], ['hast', 'Hästar'], ['kusk', 'Kuskar'], ['tranare', 'Tränare']];
+const TYPER = [['alla', 'Alla'], ['hast', 'Hästar'], ['kusk', 'Kuskar'], ['tranare', 'Tränare'], ['spaningar', '⚡ Spaningar']];
 const ETIKETT = { hast: ['Häst', '#ecebe6', '#1c1f1d'], kusk: ['Kusk', '#dcefe3', '#14532d'], tranare: ['Tränare', '#e3e9f6', '#1e3a8a'] };
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
@@ -83,7 +84,7 @@ export default function SokTravdata() {
   useEffect(() => { databasFinns().then(setDagar); }, []);
   useEffect(() => {
     const t = setTimeout(async () => {
-      if (q.trim().length < 2) { setTraffar([]); return; }
+      if (typ === 'spaningar' || q.trim().length < 2) { setTraffar([]); return; }
       setLaddar(true); setFel('');
       try { setTraffar(await sokNamn(q, typ === 'alla' ? ['hast', 'kusk', 'tranare'] : [typ], typ === 'alla' ? 5 : 20)); }
       catch (e) { setFel(e.message); }
@@ -99,8 +100,9 @@ export default function SokTravdata() {
         <div className="segment">
           {TYPER.map(([v, t]) => <button key={v} className={typ === v ? 'on' : ''} onClick={() => setTyp(v)}>{t}</button>)}
         </div>
-        <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus placeholder="Häst, kusk eller tränare…" style={{ flex: '1 1 260px', fontSize: 17 }} />
+        {typ !== 'spaningar' && <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus placeholder="Häst, kusk eller tränare…" style={{ flex: '1 1 260px', fontSize: 17 }} />}
       </div>
+      {typ === 'spaningar' ? <Spaningar /> : <>
       {dagar === 0 && <div className="msg" style={{ marginBottom: 12 }}>Travdatabasen är tom. Hämta det senaste året under Resultat.</div>}
       {fel && <div className="msg err">{fel}</div>}
       <section className="card" style={{ overflow: 'hidden' }}>
@@ -115,6 +117,7 @@ export default function SokTravdata() {
           {(typ === 'alla' || typ === 'kusk') && <FormKort typ="kusk" titel="Kuskar i form" />}
         </div>
       )}
+      </>}
     </>
   );
 }
