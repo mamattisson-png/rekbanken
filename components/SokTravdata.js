@@ -22,7 +22,7 @@ function Rad({ t }) {
         <div style={{ flex: '1 1 200px', minWidth: 0 }}>
           {t.typ === 'hast'
             ? <Link href={'/hast/' + encodeURIComponent(t.namn)} style={{ fontWeight: 700, textDecoration: 'none' }}>{t.namn}</Link>
-            : <button onClick={visa} style={{ font: 'inherit', fontWeight: 700, border: 0, background: 'none', padding: 0, cursor: 'pointer', color: '#16352a', textAlign: 'left' }}>{t.namn} <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>{oppen ? '▲' : '▼'}</span></button>}
+            : <><Link href={`/folk/${t.typ}/${encodeURIComponent(t.id)}`} style={{ fontWeight: 700, textDecoration: 'none' }}>{t.namn}</Link> <button onClick={visa} style={{ font: 'inherit', fontSize: 12, border: 0, background: 'none', padding: '0 4px', cursor: 'pointer', color: '#5b6b63' }}>{oppen ? 'Dölj starter ▲' : 'Senaste starter ▼'}</button></>}
           <div className="muted" style={{ fontSize: 12 }}>Senast {fmtDate(t.senast)}{t.bana ? ' · ' + t.bana : ''}</div>
         </div>
         {s ? (
@@ -46,7 +46,6 @@ function Rad({ t }) {
               <span className="muted" style={{ width: 44, textAlign: 'right' }}>{r.odds ? fmtOdds(r.odds) : ''}</span>
             </div>
           ))}
-          <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Kort med statistik per bana och spår kommer i nästa steg.</div>
         </div>
       )}
     </div>
