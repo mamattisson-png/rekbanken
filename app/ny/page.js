@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { sparaAnteckning } from '@/lib/sparaAnteckning';
 import { fmtOdds, fmtProcent, GRUPPER, betygFor } from '@/lib/rek';
 import { mall, tolka, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank, rankOrdning, placeraIOrdning } from '@/lib/anteckning';
 
@@ -163,27 +164,12 @@ export default function Anteckningar() {
     if (!spel) return;
     setBusy(true); setStatus('');
     const vald = spelLista.find((s) => s.id === spelId);
-    const source = 'app:' + spelId;
-    const { error: e1 } = await supabase.from('anteckningar').upsert(
-      { game_id: spelId, race_date: date, track: vald?.bana || null, text, meta: { rank, procent }, updated_at: new Date().toISOString() },
-      { onConflict: 'user_id,game_id' }
-    );
-    if (e1) { setBusy(false); setStatus('Kunde inte spara: ' + e1.message); return; }
-    const { data: gamla } = await supabase.from('reks').select('horse_kort, result').eq('source', source);
-    const res = Object.fromEntries((gamla || []).filter((g) => g.result).map((g) => [g.horse_kort, g.result]));
-    await supabase.from('reks').delete().eq('source', source);
-    const nya = rader.map(({ avd: _a, ...r }) => ({ ...r, race_date: date, source, result: null }));
-    let fel2 = null;
-    if (nya.length) {
-      const { data: ins, error } = await supabase.from('reks').insert(nya).select('id, horse_kort');
-      fel2 = error;
-      for (const x of ins || []) if (res[x.horse_kort]) await supabase.from('reks').update({ result: res[x.horse_kort] }).eq('id', x.id);
-    }
+    const r = await sparaAnteckning({ spel, spelId, date, bana: vald?.bana, text, rank, procent });
     setBusy(false);
-    if (fel2) { setStatus('Anteckningen sparades men inte rekarna: ' + fel2.message); return; }
+    if (r.error) { setStatus(r.error); return; }
     localStorage.removeItem('utkast2:' + spelId);
     setSparad(new Date().toISOString());
-    setStatus(`Sparat · ${nya.length} rekar`);
+    setStatus(`Sparat · ${r.antal} rekar`);
   }
 
   async function laddaNerWord() {

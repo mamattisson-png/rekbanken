@@ -10,6 +10,7 @@ import { fyllI, fyllKommande } from '@/lib/travdata';
 import { forraStarter } from '@/lib/travsok';
 import { marktaSpaningar, underlag, matchar } from '@/lib/spaning';
 import Bevakningar from '@/components/Bevakningar';
+import RankPanel from '@/components/RankPanel';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -50,6 +51,7 @@ export default function Omgang() {
   const [sel, setSel] = useState(0);
   const [loading, setLoading] = useState(false);
   const [oppen, setOppen] = useState(null); // häst vars faktaruta visas
+  const [rpOppen, setRpOppen] = useState(false);
   // Dag, spel och avdelning ligger i adressen, så att bakåtknappen kommer tillbaka till samma ställe
   const [redo, setRedo] = useState(false);
   const fran = useRef({ game: null, avd: null });
@@ -151,7 +153,7 @@ export default function Omgang() {
   const race = races[sel];
 
   return (
-    <main>
+    <main style={{ maxWidth: 1340 }}>
       <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
           <div className="eyebrow">Inför omgången</div>
@@ -219,7 +221,22 @@ export default function Omgang() {
             })}
           </div>
           {race && (
-            <section className="card" style={{ overflow: 'hidden' }}>
+            <>
+            <style>{`.rp-sida{display:block} .rp-mobil{display:none} @media (max-width: 960px){.rp-sida{display:none} .rp-mobil{display:block}}`}</style>
+            {mode === 'atg' && atgSpel && (
+              <div className="rp-mobil" style={{ marginBottom: 12 }}>
+                <button onClick={() => setRpOppen(!rpOppen)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, background: '#16352a', color: '#fff', border: 0, borderRadius: rpOppen ? '14px 14px 0 0' : 14, padding: '12px 14px', font: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
+                  <span style={{ flex: 1 }}>
+                    <span style={{ display: 'block', fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2b6', fontWeight: 700 }}>Din rankning</span>
+                    <span style={{ display: 'block', marginTop: 3, fontSize: 15, fontWeight: 700 }}>{race.title}</span>
+                  </span>
+                  <span style={{ fontSize: 13, fontWeight: 600 }}>{rpOppen ? 'Dölj ▲' : 'Visa och ändra ▼'}</span>
+                </button>
+                {rpOppen && <RankPanel spel={atgSpel} avd={sel} date={date} bana={(spelLista || []).find((x) => x.id === spelId)?.bana} mobil />}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+            <section className="card" style={{ overflow: 'hidden', flex: '1 1 620px', minWidth: 0 }}>
               {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6' }}>{race.title} · {race.info}</div>}
               {loading && <div className="row muted">Hämtar rekar…</div>}
               {race.horses.map((h) => {
@@ -283,6 +300,9 @@ export default function Omgang() {
                 );
               })}
             </section>
+            {mode === 'atg' && atgSpel && <div className="rp-sida" style={{ flex: '0 0 420px', alignSelf: 'stretch' }}><RankPanel spel={atgSpel} avd={sel} date={date} bana={(spelLista || []).find((x) => x.id === spelId)?.bana} /></div>}
+            </div>
+            </>
           )}
         </>
       )}

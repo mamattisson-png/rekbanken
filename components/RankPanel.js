@@ -1,0 +1,144 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import { mall, tillState, andraIText, rankOrdning, placeraIOrdning } from '@/lib/anteckning';
+import { betygFor, fmtProcent } from '@/lib/rek';
+import { sparaAnteckning } from '@/lib/sparaAnteckning';
+
+// Rankningen för en avdelning på Omgång – samma som panelen i Ny rek, och sparas automatiskt
+const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a' };
+const lika = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
+
+export default function RankPanel({ spel, avd, date, bana, mobil }) {
+  const [text, setText] = useState(null);
+  const [rank, setRank] = useState({});
+  const [procent, setProcent] = useState({});
+  const [last, setLast] = useState(''); // varför panelen är låst
+  const [status, setStatus] = useState('');
+  const [meny, setMeny] = useState(null);
+  const andrad = useRef(false);
+
+  useEffect(() => {
+    if (!spel?.id) return;
+    andrad.current = false; setText(null); setStatus(''); setLast('');
+    supabase.from('anteckningar').select('text, meta').eq('game_id', spel.id).maybeSingle().then(({ data }) => {
+      const t = data?.text || mall(spel);
+      setText(t); setRank(data?.meta?.rank || {}); setProcent(data?.meta?.procent || {});
+      try {
+        const u = JSON.parse(localStorage.getItem('utkast2:' + spel.id) || 'null');
+        if (u && (!data || u.text !== data.text || !lika(u.rank, data.meta?.rank) || !lika(u.procent, data.meta?.procent))) setLast('Du har osparade ändringar i Ny rek för den här omgången. Spara där först, så går rankningen att ändra här.');
+      } catch {}
+    });
+  }, [spel?.id]); // inte hela spel-objektet: det byts varannan minut när startlistan uppdateras
+
+  // Spara automatiskt en stund efter senaste ändringen
+  useEffect(() => {
+    if (!andrad.current || text === null) return;
+    setStatus('Sparar…');
+    const t = setTimeout(async () => {
+      const r = await sparaAnteckning({ spel, spelId: spel.id, date, bana, text, rank, procent });
+      setStatus(r.error || 'Sparat');
+    }, 900);
+    return () => clearTimeout(t);
+  }, [text, rank, procent]);
+
+  const lopp = spel?.lopp?.[avd];
+  const st = useMemo(() => (spel && text !== null ? tillState(text, spel) : null), [spel, text]);
+  const ordning = useMemo(() => rankOrdning(lopp, st, rank), [lopp, st, rank]);
+  if (!lopp || text === null) return <aside className="card pad muted">Hämtar rankningen…</aside>;
+
+  const ejRankade = lopp.hastar.filter((h) => !ordning.some((o) => o.h.nr === h.nr)).sort((a, b) => (a.struken - b.struken) || (a.nr - b.nr));
+  const pct = (nr) => procent[lopp.avd + ':' + nr] || 0;
+  const summa = ordning.reduce((t, o) => t + pct(o.h.nr), 0);
+  const andra = (fn) => { if (last) return; andrad.current = true; fn(); };
+
+  function placera(nr, g, foreNr) {
+    andra(() => {
+      const a = lopp.avd, pre = a + ':';
+      const ny = placeraIOrdning(ordning, nr, g, foreNr);
+      setRank((x) => { const ut = Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(pre))); ny.forEach((o, i) => { ut[pre + o.nr] = i + 1; }); return ut; });
+      const gammal = ordning.find((o) => o.h.nr === nr)?.g || null;
+      if (gammal !== g) setText((t) => andraIText(t, a, nr, 'betyg', g ? betygFor(g) : null));
+      if (!g) setProcent((x) => { const u = { ...x }; delete u[pre + nr]; return u; });
+    });
+    setMeny(null);
+  }
+  const upp = (i) => { const o = ordning[i], f = ordning[i - 1]; if (!f) return; if (f.g === o.g) placera(o.h.nr, o.g, f.h.nr); else placera(o.h.nr, f.g, null); };
+  const ner = (i) => { const o = ordning[i], n = ordning[i + 1]; if (!n) return; if (n.g !== o.g) return placera(o.h.nr, n.g, n.h.nr); const e = ordning[i + 2]; placera(o.h.nr, o.g, e && e.g === o.g ? e.h.nr : null); };
+  const sattPct = (nr, v) => andra(() => setProcent((x) => ({ ...x, [lopp.avd + ':' + nr]: Math.max(0, Math.min(100, Math.round(Number(v) || 0))) })));
+
+  return (
+    <aside className="card" style={{ overflow: 'visible', position: mobil ? 'static' : 'sticky', top: 76, borderRadius: mobil ? '0 0 14px 14px' : undefined }}>
+      {!mobil && (
+        <div style={{ background: '#16352a', color: '#fff', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, borderRadius: '14px 14px 0 0' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2b6', fontWeight: 700 }}>Din rankning</div>
+            <div style={{ fontWeight: 700, fontSize: 18 }}>{lopp.titel} <span style={{ fontWeight: 400, fontSize: 13, color: '#c9d6cf' }}>{[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></div>
+          </div>
+          <Link href={`/ny?date=${date}&game=${encodeURIComponent(spel.id)}`} style={{ color: '#fff', fontSize: 13, fontWeight: 600, border: '1px solid rgba(255,255,255,.35)', borderRadius: 18, padding: '6px 12px', textDecoration: 'none' }}>Öppna i Ny rek</Link>
+        </div>
+      )}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', background: summa === 100 ? '#eef5f0' : '#fdf3ea', fontSize: 13, fontWeight: 600, color: summa === 100 ? '#16352a' : '#8a3b0a' }}>
+        Summa {summa} %
+        <div style={{ flex: 1, height: 5, background: '#ebe8df', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: Math.min(100, summa) + '%', height: '100%', background: summa === 100 ? '#16352a' : '#e8833a' }} /></div>
+        <span>{summa === 100 ? 'Klart' : summa < 100 ? `${100 - summa} % kvar` : `${summa - 100} % för mycket`}</span>
+      </div>
+      {last && <div className="msg" style={{ margin: '10px 12px 0', fontSize: 13 }}>{last}</div>}
+      <div className="rankrad rubrikrad" style={{ padding: '8px 16px 4px' }}>
+        <span style={{ width: 24 }}>Rank</span><span style={{ width: 18 }} /><span style={{ flex: 1 }}>Häst</span><span style={{ width: 44, textAlign: 'right' }}>Spelad</span><span style={{ width: 52, textAlign: 'center' }}>Din %</span><span style={{ width: 34, textAlign: 'center' }}>Värde</span><span style={{ width: 22 }} />
+      </div>
+      <div style={{ padding: '0 10px 10px' }}>
+        {['A', 'B', 'C'].map((g) => {
+          const rr = ordning.map((o, i) => ({ o, i })).filter(({ o }) => o.g === g);
+          return (
+            <div key={g} style={{ marginTop: 6, border: '1px solid #ebe8df', borderRadius: 10, overflow: 'visible' }}>
+              <div style={{ background: GF[g], color: '#fff', fontWeight: 800, fontSize: 13, padding: '4px 10px', display: 'flex', borderRadius: '9px 9px 0 0' }}><span style={{ flex: 1 }}>{g}</span><span>{rr.reduce((t, { o }) => t + pct(o.h.nr), 0)} %</span></div>
+              {!rr.length && <div className="muted" style={{ fontSize: 12, padding: '6px 10px' }}>Tryck {g} under Ej rankade för att lägga till.</div>}
+              {rr.map(({ o, i }, j) => {
+                const p = pct(o.h.nr), kant = p && o.h.spelprocent != null ? Math.round(p - o.h.spelprocent) : null;
+                return (
+                  <div key={o.h.nr} className="rankrad" style={{ borderTop: j ? '1px solid #f1efe8' : 0, padding: '0 6px', position: 'relative' }}>
+                    <button className="r-rank" style={{ background: GF[g] }} onClick={() => setMeny(meny === o.h.nr ? null : o.h.nr)} aria-label={`Rank ${i + 1}, flytta ${o.h.name}`} disabled={!!last}>{i + 1}</button>
+                    {meny === o.h.nr && (
+                      <div className="card" style={{ position: 'absolute', top: 30, left: 4, zIndex: 20, padding: 6, display: 'flex', gap: 4, boxShadow: '0 8px 20px rgba(0,0,0,.15)' }}>
+                        {['A', 'B', 'C'].filter((x) => x !== g).map((x) => <button key={x} className="rankgrupp" style={{ width: 'auto', padding: '0 10px' }} onClick={() => placera(o.h.nr, x, null)}>Till {x}</button>)}
+                        <button className="rankgrupp" style={{ width: 'auto', padding: '0 10px' }} onClick={() => placera(o.h.nr, null)}>Ta bort</button>
+                      </div>
+                    )}
+                    <span className="r-nr">{o.h.nr}</span>
+                    <Link href={'/hast/' + encodeURIComponent(o.h.name)} className="r-namn" style={{ textDecoration: 'none', color: '#1c1f1d' }}>{o.h.name}</Link>
+                    <span className="r-spel">{o.h.spelprocent != null ? fmtProcent(o.h.spelprocent) : ''}</span>
+                    <span className="r-pct"><input type="number" inputMode="numeric" min={0} max={100} value={p || ''} disabled={!!last} onChange={(e) => sattPct(o.h.nr, e.target.value)} aria-label={'Din procent för ' + o.h.name} /></span>
+                    <span className="r-varde" style={{ background: kant == null ? 'transparent' : kant >= 0 ? '#dcefe3' : '#f6dddd', color: kant == null ? '#8a8576' : kant >= 0 ? '#14532d' : '#8b1d1d' }}>{kant == null ? '' : (kant > 0 ? '+' : '') + kant}</span>
+                    <span className="r-pilar">
+                      <button onClick={() => upp(i)} disabled={i === 0 || !!last} aria-label="Upp">▲</button>
+                      <button onClick={() => ner(i)} disabled={i === ordning.length - 1 || !!last} aria-label="Ner">▼</button>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+        {ejRankade.length > 0 && (
+          <div style={{ marginTop: 10 }}>
+            <div className="muted" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', padding: '0 4px 4px' }}>Ej rankade</div>
+            {ejRankade.map((h) => (
+              <div key={h.nr} className="rankrad" style={{ borderTop: '1px solid #f1efe8', opacity: h.struken ? 0.45 : 1 }}>
+                <span className="r-nr">{h.nr}</span>
+                <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}</span>
+                <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>
+                {!h.struken && ['A', 'B', 'C'].map((g) => <button key={g} className="rankgrupp" onClick={() => placera(h.nr, g, null)} disabled={!!last} aria-label={`Lägg ${h.name} i ${g}`}>{g}</button>)}
+              </div>
+            ))}
+          </div>
+        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12 }} className="muted">
+          <span style={{ flex: 1 }}>{status || 'Ändringar sparas automatiskt.'}</span>
+          {mobil && <Link href={`/ny?date=${date}&game=${encodeURIComponent(spel.id)}`} className="btn alt" style={{ minHeight: 34, fontSize: 13 }}>Öppna i Ny rek</Link>}
+        </div>
+      </div>
+    </aside>
+  );
+}
