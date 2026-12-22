@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { lasStreamInst, sparaStreamInst, STANDARD } from '@/lib/streamInst';
 
@@ -16,6 +17,12 @@ export default function Installningar() {
 
   return (
     <main style={{ maxWidth: 760 }}>
+      <section className="card pad" style={{ marginBottom: 20, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <b style={{ marginRight: 6 }}>Mer</b>
+        <Link href="/importera" className="btn alt">Importera Word-dokument</Link>
+        <Link href="/resultat" className="btn alt">Resultat och travdatabasen</Link>
+        <Link href="/bevakning" className="btn alt">★ Bevakning</Link>
+      </section>
       <div className="eyebrow">Inställningar</div>
       <h1>Stream-läget</h1>
       <p className="muted">Sparas på ditt konto och följer med till datorn du streamar från.</p>

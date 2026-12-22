@@ -248,6 +248,7 @@ export default function Anteckningar() {
                 <button className="btn alt" onClick={aterstall}>Tom mall</button>
                 <button className="btn alt" onClick={laddaNerWord}>Ladda ner Word</button>
                 <Link className="btn alt" href={`/system?date=${date}&game=${encodeURIComponent(spelId)}`}>Bygg system</Link>
+                <Link className="btn alt" href={`/lordag?date=${date}&game=${encodeURIComponent(spelId)}`}>📱 Lördagsläge</Link>
                 <a className="btn orange" href={'/stream?game=' + encodeURIComponent(spelId)} target="_blank" rel="noreferrer">Öppna stream-läge</a>
               </div>
               <span className="muted" style={{ fontSize: 14 }}>

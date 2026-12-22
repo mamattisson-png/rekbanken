@@ -70,7 +70,7 @@ export default function Omgang() {
   // Travdatabasen: fyll i de senaste dagarna i bakgrunden, en gång per besök
   useEffect(() => {
     try { if (sessionStorage.getItem('travdata-fylld')) return; sessionStorage.setItem('travdata-fylld', '1'); } catch {}
-    fyllI({ antal: 7, paus: 300 }).then(() => fyllKommande()).catch(() => {});
+    fyllI({ antal: 30, paus: 300 }).then(() => fyllKommande()).catch(() => {});
   }, []);
 
   // Dagens spelformer
@@ -159,9 +159,10 @@ export default function Omgang() {
           <div className="eyebrow">Inför omgången</div>
           <h1>Dina rekar i loppen</h1>
         </div>
-        <div className="flex">
-          {races.length > 0 && <span className="card" style={{ padding: '10px 16px', fontSize: 14 }}><b>{withRek}</b> av {keys.length} hästar har rekar</span>}
+        <div className="flex omg-knappar">
+          {races.length > 0 && <span className="card omg-antal" style={{ padding: '10px 16px', fontSize: 14 }}><b>{withRek}</b> av {keys.length} hästar har rekar</span>}
           <Link href={spelId ? `/lordag?date=${date}&game=${encodeURIComponent(spelId)}` : '/lordag'} className="btn alt">📱 Lördagsläge</Link>
+          {spelId && <Link href={`/system?date=${date}&game=${encodeURIComponent(spelId)}`} className="btn alt">Bygg system</Link>}
           <Link href="/ny" className="btn orange">+ Ny rek</Link>
         </div>
       </div>
@@ -205,12 +206,14 @@ export default function Omgang() {
 
       {mode === 'atg' && spelId && !atgRaces && !fel && <div className="muted" style={{ marginTop: 20 }}>Hämtar startlistan…</div>}
 
-      <Bevakningar />
-      {mode === 'atg' && atgSpel && <OmgangInsikter spel={atgSpel} date={date} onValjAvd={setSel} />}
+      <div className="brickrad" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
+        <Bevakningar />
+        {mode === 'atg' && atgSpel && <OmgangInsikter spel={atgSpel} date={date} onValjAvd={setSel} />}
+      </div>
 
       {races.length > 0 && (
         <>
-          <div className="flex" style={{ margin: '24px 0 16px' }}>
+          <div className="flex avdrad" style={{ margin: '24px 0 16px' }}>
             {races.map((r, i) => {
               const n = r.horses.filter((h) => reks[h.key]?.length).length;
               return (

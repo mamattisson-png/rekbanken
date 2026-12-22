@@ -9,6 +9,7 @@ const dag = (d) => new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', { weekd
 export default function Bevakningar() {
   const [rader, setRader] = useState(null);
   const [antal, setAntal] = useState(0);
+  const [oppen, setOppen] = useState(false);
 
   useEffect(() => {
     bevakade().then(async ({ lista, saknasTabell }) => {
@@ -22,7 +23,11 @@ export default function Bevakningar() {
 
   if (!rader || !rader.length) return null;
   return (
-    <section className="card pad" style={{ marginTop: 16, borderLeft: '4px solid #e8833a' }}>
+    <>
+    <button className={'bricka' + (oppen ? ' on' : '')} onClick={() => setOppen(!oppen)} aria-expanded={oppen}>
+      <span style={{ color: oppen ? '#f1b37a' : '#e8833a' }}>★</span> {rader.length} {rader.length === 1 ? 'bevakad startar' : 'bevakade startar'} <span className="pil">{oppen ? '▲' : '▼'}</span>
+    </button>
+    {oppen && <section className="card pad" style={{ flexBasis: '100%', order: 10, borderLeft: '4px solid #e8833a' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
         <div style={{ fontWeight: 700, fontSize: 17 }}>★ Bevakade hästar som startar</div>
         <Link href="/bevakning" style={{ fontSize: 14 }}>Alla bevakade ({antal}) →</Link>
@@ -37,6 +42,7 @@ export default function Bevakningar() {
           {b.senaste?.res && <span className="muted" style={{ fontSize: 13 }}>Senast: {b.senaste.res} ({b.senaste.bana})</span>}
         </div>
       ))}
-    </section>
+    </section>}
+    </>
   );
 }

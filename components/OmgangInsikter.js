@@ -19,6 +19,7 @@ const platsText = (r) => (plats(r) ? plats(r) + (plats(r) <= 2 ? ':a' : ':e') : 
 export default function OmgangInsikter({ spel, date, onValjAvd }) {
   const [ant, setAnt] = useState(undefined);
   const [visaAlla, setVisaAlla] = useState(false);
+  const [oppen, setOppen] = useState(null); // 'tips' | 'gick'
 
   useEffect(() => {
     setAnt(undefined);
@@ -66,10 +67,21 @@ export default function OmgangInsikter({ spel, date, onValjAvd }) {
   const visadeTips = visaAlla ? tips : tips.slice(0, 5);
   const nyLank = `/ny?date=${date}&game=${encodeURIComponent(spel.id)}`;
 
+  const vaxla = (k) => setOppen(oppen === k ? null : k);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginTop: 16 }}>
+    <>
       {tips.length > 0 && (
-        <section className="card pad">
+        <button className={'bricka' + (oppen === 'tips' ? ' on' : '')} onClick={() => vaxla('tips')} aria-expanded={oppen === 'tips'}>
+          <span style={{ color: oppen === 'tips' ? '#a7e3bb' : '#1f7a45' }}>＋</span> {tips.length} {tips.length === 1 ? 'häst' : 'hästar'} du tror mer på <span className="pil">{oppen === 'tips' ? '▲' : '▼'}</span>
+        </button>
+      )}
+      {sammanfattning.length > 0 && (
+        <button className={'bricka' + (oppen === 'gick' ? ' on' : '')} onClick={() => vaxla('gick')} aria-expanded={oppen === 'gick'}>
+          Så gick det · {sammanfattning.length} {sammanfattning.length === 1 ? 'körd' : 'körda'} · ettan vann {traff} <span className="pil">{oppen === 'gick' ? '▲' : '▼'}</span>
+        </button>
+      )}
+      {oppen === 'tips' && tips.length > 0 && (
+        <section className="card pad" style={{ flexBasis: '100%', order: 10 }}>
           <div style={{ fontWeight: 700, fontSize: 17 }}>Du tror mer än spelarna</div>
           <div className="muted" style={{ fontSize: 13, marginBottom: 8 }}>Din procent minst {TIPS_GRANS} procentenheter över spelprocenten</div>
           {visadeTips.map(({ l, h, p, v, g }) => (
@@ -88,8 +100,8 @@ export default function OmgangInsikter({ spel, date, onValjAvd }) {
         </section>
       )}
 
-      {sammanfattning.length > 0 && (
-        <section className="card pad">
+      {oppen === 'gick' && sammanfattning.length > 0 && (
+        <section className="card pad" style={{ flexBasis: '100%', order: 10 }}>
           <div style={{ fontWeight: 700, fontSize: 17 }}>Så gick det</div>
           <div className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
             {sammanfattning.length} {sammanfattning.length === 1 ? 'avdelning körd' : 'avdelningar körda'} · din etta vann {traff} {traff === 1 ? 'gång' : 'gånger'}
@@ -118,8 +130,9 @@ export default function OmgangInsikter({ spel, date, onValjAvd }) {
               <div style={{ marginTop: 8 }}><Link href={nyLank} className="btn alt">Skriv rek om dem</Link></div>
             </div>
           )}
+          <div style={{ marginTop: 10 }}><Link href={`/uppfoljning?game=${encodeURIComponent(spel.id)}`} style={{ fontSize: 14 }}>Hela uppföljningen →</Link></div>
         </section>
       )}
-    </div>
+    </>
   );
 }
