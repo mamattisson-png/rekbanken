@@ -88,6 +88,19 @@ export default function System() {
   const systemText = avd.map((a, i) => `${a.l.avd}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ') || '–'}`).join('  ·  ');
   const vaxla = (k) => setManuellt((m) => ({ ...m, [k]: !val[k] }));
 
+  // Spara systemet i omgångens anteckning, så att stream-läget kan visa det (tangent Y)
+  const systemNyckel = JSON.stringify(per.map((x) => x.map((y) => y.h.nr)));
+  useEffect(() => {
+    if (!spelId || !ant || !avd.length) return;
+    const t = setTimeout(async () => {
+      const { data } = await supabase.from('anteckningar').select('meta').eq('game_id', spelId).maybeSingle();
+      if (!data) return;
+      const system = { typ, rader, kostnad, pris, val: Object.fromEntries(avd.map((a, i) => [a.l.avd, per[i].map((x) => x.h.nr).sort((p, q) => p - q)])), uppdaterad: new Date().toISOString() };
+      await supabase.from('anteckningar').update({ meta: { ...(data.meta || {}), system } }).eq('game_id', spelId);
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [systemNyckel, spelId]);
+
   return (
     <main style={{ maxWidth: 1340 }}>
       <Link href={spelId ? `/ny?date=${date}&game=${encodeURIComponent(spelId)}` : '/ny'} style={{ fontSize: 14 }}>← Till Ny rek</Link>

@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { tillState, plockaRank } from '@/lib/anteckning';
 import { rekarFor } from '@/lib/namn';
 import { lasStreamInst, STANDARD } from '@/lib/streamInst';
+import { forraStarter } from '@/lib/travsok';
+import { marktaSpaningar, underlag, matchar } from '@/lib/spaning';
 import { hamtaEgnaRekar, rakna, pct } from '@/lib/statistik';
 import { raknaUppfoljning } from '@/lib/uppfoljning';
 import { fmtDate, fmtOdds, fmtProcent, infoRad } from '@/lib/rek';
@@ -26,7 +28,9 @@ function Stream() {
   const [skala, setSkala] = useState(1);
   const [fel, setFel] = useState('');
   const [inst, setInst] = useState(STANDARD);
-  const [vy, setVy] = useState('hastar'); // hastar | start | slut | stat
+  const [vy, setVy] = useState('hastar'); // hastar | start | slut | stat | upp | system
+  const [forra, setForra] = useState(new Map());
+  const [spTaggar, setSpTaggar] = useState(new Map());
   const [stat, setStat] = useState(null);
   useEffect(() => { lasStreamInst().then(setInst); if (new URLSearchParams(window.location.search).get('vy') === 'upp') setVy('upp'); }, []);
   useEffect(() => { if (vy === 'stat' && !stat) hamtaEgnaRekar().then((r) => setStat(rakna(r, { period: '12m' }))); }, [vy, stat]);
@@ -67,16 +71,31 @@ function Stream() {
     }).then((by) => setHist(Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v.slice(0, 2)]))));
   }, [spel, gameId]);
 
+  // Kuskbyten och märkta spaningar från travdatabasen
+  const spelNyckel = spel ? spel.id : null;
+  useEffect(() => {
+    if (!spel || !ant?.race_date) return;
+    const keys = [...new Set(spel.lopp.flatMap((l) => l.hastar.map((h) => h.key)))];
+    forraStarter(keys, ant.race_date).then(setForra).catch(() => {});
+    marktaSpaningar().then(async (sp) => {
+      if (!sp.length) return;
+      const { rader } = await underlag({ fran: ant.race_date, till: ant.race_date, bara: keys });
+      const ut = new Map();
+      for (const r of rader) for (const x of sp) if (matchar(x.villkor, r.fk)) ut.set(r.s.hast_kort, [...(ut.get(r.s.hast_kort) || []), x.namn]);
+      setSpTaggar(ut);
+    }).catch(() => {});
+  }, [spelNyckel, ant?.race_date]);
+
   const lopp = spel?.lopp.find((l) => l.avd === avd);
   const lista = useMemo(() => {
     if (!lopp || !st) return [];
     const alla = lopp.hastar.filter((h) => !h.struken).map((h) => {
       const v = st[lopp.avd]?.hastar[h.nr] || {};
-      return { ...h, rank: st.rank[lopp.avd + ':' + h.nr] || null, betyg: v.betyg, kommentar: v.kommentar };
+      return { ...h, rank: st.rank[lopp.avd + ':' + h.nr] || null, betyg: v.betyg, kommentar: v.kommentar, p: ant?.meta?.procent?.[lopp.avd + ':' + h.nr] || null };
     });
     const med = alla.filter((h) => h.rank || h.betyg || h.kommentar);
     return (med.length ? med : alla).sort((a, b) => ((a.rank ?? 99) - (b.rank ?? 99)) || (a.nr - b.nr));
-  }, [lopp, st]);
+  }, [lopp, st, ant]);
 
   const fokus = lista[Math.min(i, lista.length - 1)];
   const antalAvd = spel?.lopp.length || 0;
@@ -93,6 +112,7 @@ function Stream() {
       else if (e.key === 's' || e.key === 'S') setVy('stat');
       else if (e.key === 'e' || e.key === 'E' || e.key === 'End') setVy('slut');
       else if (e.key === 'u' || e.key === 'U') setVy('upp');
+      else if (e.key === 'y' || e.key === 'Y') setVy('system');
       else if (e.key === 'Escape') setVy('hastar');
       if (/^(Arrow|[1-9]$| )/.test(e.key)) setVy('hastar');
     };
@@ -138,6 +158,7 @@ function Stream() {
                   <span style={{ width: 48, height: 48, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 800, flex: 'none',
                     background: on ? acc : '#0f241c', color: on ? '#0f241c' : '#f4f2ec' }}>{h.rank || '–'}</span>
                   <span style={{ flex: 1, fontSize: 28, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.nr} {h.name}</span>
+                  {h.p != null && <span style={{ fontSize: 24, fontWeight: 800, color: '#f1b37a' }}>{h.p} %</span>}
                   {h.betyg && <span style={pill(h.betyg)}>{bokstav(h.betyg)}</span>}
                 </div>
               );
@@ -160,6 +181,13 @@ function Stream() {
                 </div>
               </div>
               {fokus.info && infoRad(fokus.info) && <div style={{ fontSize: 24, color: '#a9bdb3', marginTop: -12 }}>{infoRad(fokus.info)}</div>}
+              {(fokus.p != null || (forra.get(fokus.key)?.kusk && fokus.kusk && forra.get(fokus.key).kusk !== fokus.kusk) || spTaggar.get(fokus.key)) && (
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: -8 }}>
+                  {fokus.p != null && <span style={{ fontSize: 24, fontWeight: 800, background: '#f1b37a', color: '#0f241c', borderRadius: 12, padding: '6px 16px' }}>Min procent {fokus.p} %{fokus.spelprocent != null ? ` · spelad ${fmtProcent(fokus.spelprocent)}` : ''}</span>}
+                  {forra.get(fokus.key)?.kusk && fokus.kusk && forra.get(fokus.key).kusk !== fokus.kusk && <span style={{ fontSize: 24, fontWeight: 700, background: '#fde7d3', color: '#8a3b0a', borderRadius: 12, padding: '6px 16px' }}>⇄ Ny kusk – förut {forra.get(fokus.key).kusk}</span>}
+                  {(spTaggar.get(fokus.key) || []).map((n) => <span key={n} style={{ fontSize: 24, fontWeight: 700, background: acc, color: '#0f241c', borderRadius: 12, padding: '6px 16px' }}>⚡ {n}</span>)}
+                </div>
+              )}
               {fokus.kommentar && <div style={{ fontSize: 40, lineHeight: 1.4, fontWeight: 500, whiteSpace: 'pre-line' }}>”{fokus.kommentar}”</div>}
               {!fokus.kommentar && not && <div style={{ fontSize: 32, lineHeight: 1.4, color: '#c9d6cf', whiteSpace: 'pre-line' }}>{not}</div>}
               <div style={{ marginTop: 'auto' }}>
@@ -185,7 +213,35 @@ function Stream() {
         </div>
         {vy !== 'hastar' && (
           <div style={{ position: 'absolute', inset: 0, background: '#0f241c', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28, padding: 80, boxSizing: 'border-box', textAlign: 'center' }}>
-            {inst.logo && vy !== 'upp' && <img src={inst.logo} alt="" style={{ maxHeight: 160, maxWidth: 600 }} />}
+            {inst.logo && vy !== 'upp' && vy !== 'system' && <img src={inst.logo} alt="" style={{ maxHeight: 160, maxWidth: 600 }} />}
+            {vy === 'system' && (() => {
+              const sys = ant?.meta?.system;
+              if (!sys) return <div style={{ fontSize: 40, color: '#a9bdb3' }}>Inget system sparat för omgången än. Bygg det under Bygg system.</div>;
+              const kr = (n) => n.toLocaleString('sv-SE', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
+              return (
+                <>
+                  <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: acc }}>Mitt system · {sys.typ} {bana}</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(8, spel?.lopp.length || 7)}, 1fr)`, gap: 18, width: '100%', textAlign: 'left' }}>
+                    {spel?.lopp.map((l) => {
+                      const nr = sys.val?.[l.avd] || [];
+                      return (
+                        <div key={l.avd} style={{ background: '#16352a', borderRadius: 20, padding: '22px 20px', border: nr.length === 1 ? `3px solid ${acc}` : '2px solid #23493b' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                            <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 40, fontWeight: 700 }}>{l.avd}</span>
+                            <span style={{ fontSize: 20, fontWeight: 800, color: nr.length === 1 ? acc : '#a9bdb3' }}>{nr.length === 1 ? 'SPIK' : `${nr.length} st`}</span>
+                          </div>
+                          {nr.map((n) => {
+                            const h = l.hastar.find((x) => x.nr === n);
+                            return <div key={n} style={{ fontSize: 24, marginTop: 10, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b>{n}</b> <span style={{ color: '#c9d6cf' }}>{h?.name || ''}</span></div>;
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div style={{ fontSize: 34, fontWeight: 700 }}>{sys.rader.toLocaleString('sv-SE')} rader · {kr(sys.kostnad)}</div>
+                </>
+              );
+            })()}
             {vy === 'start' && (
               <>
                 <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: acc }}>{inst.program}</div>
