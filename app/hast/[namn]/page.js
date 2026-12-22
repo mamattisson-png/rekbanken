@@ -6,6 +6,7 @@ import { rekarFor } from '@/lib/namn';
 import HastInfo from '@/components/HastInfo';
 import Tillbaka from '@/components/Tillbaka';
 import BevakaKnapp from '@/components/BevakaKnapp';
+import DelaRek from '@/components/DelaRek';
 import { rattaFakta, horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
 
 const plats = (r) => (/^\d+$/.test(r || '') ? Number(r) : null);
@@ -266,12 +267,15 @@ export default function Hast({ params }) {
                             {[r.spar && `Spår ${r.spar}`, r.startmetod, r.distans && `${r.distans} m`, r.spelprocent != null && `Spelad ${fmtProcent(r.spelprocent)}`].filter(Boolean).join(' · ')}
                             {r.annanStavning ? ` · stavat ”${r.horse}”` : ''}
                           </span>
+                          <span className="flex" style={{ gap: 14 }}>
+                          <DelaRek hast={visNamn} rek={r} />
                           {dokumentLank(r) ? (
                             <Link href={dokumentLank(r)} style={{ fontSize: 13 }}>Ändra i dokumentet</Link>
                           ) : (
                             <button onClick={() => setRedigerar({ id: r.id, comment: r.comment || '', rating: r.rating || '', rank: r.rank || '', result: r.result || '' })}
                               style={{ background: 'none', border: 0, color: '#16352a', fontSize: 13, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Ändra</button>
                           )}
+                          </span>
                         </div>
                       </>
                     )}
