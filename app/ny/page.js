@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { fmtOdds, fmtProcent, GRUPPER, betygFor } from '@/lib/rek';
@@ -260,6 +261,7 @@ export default function Anteckningar() {
                 <button className="btn" onClick={spara} disabled={busy}>{busy ? 'Sparar…' : 'Spara'}</button>
                 <button className="btn alt" onClick={aterstall}>Tom mall</button>
                 <button className="btn alt" onClick={laddaNerWord}>Ladda ner Word</button>
+                <Link className="btn alt" href={`/system?date=${date}&game=${encodeURIComponent(spelId)}`}>Bygg system</Link>
                 <a className="btn orange" href={'/stream?game=' + encodeURIComponent(spelId)} target="_blank" rel="noreferrer">Öppna stream-läge</a>
               </div>
               <span className="muted" style={{ fontSize: 14 }}>

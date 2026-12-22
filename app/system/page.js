@@ -1,0 +1,153 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import { tillState, rankOrdning } from '@/lib/anteckning';
+import { fmtProcent } from '@/lib/rek';
+
+// Färdigt system från din rankning (A, B, C) och procent i Ny rek
+const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a' };
+const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 1, GS75: 1, DD: 5, LD: 5 };
+const idag = () => new Date().toLocaleDateString('sv-SE');
+const kr = (n) => n.toLocaleString('sv-SE', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
+
+export default function System() {
+  const [date, setDate] = useState(null);
+  const [spelLista, setSpelLista] = useState(null);
+  const [spelId, setSpelId] = useState(null);
+  const [spel, setSpel] = useState(null);
+  const [ant, setAnt] = useState(undefined);
+  const [lage, setLage] = useState('budget');
+  const [budget, setBudget] = useState(300);
+  const [manuellt, setManuellt] = useState({}); // avd:nr -> true/false
+  const [kopierat, setKopierat] = useState(false);
+
+  useEffect(() => { const q = new URLSearchParams(location.search); setDate(q.get('date') || idag()); if (q.get('game')) setSpelId(q.get('game')); }, []);
+  useEffect(() => { if (!date) return; fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => { setSpelLista(d.spel || []); setSpelId((x) => x || d.spel?.[0]?.id); }); }, [date]);
+  useEffect(() => {
+    if (!spelId) return;
+    fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then(setSpel);
+    supabase.from('anteckningar').select('text, meta').eq('game_id', spelId).maybeSingle().then(({ data }) => setAnt(data || null));
+    try {
+      const sparat = JSON.parse(localStorage.getItem('system:' + spelId) || 'null');
+      if (sparat) { setLage(sparat.lage || 'budget'); setBudget(sparat.budget || 300); setManuellt(sparat.manuellt || {}); } else setManuellt({});
+    } catch {}
+    try { history.replaceState(null, '', `/system?date=${date}&game=${encodeURIComponent(spelId)}`); } catch {}
+  }, [spelId, date]);
+  useEffect(() => {
+    if (!spelId) return;
+    try { localStorage.setItem('system:' + spelId, JSON.stringify({ lage, budget, manuellt })); } catch {}
+  }, [spelId, lage, budget, manuellt]);
+
+  const typ = spel?.typ || 'V75';
+  const pris = RADPRIS[typ] ?? 1;
+
+  // Underlag per avdelning: rankade hästar med grupp och procent
+  const avd = useMemo(() => {
+    if (!spel || ant === undefined) return [];
+    const st = tillState(ant?.text || '', spel);
+    const rank = ant?.meta?.rank || {}, procent = ant?.meta?.procent || {};
+    return spel.lopp.map((l) => {
+      const o = rankOrdning(l, st, rank).filter((x) => !x.h.struken).map((x) => ({ ...x, p: procent[l.avd + ':' + x.h.nr] || 0 }));
+      const A = o.filter((x) => x.g === 'A');
+      const spik = A.length === 1 && A[0].p >= 30 ? A[0].h.nr : null;
+      return { l, o, spik };
+    });
+  }, [spel, ant]);
+
+  // Grundval efter läge
+  const val = useMemo(() => {
+    const v = {};
+    const sattIn = (a, nr) => { v[a.l.avd + ':' + nr] = true; };
+    for (const a of avd) {
+      if (a.spik && lage !== 'stort') { sattIn(a, a.spik); continue; }
+      a.o.filter((x) => x.g === 'A').forEach((x) => sattIn(a, x.h.nr));
+      if (lage === 'mellan' || lage === 'stort') {
+        const aAndel = a.o.filter((x) => x.g === 'A').reduce((t, x) => t + x.p, 0);
+        if (lage === 'stort' || aAndel < 50) a.o.filter((x) => x.g === 'B').forEach((x) => sattIn(a, x.h.nr));
+      }
+      if (!a.o.some((x) => v[a.l.avd + ':' + x.h.nr]) && a.o[0]) sattIn(a, a.o[0].h.nr);
+    }
+    if (lage === 'budget') {
+      // Lägg till B och sedan C, högst procent först, så länge kostnaden ryms i budgeten
+      const kost = () => avd.reduce((t, a) => t * Math.max(1, a.o.filter((x) => v[a.l.avd + ':' + x.h.nr]).length), 1) * pris;
+      const kand = avd.flatMap((a) => a.o.filter((x) => !v[a.l.avd + ':' + x.h.nr] && x.g !== 'A' && !(a.spik && x.p < 10)).map((x) => ({ a, x })))
+        .sort((p, q) => (p.x.g > q.x.g) - (p.x.g < q.x.g) || q.x.p - p.x.p);
+      for (const { a, x } of kand) { const k = a.l.avd + ':' + x.h.nr; v[k] = true; if (kost() > budget) delete v[k]; }
+    }
+    for (const [k, b] of Object.entries(manuellt)) { if (b) v[k] = true; else delete v[k]; }
+    return v;
+  }, [avd, lage, budget, pris, manuellt]);
+
+  const per = avd.map((a) => a.o.filter((x) => val[a.l.avd + ':' + x.h.nr]));
+  const tomma = avd.filter((a, i) => !per[i].length).map((a) => a.l.titel);
+  const rader = per.reduce((t, x) => t * Math.max(1, x.length), 1);
+  const kostnad = rader * pris;
+  const allaHarProcent = avd.length > 0 && avd.every((a) => a.o.some((x) => x.p));
+  const traff = allaHarProcent ? per.reduce((t, x) => t * x.reduce((s, y) => s + y.p, 0) / 100, 1) : null;
+  const systemText = avd.map((a, i) => `${a.l.avd}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ') || '–'}`).join('  ·  ');
+  const vaxla = (k) => setManuellt((m) => ({ ...m, [k]: !val[k] }));
+
+  return (
+    <main style={{ maxWidth: 1340 }}>
+      <Link href={spelId ? `/ny?date=${date}&game=${encodeURIComponent(spelId)}` : '/ny'} style={{ fontSize: 14 }}>← Till Ny rek</Link>
+      <div className="eyebrow" style={{ marginTop: 8 }}>System</div>
+      <h1>Färdigt system från dina A, B och C</h1>
+      <p className="muted" style={{ maxWidth: 760 }}>Rekbanken gör om din rankning till ett system. Välj storlek eller en budget, och klicka på hästar för att ta med eller ta bort dem.</p>
+
+      {spelLista && spelLista.length > 1 && <div className="flex" style={{ marginTop: 12 }}>{spelLista.map((s) => <button key={s.id} className={'chip' + (s.id === spelId ? ' on' : '')} onClick={() => setSpelId(s.id)}>{s.typ} {s.bana}</button>)}</div>}
+
+      <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
+        <div className="segment">
+          {[['litet', 'Litet'], ['mellan', 'Mellan'], ['stort', 'Stort'], ['budget', 'Efter budget']].map(([k, t]) => <button key={k} className={lage === k ? 'on' : ''} onClick={() => { setLage(k); setManuellt({}); }}>{t}</button>)}
+        </div>
+        {lage === 'budget' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 260px', fontWeight: 600 }}>
+            Budget
+            <input type="range" min={50} max={2000} step={25} value={budget} onChange={(e) => { setBudget(Number(e.target.value)); setManuellt({}); }} style={{ flex: 1, minHeight: 0, padding: 0 }} />
+            <b style={{ width: 70, textAlign: 'right' }}>{budget} kr</b>
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: 10, marginLeft: 'auto' }}>
+          {[['Rader', rader.toLocaleString('sv-SE')], ['Kostnad', kr(kostnad)], ['Alla rätt enligt din %', traff == null ? '–' : (traff * 100).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' %']].map(([t, v]) => (
+            <div key={t} style={{ background: t === 'Kostnad' && lage === 'budget' && kostnad > budget ? '#f6dddd' : '#f4f2ec', borderRadius: 10, padding: '8px 14px' }}><div className="muted" style={{ fontSize: 12 }}>{t}</div><b style={{ fontSize: 20 }}>{v}</b></div>
+          ))}
+        </div>
+      </section>
+
+      {tomma.length > 0 && <div className="msg err" style={{ marginTop: 12 }}>Ingen häst vald i {tomma.join(', ')}. Systemet är inte komplett förrän alla avdelningar har minst en häst.</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 14, marginTop: 16 }}>
+        {avd.map((a, i) => (
+          <section key={a.l.avd} className="card" style={{ overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', background: '#16352a', color: '#fff' }}>
+              <b style={{ fontSize: 17 }}>{a.l.titel}</b>
+              <span style={{ fontSize: 12, color: '#c9d6cf', flex: 1 }}>{a.l.distans} m · {a.l.startmetod}</span>
+              <span style={{ background: per[i].length === 1 ? '#e8833a' : 'rgba(255,255,255,.15)', borderRadius: 10, padding: '2px 9px', fontSize: 12, fontWeight: 800 }}>{per[i].length === 1 ? 'Spik' : `${per[i].length} hästar`}</span>
+            </div>
+            {a.o.map((x) => {
+              const k = a.l.avd + ':' + x.h.nr, pa = !!val[k];
+              return (
+                <button key={k} onClick={() => vaxla(k)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: 0, borderTop: '1px solid #f1efe8', background: pa ? '#fff' : '#faf9f6', font: 'inherit', cursor: 'pointer', textAlign: 'left', opacity: pa ? 1 : 0.55 }}>
+                  <span style={{ width: 20, height: 20, borderRadius: 5, border: `2px solid ${GF[x.g]}`, background: pa ? GF[x.g] : '#fff', color: '#fff', fontSize: 13, display: 'grid', placeItems: 'center', flex: 'none' }}>{pa ? '✓' : ''}</span>
+                  <span style={{ fontSize: 11, fontWeight: 800, color: GF[x.g], width: 12 }}>{x.g}</span>
+                  <b style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.h.nr} {x.h.name}</b>
+                  <span className="muted" style={{ fontSize: 12 }}>{x.p ? x.p + ' %' : ''}</span>
+                </button>
+              );
+            })}
+            {!a.o.length && <div className="muted" style={{ padding: 12, fontSize: 13 }}>Ingen rankning i avdelningen. Ranka i Ny rek för att få med hästar här.</div>}
+          </section>
+        ))}
+      </div>
+
+      <section className="card pad" style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 400px', minWidth: 0 }}>
+          <div className="muted" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>Systemet</div>
+          <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 15, marginTop: 4 }}>{systemText}</div>
+          <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{rader.toLocaleString('sv-SE')} rader à {kr(pris)} = {kr(kostnad)}. Radpris för {typ}: {kr(pris)}.{traff == null ? ' Chansen räknas när du satt procent i alla avdelningar.' : ''}</div>
+        </div>
+        <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(`${typ} ${spel?.lopp?.[0]?.bana || ''}\n` + avd.map((a, i) => `${a.l.titel}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ')}`).join('\n') + `\n${rader} rader, ${kr(kostnad)}`); setKopierat(true); setTimeout(() => setKopierat(false), 2000); } catch {} }}>{kopierat ? 'Kopierat ✓' : 'Kopiera systemet'}</button>
+      </section>
+    </main>
+  );
+}
