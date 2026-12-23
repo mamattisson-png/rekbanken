@@ -7,6 +7,9 @@ import HastInfo from '@/components/HastInfo';
 import Tillbaka from '@/components/Tillbaka';
 import BevakaKnapp from '@/components/BevakaKnapp';
 import DelaRek from '@/components/DelaRek';
+import { ResultatUppdelat, Stam } from '@/components/HastStatistik';
+import { hastensStarter } from '@/lib/travstat';
+import { atgLopp } from '@/lib/atglank';
 import { rattaFakta, horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
 
 const plats = (r) => (/^\d+$/.test(r || '') ? Number(r) : null);
@@ -76,6 +79,7 @@ export default function Hast({ params }) {
   const [valdStart, setValdStart] = useState(null);
   const [sparar, setSparar] = useState(false);
   const [historik, setHistorik] = useState(null);
+  const [dbStarter, setDbStarter] = useState(null); // hästens starter i travdatabasen
 
   useEffect(() => {
     (async () => {
@@ -88,6 +92,7 @@ export default function Hast({ params }) {
           .then((d) => setHistorik(d.starter && d.starter.length ? d.starter : null)).catch(() => {});
       }
     })();
+    hastensStarter(key).then(setDbStarter).catch(() => setDbStarter([]));
     fetch('/api/atg/nasta?key=' + encodeURIComponent(key)).then((r) => r.json()).then((d) => setNasta(d.nasta || null)).catch(() => setNasta(null));
   }, [key]);
 
@@ -322,6 +327,11 @@ export default function Hast({ params }) {
                   <div style={{ fontSize: 13, color: '#c9d6cf', marginTop: 4 }}>
                     {[v.spar && `Spår ${v.spar}`, v.distans && `${v.distans} m${v.metod ? ' ' + v.metod.toLowerCase() : ''}`, v.odds && `Odds ${fmtOdds(v.odds)}`, v.km && `km ${v.km}`, v.kusk].filter(Boolean).join(' · ')}
                   </div>
+                  {(() => {
+                    const db = (dbStarter || []).find((x) => x.datum === v.d && (!v.bana || x.bana === v.bana));
+                    const url = db && atgLopp(db.datum, db.bana, db.lopp_nr);
+                    return url ? <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', fontSize: 13, color: '#f0a35e', marginTop: 4 }}>Loppet på ATG ↗</a> : null;
+                  })()}
                   <div style={{ fontSize: 13, marginTop: 6 }}>
                     {v.rek ? <>{v.rek.forfattare ? `${v.rek.forfattare}: ` : 'Din rek: '}”{v.rek.comment}”</> : v.utanRek || !v.rek ? 'Ingen rek för den här starten.' : ''}
                   </div>
@@ -355,6 +365,8 @@ export default function Hast({ params }) {
               </div>
             )}
           </section>
+          <ResultatUppdelat starter={dbStarter} />
+          <Stam far={info?.far || dbStarter?.find((x) => x.far)?.far} morfar={info?.morfar || dbStarter?.find((x) => x.morfar)?.morfar} />
           {info && (
             <section className="card pad">
               <div style={{ fontWeight: 700, marginBottom: 10 }}>Fakta om hästen</div>

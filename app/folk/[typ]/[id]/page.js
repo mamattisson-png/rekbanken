@@ -58,13 +58,21 @@ export default function Folk({ params }) {
     // Per spår, bilstart
     const spar = {};
     for (const r of gjorda) { if (r.startmetod !== 'Auto' || !r.spar || r.spar > 8) continue; const x = (spar[r.spar] ||= { n: 0, p: 0 }); x.n++; if (r.plats && r.plats <= 3) x.p++; }
+    // Kusk + tränare: för en kusk per tränare, för en tränare per kusk
+    const samm = {};
+    for (const r of gjorda) {
+      const [annanId, annanNamn] = typ === 'kusk' ? [r.tranare_id, r.tranare] : [r.kusk_id, r.kusk];
+      if (!annanNamn) continue;
+      const x = (samm[annanNamn] ||= { namn: annanNamn, id: annanId, n: 0, v: 0, p: 0 }); x.n++; if (r.plats === 1) x.v++; if (r.plats && r.plats <= 3) x.p++;
+    }
+    const samarbeten = Object.values(samm).sort((a, b) => b.n - a.n).slice(0, 8);
     // Dina rekar på hästar personen körde eller tränade samma dag
     const startPa = new Map(gjorda.map((r) => [r.hast_kort + '|' + r.datum, r]));
     const mina = rekar.map((k) => ({ k, r: startPa.get(horseKey(k.horse) + '|' + k.race_date) })).filter((x) => x.r)
       .sort((a, b) => b.r.datum.localeCompare(a.r.datum));
     const aRek = mina.filter((x) => bokstav(x.k.rating) === 'A');
     return {
-      namn, gjorda, kommande, segrar, topp3, t30, perBana, spar,
+      namn, gjorda, kommande, segrar, topp3, t30, perBana, spar, samarbeten,
       snittOdds: vinnOdds.length ? vinnOdds.reduce((t, r) => t + Number(r.odds), 0) / vinnOdds.length : null,
       mina, aRek, aVann: aRek.filter((x) => x.r.plats === 1).length, aTopp3: aRek.filter((x) => x.r.plats && x.r.plats <= 3).length
     };
@@ -161,6 +169,23 @@ export default function Folk({ params }) {
                 })}
                 {s.mina.length > 0 && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>✓ = bedömningen stämde (A topp 3, C utanför topp 3)</div>}
               </div>
+
+              {s.samarbeten.length > 0 && (
+                <div className="card pad">
+                  <div style={{ fontWeight: 700, fontSize: 17 }}>{typ === 'kusk' ? 'Tränare han kör för' : 'Kuskar för hans hästar'}</div>
+                  <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>Vinstprocent tillsammans, jämfört med {fmtPct(pct(s.segrar, s.gjorda.length))} totalt för {s.namn}</div>
+                  {s.samarbeten.map((x) => {
+                    const v = pct(x.v, x.n), tot = pct(s.segrar, s.gjorda.length);
+                    return (
+                      <div key={x.namn} style={{ display: 'flex', gap: 10, padding: '7px 0', borderTop: '1px solid #ebe8df', fontSize: 14, alignItems: 'center' }}>
+                        {x.id ? <Link href={`/folk/${typ === 'kusk' ? 'tranare' : 'kusk'}/${encodeURIComponent(x.id)}`} style={{ flex: 1, fontWeight: 600, textDecoration: 'none' }}>{x.namn}</Link> : <span style={{ flex: 1, fontWeight: 600 }}>{x.namn}</span>}
+                        <span className="muted" style={{ fontSize: 13 }}>{x.n} st · {x.v} segrar</span>
+                        <b style={{ width: 62, textAlign: 'right', color: x.n >= 5 && v > tot ? '#14532d' : x.n >= 5 && v < tot ? '#b42318' : '#1c1f1d' }}>{fmtPct(v)}</b>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="card pad">
                 <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 4 }}>Kommande starter</div>

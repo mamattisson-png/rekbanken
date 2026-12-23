@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Nedrakning from '@/components/Nedrakning';
 import Vader from '@/components/Vader';
+import { sparaOdds } from '@/lib/oddshistorik';
 import { supabase } from '@/lib/supabase';
 import { tillState, rankOrdning } from '@/lib/anteckning';
 import { fmtProcent } from '@/lib/rek';
@@ -41,7 +42,7 @@ export default function Lordag() {
   useEffect(() => {
     if (!spelId) return;
     setSpel(null); setAnt(undefined); setAktiv(0);
-    fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => (d.error ? setFel(d.error) : setSpel(d)));
+    fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => { if (d.error) return setFel(d.error); setSpel(d); sparaOdds(d).catch(() => {}); });
     supabase.from('anteckningar').select('text, meta').eq('game_id', spelId).maybeSingle().then(({ data }) => setAnt(data || null));
     try { history.replaceState(null, '', `/lordag?date=${date}&game=${encodeURIComponent(spelId)}`); } catch {}
   }, [spelId, date]);

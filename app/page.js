@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import Nedrakning from '@/components/Nedrakning';
 import Vader from '@/components/Vader';
+import { sparStatistik, MIN_SPAR, procent } from '@/lib/travstat';
+import { sparaOdds, oddsHistorik, forandring } from '@/lib/oddshistorik';
+import { atgLopp } from '@/lib/atglank';
 import { rekarFor } from '@/lib/namn';
 import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
@@ -27,6 +30,9 @@ function fromAtg(spel) {
     title: l.titel,
     bana: l.bana,
     start: l.start,
+    avd: l.avd,
+    loppNr: l.loppNr,
+    startmetod: l.startmetod,
     info: [l.bana, l.loppNr && `Lopp ${l.loppNr}`, l.distans && `${l.distans} m`, l.startmetod, klock(l.start) && `Start ${klock(l.start)}`].filter(Boolean).join(' · '),
     horses: l.hastar.map((h) => ({
       ...h,
@@ -48,6 +54,8 @@ export default function Omgang() {
   const [spelId, setSpelId] = useState(null);
   const [atgRaces, setAtgRaces] = useState(null);
   const [atgSpel, setAtgSpel] = useState(null); // spelet som det kom från ATG, för tips och sammanfattning
+  const [sparStat, setSparStat] = useState(new Map()); // 'bana|startmetod' -> spår -> statistik
+  const [oddsHist, setOddsHist] = useState(new Map()); // 'avd:nr' -> ögonblicksbilder av odds och spelprocent
   const [fel, setFel] = useState('');
   const [text, setText] = useState('');
   const [editing, setEditing] = useState(true);
@@ -105,6 +113,25 @@ export default function Omgang() {
       if (fakta.length) supabase.from('hastinfo').upsert(fakta).then(() => {});
     }).catch((e) => setFel(String(e)));
   }, [spelId]);
+
+  // Spårstatistik för banorna och startmetoderna i spelet
+  useEffect(() => {
+    if (!atgSpel) return;
+    let av = false;
+    const kombos = [...new Set(atgSpel.lopp.map((l) => l.bana + '|' + l.startmetod))];
+    Promise.all(kombos.map((k) => sparStatistik(...k.split('|')).then((m) => [k, m]))).then((par) => {
+      if (!av) setSparStat(new Map(par.filter(([, m]) => m)));
+    });
+    return () => { av = true; };
+  }, [atgSpel?.id]);
+
+  // Odds och spelprocent: spara en ögonblicksbild (högst var tionde minut) och läs historiken
+  useEffect(() => {
+    if (!atgSpel) return;
+    let av = false;
+    sparaOdds(atgSpel).catch(() => {}).finally(() => oddsHistorik(atgSpel.id).then((m) => { if (!av) setOddsHist(m); }));
+    return () => { av = true; };
+  }, [atgSpel]);
 
   // Håll adressen i takt med valet (ersätter, lägger inte till nya steg i historiken)
   useEffect(() => {
@@ -245,7 +272,7 @@ export default function Omgang() {
             )}
             <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
             <section className="card" style={{ overflow: 'hidden', flex: '1 1 620px', minWidth: 0 }}>
-              {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6', flexWrap: 'wrap', gap: 8 }}><span>{race.title} · {race.info}</span>{race.bana && race.start && <Vader bana={race.bana} start={race.start} />}</div>}
+              {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}><span>{race.title} · {race.info}</span>{race.bana && race.start && <Vader bana={race.bana} start={race.start} />}{mode === 'atg' && atgLopp(date, race.bana, race.loppNr) && <a href={atgLopp(date, race.bana, race.loppNr)} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>Loppet på ATG ↗</a>}</div>}
               {loading && <div className="row muted">Hämtar rekar…</div>}
               {race.horses.map((h) => {
                 const alla = reks[h.key] || [];
@@ -259,6 +286,18 @@ export default function Omgang() {
                       <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>{h.name}</Link>
                       {h.info && <div className="muted" style={{ fontSize: 13 }}>{h.info}</div>}
                       {h.oddsInfo && <div style={{ fontSize: 13, fontWeight: 700, color: '#8a3b0a' }}>{h.oddsInfo}</div>}
+                      {(() => {
+                        const sp = h.spar && sparStat.get(race.bana + '|' + race.startmetod)?.get(h.spar);
+                        return sp && sp.starter >= MIN_SPAR && !h.struken
+                          ? <div style={{ fontSize: 12, color: '#5b6b63' }} title={`${sp.segrar} segrar på ${sp.starter} starter från spår ${h.spar} på ${race.bana} med ${String(race.startmetod).toLowerCase()}start senaste året`}>Spår {h.spar} vinner {procent(sp.segrar, sp.starter)} % här</div>
+                          : null;
+                      })()}
+                      {(() => {
+                        const f = !h.struken && forandring(oddsHist.get(race.avd + ':' + h.nr), h.odds, h.spelprocent);
+                        if (!f) return null;
+                        const delar = [f.odds && `odds ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}`, f.procent && `${atgSpel?.typ || ''} ${fmtProcent(f.procent.fran)} → ${fmtProcent(f.procent.nu)}`].filter(Boolean);
+                        return <div style={{ fontSize: 12, fontWeight: 700, color: f.in ? '#14532d' : '#8b1d1d' }} title={'Jämfört med ' + klock(f.sedan)}>{f.in ? '▲ Pengar in' : '▼ Pengar ut'} sedan {klock(f.sedan)}: {delar.join(' · ')}</div>;
+                      })()}
                       {(spEtiketter.get(h.key) || []).map((n) => (
                         <div key={n} style={{ fontSize: 12, fontWeight: 700, color: '#fff', background: '#16352a', borderRadius: 6, padding: '2px 7px', display: 'inline-block', marginTop: 3, marginRight: 4 }}>⚡ {n}</div>
                       ))}
