@@ -59,7 +59,7 @@ export default function Resultat() {
         {datum === null ? <div className="muted">Räknar…</div> : (
           <>
             <div style={{ fontSize: 17, marginBottom: 14 }}>
-              <b>{total}</b> tävlingsdagar har rekar utan resultat.
+              <b>{total}</b> {total === 1 ? 'tävlingsdag' : 'tävlingsdagar'} har rekar utan resultat.
             </div>
             {kor && (
               <div style={{ marginBottom: 14 }}>
