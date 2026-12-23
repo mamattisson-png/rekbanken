@@ -8,7 +8,7 @@ import Tillbaka from '@/components/Tillbaka';
 import BevakaKnapp from '@/components/BevakaKnapp';
 import DelaRek from '@/components/DelaRek';
 import { ResultatUppdelat, Stam } from '@/components/HastStatistik';
-import { hastensStarter } from '@/lib/travstat';
+import { hastensStarter, startDetaljer } from '@/lib/travstat';
 import { atgLopp } from '@/lib/atglank';
 import { rattaFakta, horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
 
@@ -330,7 +330,13 @@ export default function Hast({ params }) {
                   {(() => {
                     const db = (dbStarter || []).find((x) => x.datum === v.d && (!v.bana || x.bana === v.bana));
                     const url = db && atgLopp(db.datum, db.bana, db.lopp_nr);
-                    return url ? <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', fontSize: 13, color: '#f0a35e', marginTop: 4 }}>Loppet på ATG ↗</a> : null;
+                    const det = startDetaljer(db);
+                    return (db && (url || det.length)) ? (
+                      <div style={{ marginTop: 4 }}>
+                        {det.length > 0 && <div style={{ fontSize: 12.5, color: '#dbe7e0' }}>{det.join(' · ')}</div>}
+                        {url && <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', fontSize: 13, color: '#f0a35e', marginTop: 4 }}>Loppet på ATG ↗</a>}
+                      </div>
+                    ) : null;
                   })()}
                   <div style={{ fontSize: 13, marginTop: 6 }}>
                     {v.rek ? <>{v.rek.forfattare ? `${v.rek.forfattare}: ` : 'Din rek: '}”{v.rek.comment}”</> : v.utanRek || !v.rek ? 'Ingen rek för den här starten.' : ''}

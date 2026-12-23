@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { hamtaEgnaRekar, rakna, pct } from '@/lib/statistik';
+import SpelprocentStatistik from '@/components/SpelprocentStatistik';
 
 function Rad({ r, bas }) {
   const svag = r.n < 10;
@@ -12,7 +13,7 @@ function Rad({ r, bas }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ flex: 1, height: 12, background: '#ebe8df', borderRadius: 6, overflow: 'hidden', position: 'relative' }}>
             <div style={{ width: `${Math.min(100, r.topp3Pct)}%`, height: '100%', background: '#a7d3b5' }} />
-            <div style={{ width: `${Math.min(100, r.vinstPct)}%`, height: '100%', background: '#16352a', position: 'absolute', top: 0, left: 0 }} />
+            <div className="stapel" style={{ width: `${Math.min(100, r.vinstPct)}%`, height: '100%', background: '#16352a', position: 'absolute', top: 0, left: 0 }} />
             {bas && <div title="Alla hästar du rekat" style={{ position: 'absolute', top: -3, bottom: -3, left: `${bas}%`, width: 2, background: '#e8833a' }} />}
           </div>
         </div>
@@ -76,6 +77,7 @@ export default function Statistik() {
           </p>
         </>
       )}
+      <SpelprocentStatistik />
     </main>
   );
 }

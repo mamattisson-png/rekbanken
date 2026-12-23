@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { gruppera, distansKlass, farStatistik, procent } from '@/lib/travstat';
+import { gruppera, distansKlass, farStatistik, procent, underlagText } from '@/lib/travstat';
 
 // Hästens resultat uppdelat per startmetod, distans och bana, och hur avkommorna efter fadern går.
 // Bygger på travdatabasen (senaste året).
@@ -29,7 +29,9 @@ export function ResultatUppdelat({ starter }) {
   const metod = gruppera(starter, (s) => s.startmetod ? s.startmetod + 'start' : null);
   const ordning = ['Kort', 'Medel', 'Lång'];
   const dist = gruppera(starter, (s) => distansKlass(s.distans)).sort((a, b) => ordning.indexOf(a.namn.split(' ')[0]) - ordning.indexOf(b.namn.split(' ')[0]));
-  const banor = gruppera(starter, (s) => s.bana).slice(0, 5);
+  const banor = gruppera(starter, (s) => (s.land && s.land !== 'SE' ? `${s.bana} (${s.land})` : s.bana)).slice(0, 5);
+  const underlag = gruppera(starter, (s) => underlagText(s.underlag));
+  const galopper = starter.filter((s) => s.galopp || s.res === 'galopp').length;
   return (
     <section className="card pad">
       <div style={{ fontWeight: 700 }}>Resultat uppdelat</div>
@@ -37,6 +39,8 @@ export function ResultatUppdelat({ starter }) {
       <Tabell rubrik="Startmetod" rader={metod} />
       <Tabell rubrik="Distans" rader={dist} />
       <Tabell rubrik="Banor" rader={banor} />
+      <Tabell rubrik="Banans underlag" rader={underlag} />
+      {starter.some((s) => s.galopp != null) && <div className="muted" style={{ fontSize: 13, marginTop: 10 }}>Galopp i {galopper} av {starter.length} starter.</div>}
     </section>
   );
 }

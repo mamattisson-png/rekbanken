@@ -41,7 +41,10 @@ export default function Bevakning() {
           {lista.map((b) => (
             <div key={b.hast_kort} className="row" style={{ alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <span style={{ color: '#e8833a', fontSize: 18 }}>★</span>
-              <Link href={'/hast/' + encodeURIComponent(b.hast)} style={{ fontWeight: 700, minWidth: 170, textDecoration: 'none' }}>{b.hast}</Link>
+              <div style={{ minWidth: 170 }}>
+                <Link href={'/hast/' + encodeURIComponent(b.hast)} style={{ fontWeight: 700, textDecoration: 'none' }}>{b.hast}</Link>
+                {b.notering && <div style={{ fontSize: 13, color: '#8a3b0a', fontStyle: 'italic' }}>”{b.notering}”</div>}
+              </div>
               <div style={{ flex: 1, minWidth: 220, fontSize: 14 }}>
                 {b.nasta ? (
                   <span style={{ color: b.nasta.struken ? '#8b1d1d' : '#16352a', fontWeight: 600 }}>

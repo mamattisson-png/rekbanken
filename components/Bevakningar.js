@@ -34,7 +34,10 @@ export default function Bevakningar() {
       </div>
       {rader.map((b) => (
         <div key={b.hast_kort} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: '1px solid #ebe8df', fontSize: 14, flexWrap: 'wrap' }}>
-          <Link href={'/hast/' + encodeURIComponent(b.hast)} style={{ fontWeight: 700, minWidth: 140, textDecoration: 'none' }}>{b.hast}</Link>
+          <span style={{ minWidth: 140 }}>
+            <Link href={'/hast/' + encodeURIComponent(b.hast)} style={{ fontWeight: 700, textDecoration: 'none' }}>{b.hast}</Link>
+            {b.notering && <span style={{ display: 'block', fontSize: 12.5, color: '#8a3b0a', fontStyle: 'italic' }}>”{b.notering}”</span>}
+          </span>
           <span style={{ flex: '1 1 220px', minWidth: 0 }}>
             {b.nasta.struken ? <span style={{ color: '#8b1d1d', fontWeight: 600 }}>Struken · </span> : null}
             {dag(b.nasta.datum)} · {b.nasta.bana}{b.nasta.lopp_nr ? ` lopp ${b.nasta.lopp_nr}` : ''}{b.nasta.startnr ? ` · nr ${b.nasta.startnr}` : ''}{b.nasta.kusk ? ` · ${b.nasta.kusk}` : ''}

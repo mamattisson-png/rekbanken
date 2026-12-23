@@ -64,7 +64,7 @@ export default function Resultat() {
             {kor && (
               <div style={{ marginBottom: 14 }}>
                 <div style={{ height: 10, background: '#ebe8df', borderRadius: 6, overflow: 'hidden' }}>
-                  <div style={{ width: `${total ? (klara / total) * 100 : 0}%`, height: '100%', background: '#16352a', transition: 'width .3s' }} />
+                  <div className="stapel" style={{ width: `${total ? (klara / total) * 100 : 0}%`, height: '100%', background: '#16352a', transition: 'width .3s' }} />
                 </div>
                 <div className="muted" style={{ marginTop: 6 }}>{klara} av {total} dagar · {ifyllda} resultat ifyllda</div>
               </div>

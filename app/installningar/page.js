@@ -2,10 +2,13 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { lasStreamInst, sparaStreamInst, STANDARD } from '@/lib/streamInst';
+import { TEMAN, lasTema, sattTema } from '@/lib/tema';
 
 export default function Installningar() {
   const [inst, setInst] = useState(null);
   const [msg, setMsg] = useState('');
+  const [tema, setTema] = useState('ljust');
+  useEffect(() => { setTema(lasTema()); }, []);
   useEffect(() => { lasStreamInst().then(setInst); }, []);
   if (!inst) return <main className="muted">Laddar…</main>;
   const set = (k) => (e) => setInst({ ...inst, [k]: e.target.value });
@@ -22,6 +25,15 @@ export default function Installningar() {
         <Link href="/importera" className="btn alt">Importera Word-dokument</Link>
         <Link href="/resultat" className="btn alt">Resultat och travdatabasen</Link>
         <Link href="/bevakning" className="btn alt">★ Bevakning</Link>
+      </section>
+      <section className="card pad" style={{ marginBottom: 20 }}>
+        <b>Utseende</b>
+        <p className="muted" style={{ margin: '4px 0 12px' }}>Välj ljust eller mörkt. Mörkt använder Travpuls färger. Valet sparas på den här enheten.</p>
+        <div className="flex">
+          {TEMAN.map((t) => (
+            <button key={t.id} type="button" className={'chip' + (tema === t.id ? ' on' : '')} onClick={() => { sattTema(t.id); setTema(t.id); }}>{t.namn}</button>
+          ))}
+        </div>
       </section>
       <div className="eyebrow">Inställningar</div>
       <h1>Stream-läget</h1>

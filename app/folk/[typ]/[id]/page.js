@@ -118,7 +118,7 @@ export default function Folk({ params }) {
                     return (
                       <div key={b} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, margin: '6px 0' }}>
                         <span style={{ width: 90, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b}</span>
-                        <div style={{ flex: 1, height: 10, background: '#ebe8df', borderRadius: 5 }}><div style={{ width: `${Math.min(100, v * 2.5)}%`, height: '100%', background: '#16352a', borderRadius: 5 }} /></div>
+                        <div style={{ flex: 1, height: 10, background: '#ebe8df', borderRadius: 5 }}><div className="stapel" style={{ width: `${Math.min(100, v * 2.5)}%`, height: '100%', background: '#16352a', borderRadius: 5 }} /></div>
                         <b style={{ width: 56, textAlign: 'right', whiteSpace: 'nowrap' }}>{fmtPct(v)}</b>
                         <span className="muted" style={{ width: 58, fontSize: 12 }}>{x.n} start</span>
                       </div>

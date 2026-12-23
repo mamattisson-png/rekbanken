@@ -150,3 +150,70 @@ textarea { line-height:1.5; resize:vertical; }
   .top nav { order: 10; flex: 1 1 100%; justify-content: space-between; gap: 0; overflow: visible; border-top: 1px solid rgba(255,255,255,.10); }
   .top nav a { padding: 10px 0 11px; font-size: 14.5px; }
 }
+
+
+/* ---------- Mörkt läge (valbart i Inställningar) ----------
+   Travpuls färger: nästan svart grönt, ljus text, neongrön accent. Appen har många färger direkt
+   i komponenterna, därför byts de vanligaste ut här med attributväljare. */
+html[data-tema="mork"] { --green:#3ddc6b; --green2:#1d3a2c; --ink:#e8efe9; --muted:#9db3a8; --bg:#0b1712; --line:#22362b; color-scheme: dark; }
+html[data-tema="mork"] body { background:var(--bg); color:var(--ink); }
+html[data-tema="mork"] h1 { color:#f4f7f5; }
+html[data-tema="mork"] a { color:#7fe3a0; }
+html[data-tema="mork"] .top { background:#07110c; border-bottom:1px solid #1d3a2c; }
+html[data-tema="mork"] .top nav a.on { border-color:#3ddc6b; }
+html[data-tema="mork"] .top .ikoner a:hover, html[data-tema="mork"] .top .ikoner .ikon:hover, html[data-tema="mork"] .top .ikoner a.on { background:#16291f; }
+html[data-tema="mork"] .top .ikoner a.on { box-shadow: inset 0 -2px 0 #3ddc6b; }
+html[data-tema="mork"] .card { background:#121f18; border-color:var(--line); }
+html[data-tema="mork"] .row { border-color:#1d3026; }
+html[data-tema="mork"] .row.none { background:#0f1a14; }
+html[data-tema="mork"] .nr { background:#1d3a2c; color:#e8efe9; }
+html[data-tema="mork"] .btn { background:#3ddc6b; color:#07110c; }
+html[data-tema="mork"] .btn.alt { background:#16251d; color:#e8efe9; border-color:#2b4436; }
+html[data-tema="mork"] .btn.orange { background:var(--orange); color:#07110c; }
+html[data-tema="mork"] .chip { background:#16251d; color:#cfe0d6; border-color:#2b4436; }
+html[data-tema="mork"] .chip.on { background:#3ddc6b; color:#07110c; border-color:#3ddc6b; }
+html[data-tema="mork"] input, html[data-tema="mork"] textarea, html[data-tema="mork"] select { background:#0f1a14; color:var(--ink); border-color:#2b4436; }
+html[data-tema="mork"] .tag-stark { background:#173a26; color:#7fe3a0; }
+html[data-tema="mork"] .tag-intressant { background:#3a2614; color:#f0a35e; }
+html[data-tema="mork"] .tag-neutral { background:#1d2b24; color:#cfe0d6; }
+html[data-tema="mork"] .msg { background:#173a26; color:#a8ecc0; }
+html[data-tema="mork"] .err { background:#3a1717; color:#ffb4ab; }
+html[data-tema="mork"] .hint { background:#16291f; color:#a8ecc0; }
+html[data-tema="mork"] .fran { background:#1b2a40; color:#b9cdf0; }
+html[data-tema="mork"] .annan { background:#121c26; }
+html[data-tema="mork"] .tillbaka-lank { color:#e8efe9; }
+html[data-tema="mork"] .tillbaka-lank:hover { background:#16291f; }
+html[data-tema="mork"] .bricka { background:#121f18 !important; border-color:#2b4436 !important; color:var(--ink) !important; }
+html[data-tema="mork"] .mobilflikar { background:var(--bg); }
+html[data-tema="mork"] .mobilflikar button { background:#16251d; color:#e8efe9; border-color:#2b4436; }
+html[data-tema="mork"] .mobilflikar button.on { background:#3ddc6b; color:#07110c; }
+/* Bakgrunder satta direkt i komponenterna */
+html[data-tema="mork"] [style*="background: rgb(255, 255, 255)"], html[data-tema="mork"] [style*="background-color: rgb(255, 255, 255)"] { background:#121f18 !important; }
+html[data-tema="mork"] [style*="background: rgb(250, 249, 246)"] { background:#0f1a14 !important; }
+html[data-tema="mork"] [style*="background: rgb(244, 242, 236)"], html[data-tema="mork"] [style*="background: rgb(236, 235, 230)"] { background:#18281f !important; }
+html[data-tema="mork"] [style*="background: rgb(235, 232, 223)"] { background:#22362b !important; }
+html[data-tema="mork"] [style*="background: rgb(253, 246, 236)"], html[data-tema="mork"] [style*="background: rgb(253, 240, 227)"], html[data-tema="mork"] [style*="background: rgb(253, 231, 211)"] { background:#2e2212 !important; }
+html[data-tema="mork"] [style*="background: rgb(238, 243, 240)"], html[data-tema="mork"] [style*="background: rgb(232, 239, 233)"], html[data-tema="mork"] [style*="background: rgb(220, 239, 227)"] { background:#16291f !important; }
+html[data-tema="mork"] [style*="background: rgb(251, 218, 218)"], html[data-tema="mork"] [style*="background: rgb(246, 213, 213)"] { background:#3a1717 !important; }
+html[data-tema="mork"] [style*="background: rgb(227, 240, 255)"], html[data-tema="mork"] [style*="background: rgb(243, 247, 252)"], html[data-tema="mork"] [style*="background: rgb(219, 231, 247)"] { background:#16222f !important; }
+/* Textfärger satta direkt i komponenterna */
+html[data-tema="mork"] [style*="color: rgb(22, 53, 42)"], html[data-tema="mork"] [style*="color: rgb(28, 31, 29)"] { color:#e8efe9 !important; }
+html[data-tema="mork"] [style*="color: rgb(91, 107, 99)"], html[data-tema="mork"] [style*="color: rgb(61, 74, 68)"], html[data-tema="mork"] [style*="color: rgb(44, 74, 61)"] { color:#9db3a8 !important; }
+html[data-tema="mork"] [style*="color: rgb(20, 83, 45)"] { color:#5fd38a !important; }
+html[data-tema="mork"] [style*="color: rgb(139, 29, 29)"], html[data-tema="mork"] [style*="color: rgb(180, 35, 24)"] { color:#ff8a80 !important; }
+html[data-tema="mork"] [style*="color: rgb(138, 59, 10)"], html[data-tema="mork"] [style*="color: rgb(180, 88, 26)"] { color:#f0a35e !important; }
+html[data-tema="mork"] [style*="color: rgb(29, 79, 145)"], html[data-tema="mork"] [style*="color: rgb(30, 58, 102)"] { color:#9fc1f5 !important; }
+/* Kanter */
+html[data-tema="mork"] [style*="rgb(235, 232, 223)"], html[data-tema="mork"] [style*="rgb(241, 239, 232)"], html[data-tema="mork"] [style*="rgb(230, 226, 214)"], html[data-tema="mork"] [style*="rgb(207, 202, 189)"] { border-color:#22362b !important; }
+html[data-tema="mork"] [style*="background: rgb(253, 243, 234)"], html[data-tema="mork"] [style*="background: rgb(253, 241, 230)"] { background:#2e2212 !important; }
+html[data-tema="mork"] [style*="background: rgb(238, 245, 240)"], html[data-tema="mork"] [style*="background: rgb(238, 244, 240)"] { background:#16291f !important; }
+html[data-tema="mork"] [style*="background: rgb(251, 218, 218)"] { background:#3a1717 !important; }
+/* Diagram (SVG) */
+html[data-tema="mork"] svg rect[fill="#edf6f0"] { fill:#16291f; }
+html[data-tema="mork"] svg line[stroke="#ebe8df"] { stroke:#22362b; }
+html[data-tema="mork"] svg line[stroke="#f3d6d6"] { stroke:#4a2323; }
+html[data-tema="mork"] svg text[fill="#1c1f1d"] { fill:#e8efe9; }
+html[data-tema="mork"] svg text[fill="#5b6b63"] { fill:#9db3a8; }
+html[data-tema="mork"] svg text[fill="#14532d"] { fill:#5fd38a; }
+html[data-tema="mork"] svg text[fill="#8a3b0a"] { fill:#f0a35e; }
+html[data-tema="mork"] .stapel { background:#3ddc6b !important; }
