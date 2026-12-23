@@ -81,6 +81,7 @@ export default function Forslag() {
                   <figure style={{ margin: '14px 0 0' }}>
                     <a href={`/forslag/${f.id}.png`} target="_blank" rel="noreferrer" title="Öppna bilden i full storlek">
                       <img src={`/forslag/${f.id}.png`} alt={'Skiss: ' + f.titel} loading="lazy"
+                        onError={(e) => { const fig = e.currentTarget.closest('figure'); if (fig) fig.style.display = 'none'; }}
                         style={{ display: 'block', maxWidth: '100%', maxHeight: 360, borderRadius: 10, border: '1px solid #e6e2d6' }} />
                     </a>
                     <figcaption className="muted" style={{ fontSize: 12, marginTop: 6 }}>{klart ? 'Så ser det ut nu' : 'Skiss av förändringen · klicka för större bild'}</figcaption>
