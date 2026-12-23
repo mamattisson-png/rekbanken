@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { tillState, rankOrdning } from '@/lib/anteckning';
 import { fmtProcent } from '@/lib/rek';
+import Nedrakning from '@/components/Nedrakning';
 
 // Färdigt system från din rankning (A, B, C) och procent i Ny rek
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a' };
@@ -105,7 +106,10 @@ export default function System() {
     <main style={{ maxWidth: 1340 }}>
       <Link href={spelId ? `/ny?date=${date}&game=${encodeURIComponent(spelId)}` : '/ny'} style={{ fontSize: 14 }}>← Till Ny rek</Link>
       <div className="eyebrow" style={{ marginTop: 8 }}>System</div>
-      <h1>Färdigt system från dina A, B och C</h1>
+      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
+        <h1>Färdigt system från dina A, B och C</h1>
+        <Nedrakning start={(spelLista || []).find((x) => x.id === spelId)?.start || spel?.lopp?.[0]?.start} />
+      </div>
       <p className="muted" style={{ maxWidth: 760 }}>Rekbanken gör om din rankning till ett system. Välj storlek eller en budget, och klicka på hästar för att ta med eller ta bort dem.</p>
 
       {spelLista && spelLista.length > 1 && <div className="flex" style={{ marginTop: 12 }}>{spelLista.map((s) => <button key={s.id} className={'chip' + (s.id === spelId ? ' on' : '')} onClick={() => setSpelId(s.id)}>{s.typ} {s.bana}</button>)}</div>}

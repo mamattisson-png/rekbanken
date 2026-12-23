@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import Nedrakning from '@/components/Nedrakning';
 import { supabase } from '@/lib/supabase';
 import { tillState, rankOrdning } from '@/lib/anteckning';
 import { fmtProcent } from '@/lib/rek';
@@ -76,6 +77,7 @@ export default function Lordag() {
           </div>
           <div style={{ fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{vald?.bana || 'Lördagsläge'}</div>
         </div>
+        <Nedrakning start={spelstopp} mork style={{ padding: '6px 10px', fontSize: 13 }} />
       </div>
 
       {spelLista && spelLista.length > 1 && (
