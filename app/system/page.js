@@ -7,7 +7,7 @@ import { fmtProcent } from '@/lib/rek';
 import Nedrakning from '@/components/Nedrakning';
 
 // Färdigt system från din rankning (A, B, C) och procent i Ny rek
-const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a' };
+const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a', '': '#9aa59f' };
 const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 1, GS75: 1, DD: 5, LD: 5 };
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const kr = (n) => n.toLocaleString('sv-SE', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
@@ -52,7 +52,12 @@ export default function System() {
       const o = rankOrdning(l, st, rank).filter((x) => !x.h.struken).map((x) => ({ ...x, p: procent[l.avd + ':' + x.h.nr] || 0 }));
       const A = o.filter((x) => x.g === 'A');
       const spik = A.length === 1 && A[0].p >= 30 ? A[0].h.nr : null;
-      return { l, o, spik };
+      // Hästar som inte är rankade går att trycka in för hand. De väljs aldrig automatiskt.
+      const rankade = new Set(o.map((x) => x.h.nr));
+      const ovr = l.hastar.filter((h) => !h.struken && !rankade.has(h.nr))
+        .map((h) => ({ h, g: '', r: null, p: 0, spelad: h.spelprocent }))
+        .sort((x, y) => (y.spelad || 0) - (x.spelad || 0) || x.h.nr - y.h.nr);
+      return { l, o, ovr, alla: [...o, ...ovr], spik };
     });
   }, [spel, ant]);
 
@@ -71,7 +76,7 @@ export default function System() {
     }
     if (lage === 'budget') {
       // Lägg till B och sedan C, högst procent först, så länge kostnaden ryms i budgeten
-      const kost = () => avd.reduce((t, a) => t * Math.max(1, a.o.filter((x) => v[a.l.avd + ':' + x.h.nr]).length), 1) * pris;
+      const kost = () => avd.reduce((t, a) => t * Math.max(1, a.alla.filter((x) => v[a.l.avd + ':' + x.h.nr]).length), 1) * pris;
       const kand = avd.flatMap((a) => a.o.filter((x) => !v[a.l.avd + ':' + x.h.nr] && x.g !== 'A' && !(a.spik && x.p < 10)).map((x) => ({ a, x })))
         .sort((p, q) => (p.x.g > q.x.g) - (p.x.g < q.x.g) || q.x.p - p.x.p);
       for (const { a, x } of kand) { const k = a.l.avd + ':' + x.h.nr; v[k] = true; if (kost() > budget) delete v[k]; }
@@ -80,7 +85,7 @@ export default function System() {
     return v;
   }, [avd, lage, budget, pris, manuellt]);
 
-  const per = avd.map((a) => a.o.filter((x) => val[a.l.avd + ':' + x.h.nr]));
+  const per = avd.map((a) => a.alla.filter((x) => val[a.l.avd + ':' + x.h.nr]));
   const tomma = avd.filter((a, i) => !per[i].length).map((a) => a.l.titel);
   const rader = per.reduce((t, x) => t * Math.max(1, x.length), 1);
   const kostnad = rader * pris;
@@ -141,18 +146,20 @@ export default function System() {
               <span style={{ fontSize: 12, color: '#c9d6cf', flex: 1 }}>{a.l.distans} m · {a.l.startmetod}</span>
               <span style={{ background: per[i].length === 1 ? '#e8833a' : 'rgba(255,255,255,.15)', borderRadius: 10, padding: '2px 9px', fontSize: 12, fontWeight: 800 }}>{per[i].length === 1 ? 'Spik' : `${per[i].length} hästar`}</span>
             </div>
-            {a.o.map((x) => {
+            {!a.o.length && <div className="muted" style={{ padding: '10px 12px', fontSize: 13, background: '#fdf6ec' }}>Ingen rankning i avdelningen. Tryck på hästarna du vill ha med, eller ranka på Omgång.</div>}
+            {a.alla.map((x, j) => {
               const k = a.l.avd + ':' + x.h.nr, pa = !!val[k];
+              const forstaOvr = x.g === '' && a.o.length > 0 && j === a.o.length;
               return (
-                <button key={k} onClick={() => vaxla(k)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: 0, borderTop: '1px solid #f1efe8', background: pa ? '#fff' : '#faf9f6', font: 'inherit', cursor: 'pointer', textAlign: 'left', opacity: pa ? 1 : 0.55 }}>
+                <div key={k}>{forstaOvr && <div className="muted" style={{ padding: '6px 12px 4px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', borderTop: '1px solid #f1efe8' }}>Ej rankade</div>}
+                <button onClick={() => vaxla(k)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: 0, borderTop: '1px solid #f1efe8', background: pa ? '#fff' : '#faf9f6', font: 'inherit', cursor: 'pointer', textAlign: 'left', opacity: pa ? 1 : 0.55 }}>
                   <span style={{ width: 20, height: 20, borderRadius: 5, border: `2px solid ${GF[x.g]}`, background: pa ? GF[x.g] : '#fff', color: '#fff', fontSize: 13, display: 'grid', placeItems: 'center', flex: 'none' }}>{pa ? '✓' : ''}</span>
                   <span style={{ fontSize: 11, fontWeight: 800, color: GF[x.g], width: 12 }}>{x.g}</span>
                   <b style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.h.nr} {x.h.name}</b>
-                  <span className="muted" style={{ fontSize: 12 }}>{x.p ? x.p + ' %' : ''}</span>
-                </button>
+                  <span className="muted" style={{ fontSize: 12 }}>{x.p ? x.p + ' %' : x.g === '' && x.spelad != null ? `spelad ${fmtProcent(x.spelad)}` : ''}</span>
+                </button></div>
               );
             })}
-            {!a.o.length && <div className="muted" style={{ padding: 12, fontSize: 13 }}>Ingen rankning i avdelningen. Ranka i Ny rek för att få med hästar här.</div>}
           </section>
         ))}
       </div>
