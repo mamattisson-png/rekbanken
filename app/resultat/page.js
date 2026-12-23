@@ -34,7 +34,7 @@ export default function Resultat() {
     for (const t of ['reks', 'anteckningar']) {
       alla[t] = [];
       for (let from = 0; ; from += 1000) {
-        const { data } = await supabase.from(t).select('*').range(from, from + 999);
+        const { data } = await supabase.from(t).select('*').order('id').range(from, from + 999);
         alla[t].push(...(data || []));
         if (!data || data.length < 1000) break;
       }
