@@ -109,7 +109,7 @@ export default function System() {
 
   return (
     <main style={{ maxWidth: 1340 }}>
-      <Link href={spelId ? `/ny?date=${date}&game=${encodeURIComponent(spelId)}` : '/ny'} style={{ fontSize: 14 }}>← Till Ny rek</Link>
+      <Link href={spelId ? `/ny?date=${date}&game=${encodeURIComponent(spelId)}` : '/ny'} className="tillbaka-lank" style={{ textDecoration: 'none' }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Till Ny rek</Link>
       <div className="eyebrow" style={{ marginTop: 8 }}>System</div>
       <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <h1>Färdigt system från dina A, B och C</h1>

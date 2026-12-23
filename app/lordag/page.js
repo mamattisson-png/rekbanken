@@ -72,7 +72,7 @@ export default function Lordag() {
     <div style={{ minHeight: '100dvh', background: '#10291f', color: '#f4f2ec', display: 'flex', flexDirection: 'column', fontFamily: 'inherit' }}>
       <div style={{ padding: '14px 16px 10px', display: 'flex', alignItems: 'center', gap: 10 }}>
         <Link href={spelId ? `/?date=${date}&game=${encodeURIComponent(spelId)}` : '/'} aria-label="Tillbaka till Omgång"
-          style={{ color: '#f4f2ec', textDecoration: 'none', fontSize: 22, width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: 10, background: 'rgba(255,255,255,.08)' }}>←</Link>
+          style={{ color: '#f4f2ec', textDecoration: 'none', width: 40, height: 40, display: 'grid', placeItems: 'center', borderRadius: 12, background: 'rgba(255,255,255,.08)' }}><svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 22, height: 22, fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path d="M15 5l-7 7 7 7" /></svg></Link>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: '#a9c2b6', fontWeight: 700 }}>
             {date ? dagNamn(date) : ''}{vald ? ` · ${vald.typ}` : ''}{spelstopp ? ` · Spelstopp ${klock(spelstopp)}` : ''}

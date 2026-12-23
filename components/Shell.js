@@ -55,8 +55,9 @@ export default function Shell({ children }) {
     <>
       <header className="top">
         {path !== '/' && (
-          <button type="button" onClick={() => gaTillbaka(router)} aria-label="Tillbaka till föregående sida" title="Tillbaka"
-            style={{ background: 'none', border: '1px solid #4a6b5e', color: '#f4f2ec', borderRadius: 8, width: 40, height: 36, fontSize: 20, lineHeight: 1, cursor: 'pointer', flex: 'none' }}>←</button>
+          <button type="button" className="tillbaka" onClick={() => gaTillbaka(router)} aria-label="Tillbaka till föregående sida" title="Tillbaka">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
         )}
         <Link href="/" className="logo">Rekbanken</Link>
         <nav>

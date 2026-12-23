@@ -12,9 +12,9 @@ export function gaTillbaka(router) {
 export default function Tillbaka({ text = 'Tillbaka', stil }) {
   const router = useRouter();
   return (
-    <button type="button" onClick={() => gaTillbaka(router)} aria-label="Tillbaka till föregående sida"
-      style={{ background: 'none', border: 0, padding: '6px 0', cursor: 'pointer', font: 'inherit', fontSize: 14, color: '#16352a', textDecoration: 'underline', ...stil }}>
-      ← {text}
+    <button type="button" className="tillbaka-lank" onClick={() => gaTillbaka(router)} aria-label="Tillbaka till föregående sida" style={stil}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      {text}
     </button>
   );
 }
