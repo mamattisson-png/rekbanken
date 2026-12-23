@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Nedrakning from '@/components/Nedrakning';
+import Vader from '@/components/Vader';
 import { supabase } from '@/lib/supabase';
 import { tillState, rankOrdning } from '@/lib/anteckning';
 import { fmtProcent } from '@/lib/rek';
@@ -105,6 +106,7 @@ export default function Lordag() {
                     <span style={{ fontSize: 30, fontWeight: 800 }}>{l.titel}</span>
                     <span style={{ color: '#a9c2b6', fontSize: 14 }}>{[l.distans && `${l.distans} m`, l.startmetod, klock(l.start)].filter(Boolean).join(' · ')}</span>
                   </div>
+                  {l.bana && l.start && <div style={{ margin: '-4px 0 12px' }}><Vader bana={l.bana} start={l.start} mork style={{ whiteSpace: 'normal' }} /></div>}
                   {!rader.length && <div style={{ color: '#a9c2b6', padding: '20px 0' }}>Ingen rankning i den här avdelningen. Ranka i Ny rek.</div>}
                   {rader.map((o, i) => (
                     <div key={o.h.nr} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 10px', marginBottom: 6, borderRadius: 12, background: i === 0 ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.04)' }}>

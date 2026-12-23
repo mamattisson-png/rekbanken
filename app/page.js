@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import Nedrakning from '@/components/Nedrakning';
+import Vader from '@/components/Vader';
 import { rekarFor } from '@/lib/namn';
 import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
@@ -24,6 +25,8 @@ const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-dig
 function fromAtg(spel) {
   return spel.lopp.map((l) => ({
     title: l.titel,
+    bana: l.bana,
+    start: l.start,
     info: [l.bana, l.loppNr && `Lopp ${l.loppNr}`, l.distans && `${l.distans} m`, l.startmetod, klock(l.start) && `Start ${klock(l.start)}`].filter(Boolean).join(' · '),
     horses: l.hastar.map((h) => ({
       ...h,
@@ -242,7 +245,7 @@ export default function Omgang() {
             )}
             <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
             <section className="card" style={{ overflow: 'hidden', flex: '1 1 620px', minWidth: 0 }}>
-              {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6' }}>{race.title} · {race.info}</div>}
+              {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6', flexWrap: 'wrap', gap: 8 }}><span>{race.title} · {race.info}</span>{race.bana && race.start && <Vader bana={race.bana} start={race.start} />}</div>}
               {loading && <div className="row muted">Hämtar rekar…</div>}
               {race.horses.map((h) => {
                 const alla = reks[h.key] || [];
