@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { hastinfoRader } from '@/lib/hastinfo';
 import { rekarFor } from '@/lib/namn';
 import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
@@ -97,7 +96,8 @@ export default function Omgang() {
       if (d.error) { setFel(d.error); return; }
       setAtgRaces(fromAtg(d)); setAtgSpel(d);
       // Spara fakta om hästarna så att hästkortet kan visa dem
-      const fakta = d.hastinfoSparad ? [] : hastinfoRader(d);
+      const fakta = d.lopp.flatMap((l) => l.hastar).filter((h) => h.info && h.name)
+        .map((h) => ({ horse_kort: horseKey(h.name), namn: h.name, data: h.info, uppdaterad: new Date().toISOString() }));
       if (fakta.length) supabase.from('hastinfo').upsert(fakta).then(() => {});
     }).catch((e) => setFel(String(e)));
   }, [spelId]);
