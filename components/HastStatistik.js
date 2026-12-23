@@ -27,7 +27,8 @@ function Tabell({ rubrik, rader }) {
 export function ResultatUppdelat({ starter }) {
   if (!starter || starter.length < 2) return null;
   const metod = gruppera(starter, (s) => s.startmetod ? s.startmetod + 'start' : null);
-  const dist = gruppera(starter, (s) => distansKlass(s.distans));
+  const ordning = ['Kort', 'Medel', 'Lång'];
+  const dist = gruppera(starter, (s) => distansKlass(s.distans)).sort((a, b) => ordning.indexOf(a.namn.split(' ')[0]) - ordning.indexOf(b.namn.split(' ')[0]));
   const banor = gruppera(starter, (s) => s.bana).slice(0, 5);
   return (
     <section className="card pad">
