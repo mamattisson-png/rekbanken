@@ -45,13 +45,13 @@ export default function Travdatabas() {
     <section className="card pad" style={{ marginTop: 24 }}>
       <div style={{ fontWeight: 600 }}>Travdatabasen</div>
       <p className="muted" style={{ marginTop: 4, maxWidth: 680 }}>
-        Alla svenska travstarter från ATG: häst, kusk, tränare, placering, odds, tid, skor och vagn. Grunden för sök på kuskar och tränare,
+        Alla travstarter från ATG i Sverige, Norge, Finland, Danmark och Frankrike: häst, kusk, tränare, placering, odds, tid, skor, vagn, stam, klass, spelprocent och galopp. Grunden för sök på kuskar och tränare,
         bevakning och spaningar. Första gången hämtas det senaste året, ungefär {DAGAR_BAKAT} dagar. Det tar ungefär en kvart. Låt sidan vara öppen under tiden. Du kan pausa och fortsätta senare.
         Därefter fylls nya dagar i automatiskt när du öppnar Omgång.
       </p>
       {st === null ? <div className="muted">Räknar…</div> : (
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '10px 0 14px' }}>
-          {[['Dagar', st.dagar >= DAGAR_BAKAT ? `${tal(st.dagar)} (hela året)` : `${tal(st.dagar)} av ${DAGAR_BAKAT}`], ...(st.medStam != null ? [['Med alla uppgifter', `${tal(st.medStam)} av ${tal(st.dagar)}`]] : []), ['Starter', tal(st.starter)], ['Senaste dag', st.senast ? fmtDate(st.senast) : '–']].map(([a, b]) => (
+          {[['Dagar', st.dagar >= DAGAR_BAKAT ? `${tal(st.dagar)} (hela året)` : `${tal(st.dagar)} av ${DAGAR_BAKAT}`], ...(st.medStam != null ? [['Med alla uppgifter', st.medStam >= Math.min(st.dagar, DAGAR_BAKAT) ? 'Klart ✓' : `${tal(st.medStam)} av ${tal(Math.min(st.dagar, DAGAR_BAKAT))}`]] : []), ['Starter', tal(st.starter)], ['Senaste dag', st.senast ? fmtDate(st.senast) : '–']].map(([a, b]) => (
             <div key={a} style={{ background: '#f4f2ec', borderRadius: 10, padding: '8px 14px' }}><div className="muted" style={{ fontSize: 12 }}>{a}</div><b style={{ fontSize: 18 }}>{b}</b></div>
           ))}
         </div>
