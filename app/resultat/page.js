@@ -92,7 +92,7 @@ export default function Resultat() {
                     {r.forslag && (
                       <button type="button" className="btn alt" style={{ marginTop: 6, padding: '6px 12px', fontSize: 13 }}
                         onClick={async () => { const x = await bytNamn(r.id, r.forslag.hast, r.race_date); if (x?.error) alert(x.error); laddaSaknas(); datumUtanResultat().then(setDatum); }}>
-                        Byt till {r.forslag.hast} ({r.forslag.bana} lopp {r.forslag.lopp})
+                        Byt till {r.forslag.hast} ({r.forslag.bana}{r.forslag.lopp ? ' lopp ' + r.forslag.lopp : ''})
                       </button>
                     )}
                   </div>
