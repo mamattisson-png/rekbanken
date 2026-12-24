@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { datumUtanResultat, hamtaResultat } from '@/lib/results';
+import { datumUtanResultat, hamtaResultat, saknadeRekar, bytNamn } from '@/lib/results';
 import { fmtDate } from '@/lib/rek';
 import { supabase } from '@/lib/supabase';
 import Travdatabas from '@/components/Travdatabas';
@@ -12,6 +12,9 @@ export default function Resultat() {
   const [klara, setKlara] = useState(0);
   const [ifyllda, setIfyllda] = useState(0);
   const stopp = useRef(false);
+  const [saknas, setSaknas] = useState(null); // rekar utan resultat, med förklaring
+  const [visaSaknas, setVisaSaknas] = useState(false);
+  const laddaSaknas = () => saknadeRekar().then(setSaknas).catch(() => setSaknas([]));
 
   useEffect(() => { datumUtanResultat().then(setDatum); }, []);
 
@@ -27,6 +30,7 @@ export default function Resultat() {
     }
     setKor(false);
     datumUtanResultat().then(setDatum);
+    if (visaSaknas) laddaSaknas();
   }
 
   async function laddaNer() {
@@ -74,6 +78,27 @@ export default function Resultat() {
               {kor && <button className="btn alt" onClick={() => (stopp.current = true)}>Stoppa</button>}
             </div>
             {!kor && klara > 0 && <div className="msg" style={{ marginTop: 14 }}>Klart. {ifyllda} resultat ifyllda.</div>}
+            {total > 0 && !kor && (
+              <button type="button" className="tillbaka-lank" style={{ marginTop: 12 }} onClick={() => { setVisaSaknas((v) => !v); if (!saknas) laddaSaknas(); }}>
+                {visaSaknas ? 'Dölj' : 'Visa'} vilka rekar som saknar resultat och varför
+              </button>
+            )}
+            {visaSaknas && (
+              <div style={{ marginTop: 10 }}>
+                {saknas === null ? <div className="muted">Letar…</div> : saknas.length === 0 ? <div className="muted">Inga rekar saknar resultat.</div> : saknas.map((r) => (
+                  <div key={r.id} style={{ padding: '10px 0', borderTop: '1px solid #ebe8df', fontSize: 14 }}>
+                    <div><b>{r.horse}</b> <span className="muted">· {fmtDate(r.race_date)}{r.track ? ' · ' + r.track : ''}{r.result ? ' · resultat ' + r.result : ''}</span></div>
+                    <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{r.orsak}</div>
+                    {r.forslag && (
+                      <button type="button" className="btn alt" style={{ marginTop: 6, padding: '6px 12px', fontSize: 13 }}
+                        onClick={async () => { const x = await bytNamn(r.id, r.forslag.hast, r.race_date); if (x?.error) alert(x.error); laddaSaknas(); datumUtanResultat().then(setDatum); }}>
+                        Byt till {r.forslag.hast} ({r.forslag.bana} lopp {r.forslag.lopp})
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </>
         )}
       </section>
