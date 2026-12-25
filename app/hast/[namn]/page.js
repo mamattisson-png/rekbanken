@@ -193,7 +193,7 @@ export default function Hast({ params }) {
 
       {nasta && (
         <section style={{ marginTop: 18, background: '#16352a', color: '#f4f2ec', borderRadius: 14, padding: '16px 22px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 28px' }}>
-          <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#e8833a' }}>{nasta.struken ? 'Struken' : 'Nästa start'}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#e8833a' }}>{nasta.struken ? 'Struken' : nasta.resultat ? `Körd idag · ${/^\d+$/.test(nasta.resultat) ? nasta.resultat + ':a' : nasta.resultat}` : 'Nästa start'}</span>
           <Link href={`/?date=${nasta.datum}&game=${encodeURIComponent(nasta.gameId)}&avd=${String(nasta.avd || '').split('-').pop()}`} style={{ fontSize: 18, fontWeight: 600, color: '#f4f2ec', textDecoration: 'none' }}>{new Date(nasta.datum + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' })} · {nasta.bana} · {nasta.avd}{nasta.start ? ' · ' + klock(nasta.start) : ''}</Link>
           <span style={{ fontSize: 16, color: '#c9d6cf' }}>{[nasta.spar && `Spår ${nasta.spar}`, nasta.tillagg && `+${nasta.tillagg} m tillägg`, nasta.startmetod, nasta.distans && `${nasta.distans} m`, nasta.kusk].filter(Boolean).join(' · ')}</span>
           {(nasta.odds || nasta.spelprocent != null) && (

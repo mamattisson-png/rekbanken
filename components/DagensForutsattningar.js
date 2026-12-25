@@ -61,6 +61,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
 
   const nyaK = new Set((a?.nytt || []).map((x) => x.k));
   const chips = idag ? [
+    [idag.resultat && `Resultat: ${/^\d+$/.test(idag.resultat) ? idag.resultat + ':a' : idag.resultat}`, false],
     [idag.bana, false],
     [idag.distans && `${idag.distans.toLocaleString('sv-SE')} m`, nyaK.has('dist')],
     [idag.startmetod && idag.startmetod + 'start', nyaK.has('metod')],
@@ -78,7 +79,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
   return (
     <section className="card pad df" id="forutsattningar">
       <div className="df-rub">
-        <div style={{ fontWeight: 700, fontSize: 18 }}>{idag ? 'Dagens lopp och förutsättningar' : 'Hästens framgång'}</div>
+        <div style={{ fontWeight: 700, fontSize: 18 }}>{idag ? (idag.resultat ? 'Dagens lopp (kört) och förutsättningarna' : 'Dagens lopp och förutsättningar') : 'Hästens framgång'}</div>
         <span className="muted" style={{ fontSize: 13 }}>{idag ? `${datumText} · ${idag.bana} ${idag.avd || ''}` : `${visa.antal} starter senaste året · ingen anmäld start just nu`}</span>
       </div>
       {chips.length > 0 && (
