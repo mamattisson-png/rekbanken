@@ -1,0 +1,140 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import { analysera, oversikt, jamforRader, placering, skorText } from '@/lib/forutsattningar';
+import { underlagText } from '@/lib/travstat';
+import { ResultatUppdelat } from '@/components/HastStatistik';
+
+const kr = (n) => Number(n).toLocaleString('sv-SE') + ' kr';
+const grad = (t) => String(Math.round(t)).replace('-', '−') + '°';
+
+function Platser({ lista }) {
+  return (
+    <span className="df-ps">
+      {lista.map((p, i) => <span key={i} className={'df-p' + (p === 'g' ? ' gal' : typeof p === 'number' && p >= 1 && p <= 3 ? ' ok' : '')}>{p === 0 ? '0' : p}</span>)}
+    </span>
+  );
+}
+
+function Rad({ r }) {
+  return (
+    <div className="df-r">
+      <div><div className="df-rn">{r.etikettText}</div><div className="df-rt">{r.stat}</div></div>
+      <Platser lista={r.chips || []} />
+    </div>
+  );
+}
+
+// Dagens väder för hela dagen: regn i mm och medeltemperatur (samma mått som för gamla starter)
+function dagsVader(timmar, datum) {
+  const h = (timmar || []).filter((x) => x.t.startsWith(datum));
+  if (!h.length) return null;
+  return { regn: h.reduce((s, x) => s + (x.regn || 0), 0), temp: h.reduce((s, x) => s + x.temp, 0) / h.length };
+}
+
+export default function DagensForutsattningar({ starter, nasta, jamfor, stangJamfor }) {
+  const [vader, setVader] = useState({});
+  const [idagVader, setIdagVader] = useState(null);
+
+  // Vädret för hästens gamla starter, ett anrop för alla
+  useEffect(() => {
+    const par = [...new Set((starter || []).filter((s) => s.bana && s.datum && (!s.land || s.land === 'SE')).slice(0, 60).map((s) => `${s.bana}|${s.datum}`))];
+    if (!par.length) return;
+    let av = false;
+    fetch('/api/vader/dagar?d=' + encodeURIComponent(par.join(','))).then((r) => r.json()).then((d) => { if (!av) setVader(d.dagar || {}); }).catch(() => {});
+    return () => { av = true; };
+  }, [starter]);
+  useEffect(() => {
+    if (!nasta?.bana || !nasta?.datum) return;
+    let av = false;
+    fetch(`/api/vader?bana=${encodeURIComponent(nasta.bana)}&datum=${nasta.datum}`).then((r) => r.json()).then((d) => { if (!av) setIdagVader(dagsVader(d.timmar, nasta.datum)); }).catch(() => {});
+    return () => { av = true; };
+  }, [nasta?.bana, nasta?.datum]);
+
+  const medVader = useMemo(() => (starter || []).map((s) => ({ ...s, vader: vader[`${s.bana}|${s.datum}`] || null })), [starter, vader]);
+  const idag = useMemo(() => nasta && !nasta.struken ? { ...nasta, vader: idagVader } : null, [nasta, idagVader]);
+  const a = useMemo(() => (idag ? analysera(medVader, idag) : null), [medVader, idag]);
+  const o = useMemo(() => (!idag ? oversikt(medVader) : null), [medVader, idag]);
+  const jamforStart = jamfor ? medVader.find((s) => s.datum === jamfor.datum && s.bana === jamfor.bana) || jamfor : null;
+
+  if (!starter) return null;
+  if (!a && !o) return <ResultatUppdelat starter={starter} />;
+
+  const nyaK = new Set((a?.nytt || []).map((x) => x.k));
+  const chips = idag ? [
+    [idag.bana, false],
+    [idag.distans && `${idag.distans.toLocaleString('sv-SE')} m`, nyaK.has('dist')],
+    [idag.startmetod && idag.startmetod + 'start', nyaK.has('metod')],
+    [idag.spar && `Spår ${idag.spar} · ${idag.tillagg ? `+${idag.tillagg} m tillägg` : 'inget tillägg'}`, nyaK.has('spar') || nyaK.has('tillagg')],
+    [idag.kusk, nyaK.has('kusk')],
+    [underlagText(idag.underlag), nyaK.has('underlag')],
+    [skorText(idag.skor), nyaK.has('skor')],
+    [idag.vagn, nyaK.has('vagn')],
+    [idagVader && `${idagVader.regn >= 1 ? '🌧 Regn' : 'Uppehåll'} ${grad(idagVader.temp)}`, false],
+    [idag.klass_max && `Klass ≤ ${kr(idag.klass_max)}`, nyaK.has('klass')]
+  ].filter((c) => c[0]) : [];
+  const datumText = idag && new Date(idag.datum + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' });
+  const visa = a || o;
+
+  return (
+    <section className="card pad df" id="forutsattningar">
+      <div className="df-rub">
+        <div style={{ fontWeight: 700, fontSize: 18 }}>{idag ? 'Dagens lopp och förutsättningar' : 'Hästens framgång'}</div>
+        <span className="muted" style={{ fontSize: 13 }}>{idag ? `${datumText} · ${idag.bana} ${idag.avd || ''}` : `${visa.antal} starter senaste året · ingen anmäld start just nu`}</span>
+      </div>
+      {chips.length > 0 && (
+        <div className="df-forut">{chips.map(([t, ny], i) => <span key={i} className={'df-fp' + (ny ? ' ny' : '')}>{t}{ny ? ' · ny' : ''}</span>)}</div>
+      )}
+      <div className="df-tva">
+        <div className="df-kol gyn">
+          <h3>▲ {idag ? 'GYNNAR HÄSTEN' : 'GÅR BÄST'}</h3>
+          {visa.gynnar.length ? visa.gynnar.map((r) => <Rad key={r.k} r={r} />) : <div className="df-rt">Inget av dagens villkor har gått tydligt bättre än vanligt.</div>}
+        </div>
+        <div className="df-kol mis">
+          <h3>▼ {idag ? 'MISSGYNNAR HÄSTEN' : 'GÅR SÄMST'}</h3>
+          {visa.missgynnar.length ? visa.missgynnar.map((r) => <Rad key={r.k} r={r} />) : <div className="df-rt">Inget av dagens villkor har gått tydligt sämre än vanligt.</div>}
+        </div>
+      </div>
+      <div className="df-neu">
+        {a?.neutral.length > 0 && <>Spelar ingen tydlig roll: {a.neutral.map((r, i) => <span key={r.k}>{i ? ' · ' : ''}<b>{r.etikettText}</b> ({r.chips.join('-')})</span>)}. </>}
+        Rutorna visar placeringarna när villkoret gällde, senaste först. Grönt = topp 3, rött g = galopp, 0 = utanför pris. En topp 3 från tillägg räknas som en stark insats, även om hästen inte vann. Bygger på {visa.antal} starter senaste året.
+      </div>
+
+      {a?.nytt.length > 0 && (
+        <div className="df-trend">
+          <h3>NYTT IDAG – KAN BRYTA TRENDEN</h3>
+          <div className="df-sen">Senaste fyra: <Platser lista={a.senaste} /> <span style={{ color: '#a9c2b6' }}>{a.formSvag ? 'svag form' : ''}</span></div>
+          {a.nytt.map((x, i) => (
+            <div key={x.k} className="df-ti">
+              <span className="df-n">{i + 1}</span>
+              <div><b>{x.rubrik}</b>{x.riktning === 'minus' && <span style={{ color: '#f0a35e' }}> – emot</span>}<small>{x.text}</small></div>
+              <Platser lista={x.chips || []} />
+            </div>
+          ))}
+          {a.slutsats && <div className="df-slut">{a.slutsats.text}{a.slutsats.emot?.length ? `, men ${a.slutsats.emot.join(' och ').toLowerCase()} talar emot.` : '.'}</div>}
+        </div>
+      )}
+
+      {idag && (jamforStart ? (
+        <div className="df-jmf-box">
+          <div className="df-rub"><b>Dagens lopp jämfört med {jamforStart.datum} {jamforStart.bana}</b><button className="btn" onClick={stangJamfor} style={{ padding: '4px 10px', fontSize: 13 }}>Stäng</button></div>
+          <table className="df-jmf">
+            <thead><tr><th></th><th>Idag</th><th>{jamforStart.datum} · {placering(jamforStart) === 'g' ? 'galopp' : placering(jamforStart) ? placering(jamforStart) + ':a' : jamforStart.res}</th></tr></thead>
+            <tbody>
+              {jamforRader(idag, jamforStart).map((r) => (
+                <tr key={r.namn} className={r.olika ? 'olika' : ''}><td>{r.namn}</td><td>{r.idag || '–'}</td><td>{r.da || '–'}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="df-rt" style={{ marginTop: 6 }}>Orange rader skiljer sig från dagens lopp.</div>
+        </div>
+      ) : (
+        <div style={{ marginTop: 14 }}><b style={{ fontSize: 14 }}>Jämför med ett tidigare lopp</b> <span className="muted" style={{ fontSize: 13 }}>Klicka på ett lopp i formkurvan nedanför och välj ”Jämför med dagens lopp”.</span></div>
+      ))}
+
+      <details className="df-alla">
+        <summary>Visa alla siffror</summary>
+        <ResultatUppdelat starter={starter} inbaddad />
+      </details>
+    </section>
+  );
+}

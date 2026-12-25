@@ -7,7 +7,8 @@ import HastInfo from '@/components/HastInfo';
 import Tillbaka from '@/components/Tillbaka';
 import BevakaKnapp from '@/components/BevakaKnapp';
 import DelaRek from '@/components/DelaRek';
-import { ResultatUppdelat, Stam } from '@/components/HastStatistik';
+import { Stam } from '@/components/HastStatistik';
+import DagensForutsattningar from '@/components/DagensForutsattningar';
 import { hastensStarter, startDetaljer } from '@/lib/travstat';
 import { atgLopp } from '@/lib/atglank';
 import { rattaFakta, horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
@@ -81,6 +82,7 @@ export default function Hast({ params }) {
   const [sparar, setSparar] = useState(false);
   const [historik, setHistorik] = useState(null);
   const [dbStarter, setDbStarter] = useState(null); // hästens starter i travdatabasen
+  const [jamfor, setJamfor] = useState(null); // tidigare start att jämföra med dagens lopp
 
   useEffect(() => {
     (async () => {
@@ -202,6 +204,12 @@ export default function Hast({ params }) {
           )}
           <Link href={`/ny?game=${encodeURIComponent(nasta.gameId)}&date=${nasta.datum}`} style={{ color: '#f4f2ec', fontSize: 14 }}>Skriv rek →</Link>
         </section>
+      )}
+
+      {dbStarter && nasta !== undefined && (
+        <div style={{ marginTop: 14 }}>
+          <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} stangJamfor={() => setJamfor(null)} />
+        </div>
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginTop: 14 }}>
@@ -331,14 +339,18 @@ export default function Hast({ params }) {
                     {[v.spar && `Spår ${v.spar}`, v.distans && `${v.distans} m${v.metod ? ' ' + v.metod.toLowerCase() : ''}`, v.odds && `Odds ${fmtOdds(v.odds)}`, v.km && `km ${v.km}`, v.kusk].filter(Boolean).join(' · ')}
                   </div>
                   {(() => {
-                    const db = (dbStarter || []).find((x) => x.datum === v.d && (!v.bana || x.bana === v.bana));
+                    const db = (dbStarter || []).find((x) => x.datum === v.d && (!v.bana || x.bana === v.bana)) || (dbStarter || []).find((x) => x.datum === v.d);
                     const url = db && atgLopp(db.datum, db.bana, db.lopp_nr);
                     const det = startDetaljer(db);
                     if (db?.tillagg >= 20 && v.plats && v.plats <= 3) det.unshift(`★ Stark insats: ${v.plats}:a från +${db.tillagg} m`);
-                    return (db && (url || det.length)) ? (
+                    return db ? (
                       <div style={{ marginTop: 4 }}>
                         {det.length > 0 && <div style={{ fontSize: 12.5, color: '#dbe7e0' }}>{det.join(' · ')}</div>}
                         {url && <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', fontSize: 13, color: '#f0a35e', marginTop: 4 }}>Loppet på ATG ↗</a>}
+                        {nasta && !nasta.struken && (
+                          <button onClick={() => { setJamfor(db); document.getElementById('forutsattningar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+                            style={{ display: 'inline-block', marginLeft: url ? 14 : 0, marginTop: 4, background: 'none', border: 0, padding: 0, color: '#f0a35e', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Jämför med dagens lopp →</button>
+                        )}
                       </div>
                     ) : null;
                   })()}
@@ -375,7 +387,6 @@ export default function Hast({ params }) {
               </div>
             )}
           </section>
-          <ResultatUppdelat starter={dbStarter} />
           <Stam far={info?.far || dbStarter?.find((x) => x.far)?.far} morfar={info?.morfar || dbStarter?.find((x) => x.morfar)?.morfar} />
           {info && (
             <section className="card pad">

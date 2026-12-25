@@ -78,6 +78,11 @@ export default function Uppfoljning() {
 
       {u && (
         <>
+          {(() => { let ut = null; try { ut = localStorage.getItem('utkast2:' + valt); } catch {} return ut ? (
+            <div className="msg" style={{ marginTop: 16, background: '#fdf0e3', color: '#8a3b0a' }}>
+              Du har ändringar i Skriv rekar för den här omgången som inte är sparade. Uppföljningen visar bara det som är sparat.{' '}
+              <Link href={`/ny?game=${encodeURIComponent(valt)}&date=${ant?.race_date || ''}`} style={{ fontWeight: 700 }}>Öppna och tryck Spara →</Link>
+            </div>) : null; })()}
           {u.klara === 0 && <div className="msg" style={{ marginTop: 16 }}>Loppen är inte körda än. Resultaten fylls i när de är klara, ladda om sidan efter sista avdelningen.</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginTop: 18 }}>
             <Tal mork varde={u.r1.av ? `${u.r1.vann} av ${u.r1.av}` : '–'} text="avdelningar där Rank 1 vann" />

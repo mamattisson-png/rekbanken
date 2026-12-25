@@ -24,7 +24,7 @@ function Tabell({ rubrik, rader }) {
   );
 }
 
-export function ResultatUppdelat({ starter }) {
+export function ResultatUppdelat({ starter, inbaddad }) {
   if (!starter || starter.length < 2) return null;
   const metod = gruppera(starter, (s) => s.startmetod ? s.startmetod + 'start' : null);
   const ordning = ['Kort', 'Medel', 'Lång'];
@@ -33,8 +33,8 @@ export function ResultatUppdelat({ starter }) {
   const underlag = gruppera(starter, (s) => underlagText(s.underlag));
   const galopper = starter.filter((s) => s.galopp || s.res === 'galopp').length;
   return (
-    <section className="card pad">
-      <div style={{ fontWeight: 700 }}>Resultat uppdelat</div>
+    <section className={inbaddad ? '' : 'card pad'}>
+      {!inbaddad && <div style={{ fontWeight: 700 }}>Resultat uppdelat</div>}
       <div className="muted" style={{ fontSize: 12 }}>{starter.length} starter senaste året · segrar-andra-tredje · vinstprocent</div>
       <Tabell rubrik="Startmetod" rader={metod} />
       <Tabell rubrik="Distans" rader={dist} />

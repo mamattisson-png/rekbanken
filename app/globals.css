@@ -217,3 +217,41 @@ html[data-tema="mork"] svg text[fill="#5b6b63"] { fill:#9db3a8; }
 html[data-tema="mork"] svg text[fill="#14532d"] { fill:#5fd38a; }
 html[data-tema="mork"] svg text[fill="#8a3b0a"] { fill:#f0a35e; }
 html[data-tema="mork"] .stapel { background:#3ddc6b !important; }
+
+/* Dagens lopp och förutsättningar (hästkortet) */
+.df-rub{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.df-forut{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 16px}
+.df-fp{background:#f4f2ec;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:600}
+.df-fp.ny{background:#fdf0e3;color:#8a3b0a;box-shadow:inset 0 0 0 1.5px #e8833a}
+.df-tva{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.df-kol{border-radius:14px;padding:12px 14px}.df-kol.gyn{background:#eef6f0}.df-kol.mis{background:#fbeee4}
+.df-kol h3{margin:0 0 6px;font-size:12px;letter-spacing:.09em}.df-kol.gyn h3{color:#14532d}.df-kol.mis h3{color:#8a3b0a}
+.df-r{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-top:1px solid rgba(0,0,0,.06)}.df-r:first-of-type{border-top:0}
+.df-rn{font-weight:700;font-size:14.5px}.df-rt{font-size:12.5px;color:#5b6b63}
+.df-ps{display:inline-flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
+.df-p{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 3px;border-radius:6px;background:#e4e1d7;font-weight:800;font-size:12px;color:#3d4a44}
+.df-p.ok{background:#2f8a55;color:#fff}.df-p.gal{background:#c0392b;color:#fff}
+.df-neu{margin-top:10px;font-size:13px;color:#5b6b63}.df-neu b{color:#1c1f1d}
+.df-trend{margin-top:16px;background:#16352a;color:#f4f2ec;border-radius:14px;padding:14px 16px}
+.df-trend h3{margin:0;font-size:12px;letter-spacing:.1em;color:#f0a35e}.df-sen{display:flex;align-items:center;gap:8px;margin:8px 0 8px;font-size:14px}
+.df-trend .df-p{background:#2b4436;color:#e8efe9}.df-trend .df-p.ok{background:#3ddc6b;color:#07110c}.df-trend .df-p.gal{background:#c0392b;color:#fff}
+.df-ti{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.12)}
+.df-n{width:24px;height:24px;border-radius:50%;background:#e8833a;color:#16352a;display:grid;place-items:center;font-weight:800;font-size:13px}
+.df-ti b{color:#fff}.df-ti small{display:block;color:#a9c2b6;font-size:12.5px;margin-top:2px}
+.df-slut{margin-top:8px;font-size:14px;color:#dbe7e0}
+.df-jmf-box{margin-top:14px;border:1px solid #e6e2d6;border-radius:12px;padding:12px 14px}
+.df-jmf{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+.df-jmf th{text-align:left;font-size:12px;color:#5b6b63;font-weight:700;padding:4px 6px}
+.df-jmf td{padding:6px;border-top:1px solid #f1efe8}.df-jmf td:first-child{color:#5b6b63;width:28%}
+.df-jmf tr.olika td{background:#fdf0e3}.df-jmf tr.olika td:nth-child(2){font-weight:700;color:#8a3b0a}
+.df-alla{margin-top:14px}.df-alla summary{cursor:pointer;font-weight:700;font-size:14px;color:#16352a}
+@media(max-width:700px){.df-r{flex-wrap:wrap}.df-r .df-ps{justify-content:flex-start}.df-tva{grid-template-columns:1fr}.df-ti{grid-template-columns:26px 1fr}.df-ti .df-ps{grid-column:2;justify-content:flex-start}}
+html[data-tema="mork"] .df-fp{background:#25302b;color:#e8efe9}
+html[data-tema="mork"] .df-fp.ny{background:#3a2a1c;color:#f0b27a}
+html[data-tema="mork"] .df-kol.gyn{background:#1c2e24}html[data-tema="mork"] .df-kol.mis{background:#33251b}
+html[data-tema="mork"] .df-kol.gyn h3{color:#7fd39b}html[data-tema="mork"] .df-kol.mis h3{color:#f0b27a}
+html[data-tema="mork"] .df-p{background:#34403a;color:#dfe8e2}html[data-tema="mork"] .df-p.ok{background:#2f8a55;color:#fff}
+html[data-tema="mork"] .df-rt,html[data-tema="mork"] .df-neu{color:#a9b8b0}html[data-tema="mork"] .df-neu b{color:#e8efe9}
+html[data-tema="mork"] .df-jmf-box{border-color:#34403a}html[data-tema="mork"] .df-jmf td{border-color:#2b3631}
+html[data-tema="mork"] .df-jmf tr.olika td{background:#3a2a1c}html[data-tema="mork"] .df-jmf tr.olika td:nth-child(2){color:#f0b27a}
+html[data-tema="mork"] .df-alla summary{color:#e8efe9}
