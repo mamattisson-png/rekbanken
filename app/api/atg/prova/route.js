@@ -8,5 +8,20 @@ export async function GET(req) {
   if (!/^[\w\-./?=&]+$/.test(p) || p.includes('..')) return Response.json({ error: 'ogiltig sökväg' }, { status: 400 });
   const r = await fetch(BASE + p, { headers: { accept: 'application/json' }, cache: 'no-store' });
   const t = await r.text();
-  return Response.json({ status: r.status, langd: t.length, text: t.slice(0, 6000) });
+  let traffar = [], nycklar = null;
+  try {
+    const j = JSON.parse(t);
+    nycklar = Object.keys(j);
+    const gaa = (o, vag) => {
+      if (!o || typeof o !== 'object' || traffar.length > 40) return;
+      for (const [k, v] of Object.entries(o)) {
+        const ny = vag + '.' + k;
+        if (/comment|tips|kommentar|analys|expert/i.test(k)) traffar.push({ vag: ny, varde: JSON.stringify(v).slice(0, 400) });
+        gaa(v, ny);
+      }
+    };
+    gaa(j, '');
+    if (j.horse) nycklar = { topp: nycklar, horse: Object.keys(j.horse) };
+  } catch {}
+  return Response.json({ status: r.status, langd: t.length, nycklar, traffar, text: t.slice(0, 1500) });
 }
