@@ -288,3 +288,5 @@ html[data-tema="mork"] .df-jmf .kom{color:#f0b27a}html[data-tema="mork"] .df-tk{
 .df-neu .df-p{min-width:18px;height:18px;font-size:11px;vertical-align:-3px}
 html[data-tema="mork"] .df-fakta{background:#2b3631;border-color:#2b3631}html[data-tema="mork"] .df-f{background:#1c2420}html[data-tema="mork"] .df-f.ny{background:#2e241a}
 html[data-tema="mork"] .df-f.ny b{color:#f0b27a}html[data-tema="mork"] .df-neutral{background:#202a25}html[data-tema="mork"] .df-nr span{color:#a9b8b0}
+
+.df-gr{margin-left:8px;font-size:11px;font-weight:800;background:#f6d5d0;color:#a12d22;border-radius:999px;padding:1px 7px;vertical-align:2px}

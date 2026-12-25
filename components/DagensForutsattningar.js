@@ -18,7 +18,7 @@ function Platser({ lista }) {
 function Rad({ r }) {
   return (
     <div className="df-r">
-      <div><div className="df-rn">{r.etikettText}</div><div className="df-rt">{r.stat}</div></div>
+      <div><div className="df-rn">{r.etikettText}{r.galopprisk && <span className="df-gr">galopprisk</span>}</div><div className="df-rt">{r.stat}</div></div>
       <Platser lista={(r.chips || []).slice(0, 6)} />
     </div>
   );
