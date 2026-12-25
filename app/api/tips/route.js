@@ -1,4 +1,7 @@
 import { KALLOR, lasFlode } from '@/lib/tipskallor';
+import { spelForDatum } from '@/lib/atg';
+
+export const preferredRegion = 'arn1';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +20,9 @@ export async function GET() {
     const tips = sidor.filter((x) => x.t).flatMap((x) => lasFlode(x.t, k)).filter((x) => !sett.has(x.lank) && sett.add(x.lank));
     return { kalla: k.namn, tips };
   }));
+  // Veckans omgångar från ATG, så att varje dag syns även innan någon har lagt ut tips
+  const dagar = Array.from({ length: 7 }, (_, d) => new Date(Date.now() + d * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' }));
+  const omgangar = (await Promise.all(dagar.map((datum) => spelForDatum(datum, 3600).then((l) => l.filter((x) => x.typ !== 'LD').map((x) => ({ datum, typ: x.typ, bana: x.bana, start: x.start }))).catch(() => [])))).flat();
   const tips = svar.flatMap((x) => x.tips).sort((a, b) => String(b.pub).localeCompare(String(a.pub)));
-  return Response.json({ tips, kallor: svar.map((x) => ({ namn: x.kalla, antal: x.tips.length, fel: x.fel || null })) }, { headers: { 'Cache-Control': 's-maxage=900' } });
+  return Response.json({ tips, omgangar, kallor: svar.map((x) => ({ namn: x.kalla, antal: x.tips.length, fel: x.fel || null })) }, { headers: { 'Cache-Control': 's-maxage=900' } });
 }

@@ -22,26 +22,29 @@ export default function Tips() {
   const [spel, setSpel] = useState('alla');
   useEffect(() => { fetch('/api/tips').then((r) => r.json()).then(setData).catch(() => setData({ tips: [], kallor: [] })); }, []);
 
-  // Grupper: kommande omgångar (datum i rubriken) först, sedan övrigt
-  const { grupper, spelformer } = useMemo(() => {
-    const t = (data?.tips || []).filter((x) => spel === 'alla' || x.spel === spel);
-    const kommande = new Map();
-    const ovrigt = [];
-    for (const x of t) {
-      if (x.datum && x.datum >= idag()) { const k = x.datum; if (!kommande.has(k)) kommande.set(k, []); kommande.get(k).push(x); }
-      else ovrigt.push(x);
-    }
-    const g = [...kommande.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, lista]) => ({ rubrik: dagText(d), lista }));
-    if (ovrigt.length) g.push({ rubrik: 'Senaste från källorna', lista: ovrigt.slice(0, 20), lugn: true });
-    const former = [...new Set((data?.tips || []).filter((x) => x.datum && x.datum >= idag()).map((x) => x.spel).filter(Boolean))];
-    return { grupper: g, spelformer: former };
+  // En grupp per dag de kommande sju dagarna: dagens omgångar från ATG och tipsen för dem
+  const { grupper, spelformer, ovrigt } = useMemo(() => {
+    const allaTips = data?.tips || [];
+    const passar = (x) => spel === 'alla' || x.spel === spel;
+    const datumSet = new Set([...(data?.omgangar || []).map((o) => o.datum), ...allaTips.filter((x) => x.datum && x.datum >= idag()).map((x) => x.datum)]);
+    const g = [...datumSet].sort().map((d) => ({
+      datum: d,
+      rubrik: dagText(d),
+      omg: (data?.omgangar || []).filter((o) => o.datum === d && passar({ spel: o.typ })),
+      lista: allaTips.filter((x) => x.datum === d && passar(x))
+    })).filter((x) => x.omg.length || x.lista.length);
+    const ov = allaTips.filter((x) => (!x.datum || x.datum < idag()) && passar(x)).slice(0, 15);
+    const former = [...new Set([...(data?.omgangar || []).map((o) => o.typ), ...allaTips.filter((x) => x.datum && x.datum >= idag()).map((x) => x.spel)].filter(Boolean))]
+      .sort((a, b) => ['V75', 'V86', 'V85', 'V65', 'V64', 'GS75', 'V5', 'V4', 'DD'].indexOf(a) - ['V75', 'V86', 'V85', 'V65', 'V64', 'GS75', 'V5', 'V4', 'DD'].indexOf(b));
+    return { grupper: g, spelformer: former, ovrigt: ov };
   }, [data, spel]);
+  const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }) : '');
 
   return (
     <main style={{ maxWidth: 900 }}>
       <div className="eyebrow">Gratis tips</div>
       <h1>Tips från nätet</h1>
-      <p className="muted" style={{ marginTop: 6 }}>Länkar till gratis tips från andra sajter, sorterade per omgång. Tryck på ett tips för att läsa det hos källan.</p>
+      <p className="muted" style={{ marginTop: 6 }}>Veckans omgångar med länkar till gratis tips från andra sajter. Tryck på ett tips för att läsa det hos källan.</p>
 
       {spelformer.length > 1 && (
         <div className="omg-knappar" style={{ display: 'flex', gap: 8, margin: '16px 0 4px', overflowX: 'auto' }}>
@@ -55,10 +58,13 @@ export default function Tips() {
       {data && !grupper.length && <section className="card pad" style={{ marginTop: 16 }}><span className="muted">Inga tips hittades just nu.</span></section>}
 
       {grupper.map((g) => (
-        <section key={g.rubrik} style={{ marginTop: 22 }}>
-          <h2 style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: 20, color: g.lugn ? '#5b6b63' : '#16352a', margin: '0 0 8px' }}>{g.rubrik}</h2>
+        <section key={g.datum} style={{ marginTop: 22 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', margin: '0 0 8px' }}>
+            <h2 style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: 20, color: '#16352a', margin: 0, textTransform: 'capitalize' }}>{g.rubrik}</h2>
+            <span className="muted" style={{ fontSize: 13 }}>{g.omg.slice(0, 6).map((o) => `${o.typ} ${o.bana} ${klock(o.start)}`).join(' · ')}</span>
+          </div>
           <div className="card" style={{ padding: '4px 0' }}>
-            {g.lista.map((x) => (
+            {g.lista.length ? g.lista.map((x) => (
               <a key={x.lank} href={x.lank} target="_blank" rel="noopener noreferrer" className="tips-rad">
                 <span className={'tips-spel' + (x.spel ? '' : ' tom')}>{x.typ === 'podd' ? '🎧' : x.spel || '·'}</span>
                 <span style={{ minWidth: 0 }}>
@@ -67,10 +73,25 @@ export default function Tips() {
                 </span>
                 <span className="tips-pil">↗</span>
               </a>
-            ))}
+            )) : <div className="muted" style={{ padding: '12px 16px', fontSize: 14 }}>Inga tips ännu. Sajterna brukar lägga ut dem en till tre dagar före.</div>}
           </div>
         </section>
       ))}
+
+      {ovrigt.length > 0 && (
+        <details style={{ marginTop: 22 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#5b6b63' }}>Äldre tips och tips utan datum ({ovrigt.length})</summary>
+          <div className="card" style={{ padding: '4px 0', marginTop: 8 }}>
+            {ovrigt.map((x) => (
+              <a key={x.lank} href={x.lank} target="_blank" rel="noopener noreferrer" className="tips-rad">
+                <span className={'tips-spel' + (x.spel ? '' : ' tom')}>{x.typ === 'podd' ? '🎧' : x.spel || '·'}</span>
+                <span style={{ minWidth: 0 }}><span className="tips-titel">{x.titel}</span><span className="tips-meta">{x.kalla} · {nar(x.pub)}</span></span>
+                <span className="tips-pil">↗</span>
+              </a>
+            ))}
+          </div>
+        </details>
+      )}
 
       <section style={{ marginTop: 26 }}>
         <h2 style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: 18, color: '#5b6b63', margin: '0 0 8px' }}>Fler sajter med gratis tips</h2>
