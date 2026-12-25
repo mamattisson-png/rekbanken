@@ -102,10 +102,10 @@ function Stream() {
 
   useEffect(() => {
     const tangent = (e) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); setI((x) => (x + 1 < lista.length ? x + 1 : x)); }
-      else if (e.key === 'ArrowLeft') setI((x) => Math.max(0, x - 1));
-      else if (e.key === 'ArrowDown' || e.key === 'PageDown') { setAvd((a) => Math.min(antalAvd, a + 1)); setI(0); }
-      else if (e.key === 'ArrowUp' || e.key === 'PageUp') { setAvd((a) => Math.max(1, a - 1)); setI(0); }
+      if (e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); setI((x) => (x + 1 < lista.length ? x + 1 : x)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(0, x - 1)); }
+      else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); setAvd((a) => Math.min(antalAvd, a + 1)); setI(0); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); setAvd((a) => Math.max(1, a - 1)); setI(0); }
       else if (/^[1-9]$/.test(e.key) && Number(e.key) <= antalAvd) { setAvd(Number(e.key)); setI(0); }
       else if (e.key === 'f') document.documentElement.requestFullscreen?.().catch(() => {});
       else if (e.key === '0' || e.key === 'Home') setVy('start');
