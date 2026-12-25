@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import { FLER_SAJTER } from '@/lib/tipskallor';
 
 // Tips: länkar till gratis tips från andra sajter, samlade per omgång. Själva tipsen läses hos källan.
 const idag = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
@@ -70,6 +71,19 @@ export default function Tips() {
           </div>
         </section>
       ))}
+
+      <section style={{ marginTop: 26 }}>
+        <h2 style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: 18, color: '#5b6b63', margin: '0 0 8px' }}>Fler sajter med gratis tips</h2>
+        <div className="card" style={{ padding: '4px 0' }}>
+          {FLER_SAJTER.map((x) => (
+            <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="tips-rad">
+              <span className="tips-spel tom">↗</span>
+              <span><span className="tips-titel">{x.namn}</span><span className="tips-meta">{x.text} · har inget flöde, så tipsen visas inte här</span></span>
+              <span className="tips-pil">↗</span>
+            </a>
+          ))}
+        </div>
+      </section>
 
       {data?.kallor?.length > 0 && (
         <p className="muted" style={{ fontSize: 12.5, marginTop: 24 }}>
