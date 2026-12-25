@@ -31,7 +31,7 @@ function dagsVader(timmar, datum) {
   return { regn: h.reduce((s, x) => s + (x.regn || 0), 0), temp: h.reduce((s, x) => s + x.temp, 0) / h.length };
 }
 
-export default function DagensForutsattningar({ starter, nasta, jamfor, stangJamfor }) {
+export default function DagensForutsattningar({ starter, nasta, jamfor, stangJamfor, valjJamfor }) {
   const [vader, setVader] = useState({});
   const [idagVader, setIdagVader] = useState(null);
 
@@ -131,7 +131,15 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
           <div className="df-rt" style={{ marginTop: 6 }}>Orange rader skiljer sig från dagens lopp.</div>
         </div>
       ) : (
-        <div style={{ marginTop: 14 }}><b style={{ fontSize: 14 }}>Jämför med ett tidigare lopp</b> <span className="muted" style={{ fontSize: 13 }}>Klicka på ett lopp i formkurvan nedanför och välj ”Jämför med dagens lopp”.</span></div>
+        <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <b style={{ fontSize: 14 }}>Jämför med ett tidigare lopp</b>
+          <select defaultValue="" onChange={(e) => { const s = medVader[Number(e.target.value)]; if (s) valjJamfor?.(s); }} style={{ fontSize: 14, padding: '5px 8px', borderRadius: 8, border: '1px solid #d9d5c8', background: 'transparent', color: 'inherit', maxWidth: '100%' }}>
+            <option value="" disabled>Välj lopp…</option>
+            {medVader.slice(0, 20).map((s, i) => (
+              <option key={s.race_id || i} value={i}>{s.datum} · {s.bana} · {placering(s) === 'g' ? 'galopp' : placering(s) ? placering(s) + ':a' : s.res}{s.tillagg > 0 ? ` · +${s.tillagg} m` : ''}</option>
+            ))}
+          </select>
+        </div>
       ))}
 
       <details className="df-alla">

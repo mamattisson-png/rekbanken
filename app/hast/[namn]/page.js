@@ -211,7 +211,7 @@ export default function Hast({ params }) {
 
       {dbStarter && nasta !== undefined && (
         <div style={{ marginTop: 14 }}>
-          <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} stangJamfor={() => setJamfor(null)} />
+          <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} stangJamfor={() => setJamfor(null)} valjJamfor={setJamfor} />
         </div>
       )}
 
