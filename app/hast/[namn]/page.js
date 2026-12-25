@@ -40,7 +40,7 @@ function Formkurva({ starter, vald, valj }) {
   const steg = (x1 - x0) / (starter.length - 1);
   const pts = starter.map((s, i) => ({ x: x0 + i * steg, y: yFor(s.plats), i, ...s }));
   return (
-    <svg viewBox="0 0 480 220" width="100%" role="img" aria-label={`Placering i de ${starter.length} senaste starterna`} style={{ display: 'block', marginTop: 12 }}>
+    <svg viewBox="0 0 480 226" width="100%" role="img" aria-label={`Placering i de ${starter.length} senaste starterna`} style={{ display: 'block', marginTop: 12 }}>
       <rect x="40" y="34" width="430" height="22.5" fill="#edf6f0" />
       {[1, 5, 9].map((p) => (
         <g key={p}><line x1="40" y1={yFor(p)} x2="470" y2={yFor(p)} stroke="#ebe8df" /><text x="32" y={yFor(p) + 4} fontSize="11" fill="#5b6b63" textAnchor="end">{p}:a</text></g>
@@ -55,13 +55,15 @@ function Formkurva({ starter, vald, valj }) {
             {p.odds && <text x={p.x} y={p.y - 14} fontSize="10" fontWeight="700" fill="#8a3b0a" textAnchor="middle">{fmtOdds(p.odds)}</text>}
             <circle cx={p.x} cy={p.y} r={v ? 11 : 9} fill={REKFARG[rekTyp(p)]} stroke={v ? '#e8833a' : '#fff'} strokeWidth={v ? 3 : 2} />
             <text x={p.x} y={p.y + 3.5} fontSize="10" fontWeight="800" fill="#fff" textAnchor="middle">{p.plats || '×'}</text>
-            <text x={p.x} y="192" fontSize="10" fontWeight="700" fill="#1c1f1d" textAnchor="middle">{p.spar || ''}</text>
-            <text x={p.x} y="208" fontSize="10" fill="#5b6b63" textAnchor="middle">{kortDatum(p.d)}</text>
+            <text x={p.x} y="190" fontSize="10" fontWeight="700" fill="#1c1f1d" textAnchor="middle">{p.spar || ''}</text>
+            {p.tillagg > 0 && <text x={p.x} y="200" fontSize="8.5" fontWeight="700" fill="#b4581a" textAnchor="middle">+{p.tillagg}</text>}
+            <text x={p.x} y="214" fontSize="10" fill="#5b6b63" textAnchor="middle">{kortDatum(p.d)}</text>
           </g>
         );
       })}
-      <text x="40" y="192" fontSize="10" fill="#5b6b63" textAnchor="end">spår</text>
-      <text x="40" y="208" fontSize="10" fill="#5b6b63" textAnchor="end">datum</text>
+      <text x="40" y="190" fontSize="10" fill="#5b6b63" textAnchor="end">spår</text>
+      {pts.some((p) => p.tillagg > 0) && <text x="40" y="200" fontSize="8.5" fill="#b4581a" textAnchor="end">tillägg</text>}
+      <text x="40" y="214" fontSize="10" fill="#5b6b63" textAnchor="end">datum</text>
     </svg>
   );
 }
@@ -109,6 +111,7 @@ export default function Hast({ params }) {
     };
   }, [egna]);
 
+  const dbPerDag = useMemo(() => new Map((dbStarter || []).map((x) => [x.datum, x])), [dbStarter]);
   const form = useMemo(() => {
     if (historik) {
       const rekDatum = new Map();
@@ -117,7 +120,7 @@ export default function Hast({ params }) {
       for (const r of reks || []) if (r.race_date && r.comment && (!rekText.has(r.race_date) || !r.forfattare)) rekText.set(r.race_date, r);
       const lista = historik.slice(0, 10).reverse().map((h) => ({
         datum: fmtDate(h.datum), d: h.datum, plats: h.plats, res: h.res, odds: h.odds, bana: h.bana,
-        spar: h.spar, distans: h.distans, metod: h.metod, kusk: h.kusk, km: h.km, rek: rekText.get(h.datum) || null,
+        spar: h.spar, tillagg: dbPerDag.get(h.datum)?.tillagg || null, distans: h.distans, metod: h.metod, kusk: h.kusk, km: h.km, rek: rekText.get(h.datum) || null,
         egen: rekDatum.get(h.datum) === 'egen', annan: rekDatum.get(h.datum) === 'annan', utanRek: !rekDatum.has(h.datum)
       }));
       const medOdds = lista.filter((s) => s.odds);
@@ -141,7 +144,7 @@ export default function Hast({ params }) {
       vinster: lista.filter((s) => s.plats === 1).length,
       rekAntal: lista.length, rekTopp3: lista.filter((s) => s.plats && s.plats <= 3).length
     };
-  }, [reks, historik]);
+  }, [reks, historik, dbPerDag]);
 
   const ord = useMemo(() => {
     const text = egna.map((r) => (r.comment || '').toLowerCase()).join(' ');
@@ -190,7 +193,7 @@ export default function Hast({ params }) {
         <section style={{ marginTop: 18, background: '#16352a', color: '#f4f2ec', borderRadius: 14, padding: '16px 22px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 28px' }}>
           <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#e8833a' }}>{nasta.struken ? 'Struken' : 'Nästa start'}</span>
           <span style={{ fontSize: 18, fontWeight: 600 }}>{new Date(nasta.datum + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' })} · {nasta.bana} · {nasta.avd}{nasta.start ? ' · ' + klock(nasta.start) : ''}</span>
-          <span style={{ fontSize: 16, color: '#c9d6cf' }}>{[nasta.spar && `Spår ${nasta.spar}`, nasta.startmetod, nasta.distans && `${nasta.distans} m`, nasta.kusk].filter(Boolean).join(' · ')}</span>
+          <span style={{ fontSize: 16, color: '#c9d6cf' }}>{[nasta.spar && `Spår ${nasta.spar}`, nasta.tillagg && `+${nasta.tillagg} m tillägg`, nasta.startmetod, nasta.distans && `${nasta.distans} m`, nasta.kusk].filter(Boolean).join(' · ')}</span>
           {(nasta.odds || nasta.spelprocent != null) && (
             <span style={{ marginLeft: 'auto', fontSize: 18, fontWeight: 700 }}>
               {nasta.odds ? `Odds ${fmtOdds(nasta.odds)}` : ''}
@@ -331,6 +334,7 @@ export default function Hast({ params }) {
                     const db = (dbStarter || []).find((x) => x.datum === v.d && (!v.bana || x.bana === v.bana));
                     const url = db && atgLopp(db.datum, db.bana, db.lopp_nr);
                     const det = startDetaljer(db);
+                    if (db?.tillagg >= 20 && v.plats && v.plats <= 3) det.unshift(`★ Stark insats: ${v.plats}:a från +${db.tillagg} m`);
                     return (db && (url || det.length)) ? (
                       <div style={{ marginTop: 4 }}>
                         {det.length > 0 && <div style={{ fontSize: 12.5, color: '#dbe7e0' }}>{det.join(' · ')}</div>}
@@ -359,7 +363,7 @@ export default function Hast({ params }) {
                       <tr key={i} onClick={() => setValdStart(i)} style={{ borderTop: '1px solid #f1efe8', cursor: 'pointer', background: i === (valdStart ?? form.lista.length - 1) ? '#fdf1e6' : undefined }}>
                         <td style={{ padding: '6px 6px 6px 2px', whiteSpace: 'nowrap' }}>{kortDatum(s.d)}<span style={{ color: '#8a8576' }}>{s.d ? ' ’' + s.d.slice(2, 4) : ''}</span></td>
                         <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingRight: 4 }} title={s.bana || ''}>{s.bana || ''}</td>
-                        <td style={{ textAlign: 'center', fontWeight: 700 }}>{s.spar || ''}</td>
+                        <td style={{ textAlign: 'center', fontWeight: 700 }}>{s.spar || ''}{s.tillagg > 0 && <span style={{ fontSize: 11, color: '#b4581a', marginLeft: 3 }}>+{s.tillagg}</span>}</td>
                         <td style={{ textAlign: 'right', color: '#5b6b63', whiteSpace: 'nowrap' }}>{s.distans ? s.distans + (s.metod ? s.metod[0].toLowerCase() : '') : ''}</td>
                         <td style={{ textAlign: 'center' }}><span style={{ ...platsStil(s), minWidth: 0, padding: '2px 4px', fontSize: 11 }}>{s.plats ? s.plats + ':a' : /galopp/.test(s.res || '') ? 'gal' : s.res || '–'}</span></td>
                         <td style={{ textAlign: 'right', fontWeight: 700, color: '#8a3b0a' }}>{s.odds ? fmtOdds(s.odds) : ''}</td>
