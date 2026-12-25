@@ -255,3 +255,6 @@ html[data-tema="mork"] .df-rt,html[data-tema="mork"] .df-neu{color:#a9b8b0}html[
 html[data-tema="mork"] .df-jmf-box{border-color:#34403a}html[data-tema="mork"] .df-jmf td{border-color:#2b3631}
 html[data-tema="mork"] .df-jmf tr.olika td{background:#3a2a1c}html[data-tema="mork"] .df-jmf tr.olika td:nth-child(2){color:#f0b27a}
 html[data-tema="mork"] .df-alla summary{color:#e8efe9}
+
+.df-lika{background:#f4f2ec;border-radius:12px;padding:12px 14px;font-size:14px}
+html[data-tema="mork"] .df-lika{background:#25302b}

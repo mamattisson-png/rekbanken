@@ -84,7 +84,10 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
       {chips.length > 0 && (
         <div className="df-forut">{chips.map(([t, ny], i) => <span key={i} className={'df-fp' + (ny ? ' ny' : '')}>{t}{ny ? ' · ny' : ''}</span>)}</div>
       )}
-      <div className="df-tva">
+      {a && !a.gynnar.length && !a.missgynnar.length && (
+        <div className="df-lika">Inget av dagens villkor sticker ut. Hästen har gått ungefär lika oavsett villkor: topp 3 i {a.topp3Alla} av {a.antal}, snittplacering {a.snittAlla}.</div>
+      )}
+      {!(a && !a.gynnar.length && !a.missgynnar.length) && <div className="df-tva">
         <div className="df-kol gyn">
           <h3>▲ {idag ? 'GYNNAR HÄSTEN' : 'GÅR BÄST'}</h3>
           {visa.gynnar.length ? visa.gynnar.map((r) => <Rad key={r.k} r={r} />) : <div className="df-rt">Inget av dagens villkor har gått tydligt bättre än vanligt.</div>}
@@ -93,10 +96,10 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
           <h3>▼ {idag ? 'MISSGYNNAR HÄSTEN' : 'GÅR SÄMST'}</h3>
           {visa.missgynnar.length ? visa.missgynnar.map((r) => <Rad key={r.k} r={r} />) : <div className="df-rt">Inget av dagens villkor har gått tydligt sämre än vanligt.</div>}
         </div>
-      </div>
+      </div>}
       <div className="df-neu">
-        {a?.neutral.length > 0 && <>Spelar ingen tydlig roll: {a.neutral.map((r, i) => <span key={r.k}>{i ? ' · ' : ''}<b>{r.etikettText}</b> ({r.chips.join('-')})</span>)}. </>}
-        Rutorna visar placeringarna när villkoret gällde, senaste först. Grönt = topp 3, rött g = galopp, 0 = utanför pris. En topp 3 från tillägg räknas som en stark insats, även om hästen inte vann. Bygger på {visa.antal} starter senaste året.
+        {a?.neutral.length > 0 && <>Spelar ingen tydlig roll: {a.neutral.map((r, i) => <span key={r.k}>{i ? ' · ' : ''}<b>{r.etikettText}</b> ({r.stat})</span>)}. </>}
+        Rutorna visar placeringarna när villkoret gällde, senaste först. Villkoret jämförs med hästens starter utan det. Grönt = topp 3, rött g = galopp, 0 = utanför pris. En topp 3 från tillägg räknas som en stark insats, även om hästen inte vann. Bygger på {visa.antal} starter senaste året.
       </div>
 
       {a?.nytt.length > 0 && (
