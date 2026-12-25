@@ -74,10 +74,12 @@ export default function System() {
       }
       if (!a.o.some((x) => v[a.l.avd + ':' + x.h.nr]) && a.o[0]) sattIn(a, a.o[0].h.nr);
     }
+    // Dina egna val gäller före budgeten: valda hästar räknas in, bortvalda hoppas över
+    for (const [k, b] of Object.entries(manuellt)) { if (b) v[k] = true; else delete v[k]; }
     if (lage === 'budget') {
       // Lägg till B och sedan C, högst procent först, så länge kostnaden ryms i budgeten
       const kost = () => avd.reduce((t, a) => t * Math.max(1, a.alla.filter((x) => v[a.l.avd + ':' + x.h.nr]).length), 1) * pris;
-      const kand = avd.flatMap((a) => a.o.filter((x) => !v[a.l.avd + ':' + x.h.nr] && x.g !== 'A' && !(a.spik && x.p < 10)).map((x) => ({ a, x })))
+      const kand = avd.flatMap((a) => a.o.filter((x) => !v[a.l.avd + ':' + x.h.nr] && manuellt[a.l.avd + ':' + x.h.nr] !== false && x.g !== 'A' && !(a.spik && x.p < 10)).map((x) => ({ a, x })))
         .sort((p, q) => (p.x.g > q.x.g) - (p.x.g < q.x.g) || q.x.p - p.x.p);
       for (const { a, x } of kand) { const k = a.l.avd + ':' + x.h.nr; v[k] = true; if (kost() > budget) delete v[k]; }
     }
@@ -109,7 +111,7 @@ export default function System() {
 
   return (
     <main style={{ maxWidth: 1340 }}>
-      <Link href={spelId ? `/ny?date=${date}&game=${encodeURIComponent(spelId)}` : '/ny'} className="tillbaka-lank" style={{ textDecoration: 'none' }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Till Ny rek</Link>
+      <button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.href = '/'; }} className="tillbaka-lank" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Tillbaka</button>
       <div className="eyebrow" style={{ marginTop: 8 }}>System</div>
       <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <h1>Färdigt system från dina A, B och C</h1>
@@ -121,12 +123,12 @@ export default function System() {
 
       <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
         <div className="segment">
-          {[['litet', 'Litet'], ['mellan', 'Mellan'], ['stort', 'Stort'], ['budget', 'Efter budget']].map(([k, t]) => <button key={k} className={lage === k ? 'on' : ''} onClick={() => { setLage(k); setManuellt({}); }}>{t}</button>)}
+          {[['litet', 'Litet'], ['mellan', 'Mellan'], ['stort', 'Stort'], ['budget', 'Efter budget']].map(([k, t]) => <button key={k} className={lage === k ? 'on' : ''} onClick={() => setLage(k)}>{t}</button>)}
         </div>
         {lage === 'budget' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 260px', fontWeight: 600 }}>
             Budget
-            <input type="range" min={50} max={2000} step={25} value={budget} onChange={(e) => { setBudget(Number(e.target.value)); setManuellt({}); }} style={{ flex: 1, minHeight: 0, padding: 0 }} />
+            <input type="range" min={50} max={2000} step={25} value={budget} onChange={(e) => setBudget(Number(e.target.value))} style={{ flex: 1, minHeight: 0, padding: 0 }} />
             <b style={{ width: 70, textAlign: 'right' }}>{budget} kr</b>
           </div>
         )}
