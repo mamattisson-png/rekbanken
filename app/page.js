@@ -318,7 +318,7 @@ export default function Omgang() {
                           : null;
                       })()}
                       {(() => {
-                        const f = !h.struken && forandring(oddsHist.get(race.avd + ':' + h.nr), h.odds, h.spelprocent);
+                        const f = !h.struken && forandring(oddsHist.get(race.avd + ':' + h.nr), h.odds, h.spelprocent, race.start);
                         if (!f) return null;
                         const delar = [f.odds && `odds ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}`, f.procent && `${atgSpel?.typ || ''} ${fmtProcent(f.procent.fran)} → ${fmtProcent(f.procent.nu)}`].filter(Boolean);
                         return <div style={{ fontSize: 12, fontWeight: 700, color: f.in ? '#14532d' : '#8b1d1d' }} title={'Jämfört med ' + klock(f.sedan)}>{f.in ? '▲ Pengar in' : '▼ Pengar ut'} sedan {klock(f.sedan)}: {delar.join(' · ')}</div>;

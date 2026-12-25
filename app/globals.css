@@ -30,7 +30,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
 .pad { padding: 24px; }
 .row { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; padding:16px 20px; border-bottom:1px solid #ebe8df; }
 .row:last-child { border-bottom:0; }
-.row.none { opacity:.7; background:#faf9f6; }
+.row.none { background:#fcfbf8; }
 .nr { width:36px; height:36px; border-radius:8px; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
 .tag { font-size:12px; font-weight:700; padding:3px 10px; border-radius:12px; display:inline-block; }
 .tag-stark { background:#dcefe3; color:#14532d; }
