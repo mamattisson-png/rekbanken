@@ -63,7 +63,7 @@ export default function Folk({ params }) {
     for (const r of gjorda) {
       const [annanId, annanNamn] = typ === 'kusk' ? [r.tranare_id, r.tranare] : [r.kusk_id, r.kusk];
       if (!annanNamn) continue;
-      const x = (samm[annanNamn] ||= { namn: annanNamn, id: annanId, n: 0, v: 0, p: 0 }); x.n++; if (r.plats === 1) x.v++; if (r.plats && r.plats <= 3) x.p++;
+      const x = (samm[annanNamn] ||= { namn: annanNamn, id: annanId && String(annanId) !== '0' ? annanId : annanNamn, n: 0, v: 0, p: 0 }); x.n++; if (r.plats === 1) x.v++; if (r.plats && r.plats <= 3) x.p++;
     }
     const samarbeten = Object.values(samm).sort((a, b) => b.n - a.n).slice(0, 8);
     // Dina rekar på hästar personen körde eller tränade samma dag
