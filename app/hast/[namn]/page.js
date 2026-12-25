@@ -53,7 +53,7 @@ function Formkurva({ starter, vald, valj }) {
         const v = p.i === vald;
         return (
           <g key={p.i} onClick={() => valj(p.i)} style={{ cursor: 'pointer' }}>
-            {p.odds && <text x={p.x} y={p.y - 14} fontSize="10" fontWeight="700" fill="#8a3b0a" textAnchor="middle">{fmtOdds(p.odds)}</text>}
+            {p.odds && <text className="hk-odds" x={p.x} y={p.y - 14} fontSize="10" fontWeight="700" fill="#8a3b0a" textAnchor="middle" stroke="#fff" strokeWidth="3" paintOrder="stroke" strokeLinejoin="round">{fmtOdds(p.odds)}</text>}
             <circle cx={p.x} cy={p.y} r={v ? 11 : 9} fill={REKFARG[rekTyp(p)]} stroke={v ? '#e8833a' : '#fff'} strokeWidth={v ? 3 : 2} />
             <text x={p.x} y={p.y + 3.5} fontSize="10" fontWeight="800" fill="#fff" textAnchor="middle">{p.plats || '×'}</text>
             <text x={p.x} y="202" fontSize="10" fontWeight="700" fill="#1c1f1d" textAnchor="middle">{p.spar || ''}</text>

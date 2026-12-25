@@ -296,3 +296,5 @@ html[data-tema="mork"] .df-f.ny b{color:#f0b27a}html[data-tema="mork"] .df-neutr
 .hk-form-v,.hk-form-h{min-width:0}
 .hk-form-h > div:first-child{margin-top:0 !important}
 @media(max-width:900px){.hk-form{grid-template-columns:minmax(0,1fr);gap:8px}}
+
+html[data-tema="mork"] .hk-odds{stroke:#1c2420}
