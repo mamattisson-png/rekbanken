@@ -351,7 +351,7 @@ export default function Hast({ params }) {
                         {det.length > 0 && <div style={{ fontSize: 12.5, color: '#dbe7e0' }}>{det.join(' · ')}</div>}
                         {url && <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', fontSize: 13, color: '#f0a35e', marginTop: 4 }}>Loppet på ATG ↗</a>}
                         {nasta && !nasta.struken && (
-                          <button onClick={() => { setJamfor(db); document.getElementById('forutsattningar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+                          <button onClick={() => { setJamfor(db); document.getElementById('jamfor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
                             style={{ display: 'inline-block', marginLeft: url ? 14 : 0, marginTop: 4, background: 'none', border: 0, padding: 0, color: '#f0a35e', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Jämför med dagens lopp →</button>
                         )}
                       </div>

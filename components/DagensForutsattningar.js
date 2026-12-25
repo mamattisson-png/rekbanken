@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { analysera, oversikt, jamforRader, placering, skorText } from '@/lib/forutsattningar';
+import { analysera, oversikt, jamforLopp, placering, skorText } from '@/lib/forutsattningar';
 import { underlagText } from '@/lib/travstat';
 import { ResultatUppdelat } from '@/components/HastStatistik';
 
@@ -29,6 +29,54 @@ function dagsVader(timmar, datum) {
   const h = (timmar || []).filter((x) => x.t.startsWith(datum));
   if (!h.length) return null;
   return { regn: h.reduce((s, x) => s + (x.regn || 0), 0), temp: h.reduce((s, x) => s + x.temp, 0) / h.length };
+}
+
+function Jamfor({ idag, lista, valdFran }) {
+  const forval = useMemo(() => lista.slice(0, 12).find((x) => x.plats && x.plats <= 3) || lista[0], [lista]);
+  const nyckel = (x) => x.race_id || x.datum + x.bana;
+  const [vald, setVald] = useState(null);
+  useEffect(() => { if (valdFran) { const x = lista.find((y) => y.datum === valdFran.datum); if (x) setVald(nyckel(x)); } }, [valdFran, lista]);
+  const valt = lista.find((x) => nyckel(x) === vald) || forval;
+  const j = useMemo(() => jamforLopp(idag, valt, lista), [idag, valt, lista]);
+  const kort = (d) => { const [, m, dd] = d.split('-'); return `${Number(dd)}/${Number(m)}`; };
+  const pk = (s) => { const p = placering(s); return p === 'g' ? 'gal' : p ? p + ':a' : '0'; };
+  return (
+    <div className="df-jmf-box" id="jamfor">
+      <div style={{ fontWeight: 700, fontSize: 17 }}>Jämför ett lopp med dagens</div>
+      <div className="muted" style={{ fontSize: 13 }}>Välj ett av hästens lopp, till exempel ett där den gick bra, och se vad som är likadant och vad som skiljer idag.</div>
+      <div className="df-jmf-grid">
+        <div>
+          <div className="muted" style={{ fontSize: 12, margin: '10px 0 6px' }}>Tryck på ett lopp (eller på en punkt i formkurvan)</div>
+          <div className="df-jmf-lista">
+            {lista.slice(0, 12).map((s) => (
+              <button key={s.race_id || s.datum} onClick={() => setVald(nyckel(s))} className={'df-jmf-val' + (nyckel(s) === nyckel(valt) ? ' vald' : '')}>
+                <span>{kort(s.datum)}</span><span className="bana">{s.bana}</span>
+                <span className={'df-jmf-pl' + (s.plats && s.plats <= 3 ? ' ok' : placering(s) === 'g' ? ' gal' : '')}>{pk(s)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ minWidth: 0, overflowX: 'auto' }}>
+          <table className="df-jmf">
+            <thead><tr><th></th><th>VALT LOPP · {kort(valt.datum)}, {valt.bana}</th><th className="idag">IDAG · {kort(idag.datum)}, {idag.bana}</th><th></th></tr></thead>
+            <tbody>
+              {j.rader.map((r) => (
+                <tr key={r.namn}>
+                  <td className="nm">{r.namn}</td><td>{r.v || '–'}</td><td className={r.saknas ? 'muted' : ''}>{r.i || '–'}</td>
+                  <td className="tk"><span className={'df-tk' + (r.tecken === '=' ? ' lika' : r.tecken === '≠' ? ' olika' : '')}>{r.tecken}</span>{r.kommentar && <span className="kom">{r.kommentar}</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="df-jmf-slut">
+            <b>{j.lika} {j.lika === 1 ? 'sak är likadan' : 'saker är likadana'}</b> som när hästen {valt.plats ? `blev ${j.platsText}` : `slutade (${j.platsText})`} på {valt.bana}, <b>{j.olika} skiljer</b>.
+            {j.viktiga.length > 0 && ` Störst skillnad: ${j.viktiga.join(' och ')}.`}
+            {j.saknas.length > 0 && ` ${j.saknas.join(' och ').replace(/^./, (c) => c.toUpperCase())} visas när de är anmälda.`}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function DagensForutsattningar({ starter, nasta, jamfor, stangJamfor, valjJamfor }) {
@@ -118,30 +166,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
         </div>
       )}
 
-      {idag && (jamforStart ? (
-        <div className="df-jmf-box">
-          <div className="df-rub"><b>Dagens lopp jämfört med {jamforStart.datum} {jamforStart.bana}</b><button className="btn" onClick={stangJamfor} style={{ padding: '4px 10px', fontSize: 13 }}>Stäng</button></div>
-          <table className="df-jmf">
-            <thead><tr><th></th><th>Idag</th><th>{jamforStart.datum} · {placering(jamforStart) === 'g' ? 'galopp' : placering(jamforStart) ? placering(jamforStart) + ':a' : jamforStart.res}</th></tr></thead>
-            <tbody>
-              {jamforRader(idag, jamforStart).map((r) => (
-                <tr key={r.namn} className={r.olika ? 'olika' : ''}><td>{r.namn}</td><td>{r.idag || '–'}</td><td>{r.da || '–'}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="df-rt" style={{ marginTop: 6 }}>Orange rader skiljer sig från dagens lopp.</div>
-        </div>
-      ) : (
-        <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <b style={{ fontSize: 14 }}>Jämför med ett tidigare lopp</b>
-          <select defaultValue="" onChange={(e) => { const s = medVader[Number(e.target.value)]; if (s) valjJamfor?.(s); }} style={{ fontSize: 14, padding: '5px 8px', borderRadius: 8, border: '1px solid #d9d5c8', background: 'transparent', color: 'inherit', width: 'auto', maxWidth: '100%' }}>
-            <option value="" disabled>Välj lopp…</option>
-            {medVader.slice(0, 20).map((s, i) => (
-              <option key={s.race_id || i} value={i}>{s.datum} · {s.bana} · {placering(s) === 'g' ? 'galopp' : placering(s) ? placering(s) + ':a' : s.res}{s.tillagg > 0 ? ` · +${s.tillagg} m` : ''}</option>
-            ))}
-          </select>
-        </div>
-      ))}
+      {idag && medVader.some((x) => x.datum < idag.datum) && <Jamfor idag={idag} lista={medVader.filter((x) => x.datum < idag.datum)} valdFran={jamforStart} />}
 
       <details className="df-alla">
         <summary>Visa alla siffror</summary>
