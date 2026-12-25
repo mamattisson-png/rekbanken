@@ -36,18 +36,17 @@ const platsStil = (s) => ({ display: 'inline-block', minWidth: 28, textAlign: 'c
 
 function Formkurva({ starter, vald, valj }) {
   if (starter.length < 2) return <div className="muted" style={{ fontSize: 13 }}>Kurvan visas när minst två starter har ett resultat.</div>;
-  const x0 = 60, x1 = 455, yFor = (p) => (p ? 18 + (Math.min(p, 12) - 1) * 11.25 : 148);
+  const x0 = 60, x1 = 455, yFor = (p) => (p ? 34 + (Math.min(p, 12) - 1) * 11.25 : 164); // 34 = luft ovanför för oddsen
   const steg = (x1 - x0) / (starter.length - 1);
   const pts = starter.map((s, i) => ({ x: x0 + i * steg, y: yFor(s.plats), i, ...s }));
   return (
-    <svg viewBox="0 0 480 205" width="100%" role="img" aria-label={`Placering i de ${starter.length} senaste starterna`} style={{ display: 'block', marginTop: 12 }}>
-      <rect x="40" y="18" width="430" height="22.5" fill="#edf6f0" />
-      <text x="466" y="32" fontSize="10" fill="#14532d" textAnchor="end">topp 3</text>
+    <svg viewBox="0 0 480 220" width="100%" role="img" aria-label={`Placering i de ${starter.length} senaste starterna`} style={{ display: 'block', marginTop: 12 }}>
+      <rect x="40" y="34" width="430" height="22.5" fill="#edf6f0" />
       {[1, 5, 9].map((p) => (
         <g key={p}><line x1="40" y1={yFor(p)} x2="470" y2={yFor(p)} stroke="#ebe8df" /><text x="32" y={yFor(p) + 4} fontSize="11" fill="#5b6b63" textAnchor="end">{p}:a</text></g>
       ))}
-      <line x1="40" y1="148" x2="470" y2="148" stroke="#f3d6d6" strokeDasharray="4 4" />
-      <text x="32" y="152" fontSize="11" fill="#8b1d1d" textAnchor="end">gal.</text>
+      <line x1="40" y1="164" x2="470" y2="164" stroke="#f3d6d6" strokeDasharray="4 4" />
+      <text x="32" y="168" fontSize="11" fill="#8b1d1d" textAnchor="end">gal.</text>
       <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#16352a" strokeWidth="2.5" />
       {pts.map((p) => {
         const v = p.i === vald;
@@ -56,13 +55,13 @@ function Formkurva({ starter, vald, valj }) {
             {p.odds && <text x={p.x} y={p.y - 14} fontSize="10" fontWeight="700" fill="#8a3b0a" textAnchor="middle">{fmtOdds(p.odds)}</text>}
             <circle cx={p.x} cy={p.y} r={v ? 11 : 9} fill={REKFARG[rekTyp(p)]} stroke={v ? '#e8833a' : '#fff'} strokeWidth={v ? 3 : 2} />
             <text x={p.x} y={p.y + 3.5} fontSize="10" fontWeight="800" fill="#fff" textAnchor="middle">{p.plats || '×'}</text>
-            <text x={p.x} y="176" fontSize="10" fontWeight="700" fill="#1c1f1d" textAnchor="middle">{p.spar || ''}</text>
-            <text x={p.x} y="192" fontSize="10" fill="#5b6b63" textAnchor="middle">{kortDatum(p.d)}</text>
+            <text x={p.x} y="192" fontSize="10" fontWeight="700" fill="#1c1f1d" textAnchor="middle">{p.spar || ''}</text>
+            <text x={p.x} y="208" fontSize="10" fill="#5b6b63" textAnchor="middle">{kortDatum(p.d)}</text>
           </g>
         );
       })}
-      <text x="40" y="176" fontSize="10" fill="#5b6b63" textAnchor="end">spår</text>
-      <text x="40" y="192" fontSize="10" fill="#5b6b63" textAnchor="end">datum</text>
+      <text x="40" y="192" fontSize="10" fill="#5b6b63" textAnchor="end">spår</text>
+      <text x="40" y="208" fontSize="10" fill="#5b6b63" textAnchor="end">datum</text>
     </svg>
   );
 }
@@ -314,6 +313,7 @@ export default function Hast({ params }) {
                   <span key={k}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: REKFARG[k], verticalAlign: -1 }} /> {t}</span>
                 ))}
                 <span style={{ color: '#8a3b0a' }}>siffran ovanför = odds</span>
+                <span><span style={{ display: 'inline-block', width: 14, height: 9, background: '#edf6f0', border: '1px solid #cfe6d7', borderRadius: 2, marginRight: 4, verticalAlign: 'middle' }} />grönt fält = topp 3</span>
               </div>
             )}
             {(() => {
