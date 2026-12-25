@@ -298,3 +298,6 @@ html[data-tema="mork"] .df-f.ny b{color:#f0b27a}html[data-tema="mork"] .df-neutr
 @media(max-width:900px){.hk-form{grid-template-columns:minmax(0,1fr);gap:8px}}
 
 html[data-tema="mork"] .hk-odds{stroke:#1c2420}
+
+.hk-omg{white-space:nowrap;font-size:14px;font-weight:700;color:#f4f2ec;text-decoration:none;border:1px solid rgba(244,242,236,.35);border-radius:999px;padding:7px 16px}
+.hk-omg:hover{background:rgba(244,242,236,.1)}
