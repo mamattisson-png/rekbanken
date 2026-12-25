@@ -202,8 +202,10 @@ export default function Hast({ params }) {
               {nasta.spelprocent != null && <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 15 }}> · {nasta.spel} {fmtProcent(nasta.spelprocent)}</span>}
             </span>
           )}
-          <Link href={`/?date=${nasta.datum}&game=${encodeURIComponent(nasta.gameId)}&avd=${String(nasta.avd || '').split('-').pop()}`} style={{ color: '#f0a35e', fontSize: 14, fontWeight: 700 }}>Till omgången →</Link>
-          <Link href={`/ny?game=${encodeURIComponent(nasta.gameId)}&date=${nasta.datum}`} style={{ color: '#f4f2ec', fontSize: 14 }}>Skriv rek →</Link>
+          <span style={{ display: 'flex', gap: 16, whiteSpace: 'nowrap' }}>
+            <Link href={`/?date=${nasta.datum}&game=${encodeURIComponent(nasta.gameId)}&avd=${String(nasta.avd || '').split('-').pop()}`} style={{ color: '#f0a35e', fontSize: 14, fontWeight: 700 }}>Till omgången →</Link>
+            <Link href={`/ny?game=${encodeURIComponent(nasta.gameId)}&date=${nasta.datum}`} style={{ color: '#f4f2ec', fontSize: 14 }}>Skriv rek →</Link>
+          </span>
         </section>
       )}
 
