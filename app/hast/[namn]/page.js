@@ -194,7 +194,7 @@ export default function Hast({ params }) {
       {nasta && (
         <section style={{ marginTop: 18, background: '#16352a', color: '#f4f2ec', borderRadius: 14, padding: '16px 22px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 28px' }}>
           <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#e8833a' }}>{nasta.struken ? 'Struken' : 'Nästa start'}</span>
-          <span style={{ fontSize: 18, fontWeight: 600 }}>{new Date(nasta.datum + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' })} · {nasta.bana} · {nasta.avd}{nasta.start ? ' · ' + klock(nasta.start) : ''}</span>
+          <Link href={`/?date=${nasta.datum}&game=${encodeURIComponent(nasta.gameId)}&avd=${String(nasta.avd || '').split('-').pop()}`} style={{ fontSize: 18, fontWeight: 600, color: '#f4f2ec', textDecoration: 'none' }}>{new Date(nasta.datum + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' })} · {nasta.bana} · {nasta.avd}{nasta.start ? ' · ' + klock(nasta.start) : ''}</Link>
           <span style={{ fontSize: 16, color: '#c9d6cf' }}>{[nasta.spar && `Spår ${nasta.spar}`, nasta.tillagg && `+${nasta.tillagg} m tillägg`, nasta.startmetod, nasta.distans && `${nasta.distans} m`, nasta.kusk].filter(Boolean).join(' · ')}</span>
           {(nasta.odds || nasta.spelprocent != null) && (
             <span style={{ marginLeft: 'auto', fontSize: 18, fontWeight: 700 }}>
@@ -202,6 +202,7 @@ export default function Hast({ params }) {
               {nasta.spelprocent != null && <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 15 }}> · {nasta.spel} {fmtProcent(nasta.spelprocent)}</span>}
             </span>
           )}
+          <Link href={`/?date=${nasta.datum}&game=${encodeURIComponent(nasta.gameId)}&avd=${String(nasta.avd || '').split('-').pop()}`} style={{ color: '#f0a35e', fontSize: 14, fontWeight: 700 }}>Till omgången →</Link>
           <Link href={`/ny?game=${encodeURIComponent(nasta.gameId)}&date=${nasta.datum}`} style={{ color: '#f4f2ec', fontSize: 14 }}>Skriv rek →</Link>
         </section>
       )}
