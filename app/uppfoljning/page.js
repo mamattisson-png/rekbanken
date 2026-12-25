@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -58,10 +59,10 @@ export default function Uppfoljning() {
 
   const u = useMemo(() => (spel && ant ? raknaUppfoljning(spel, ant) : null), [spel, ant]);
 
-  if (omgangar && omgangar.length === 0) return <main><h1>Uppföljning</h1><p className="muted">Inga omgångar sparade i Ny rek än.</p></main>;
+  if (omgangar && omgangar.length === 0) return <main><Tillbaka /><h1>Uppföljning</h1><p className="muted">Inga omgångar sparade i Ny rek än.</p></main>;
 
   return (
-    <main style={{ maxWidth: 1216 }}>
+    <main style={{ maxWidth: 1216 }}><Tillbaka />
       <div className="eyebrow">Uppföljning</div>
       <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
         <h1>{spel && ant ? `${spel.typ} ${ant.track || spel.lopp[0]?.bana || ''} · ${datumText(ant.race_date)}` : 'Uppföljning'}</h1>

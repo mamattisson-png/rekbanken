@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { FORSLAG } from '@/lib/forslag';
@@ -51,7 +52,7 @@ export default function Forslag() {
   const [visaByggda, setVisaByggda] = useState(false);
 
   return (
-    <main style={{ maxWidth: 880 }}>
+    <main style={{ maxWidth: 880 }}><Tillbaka />
       <div className="eyebrow">Förslag</div>
       <h1>Vad ska Rekbanken få härnäst?</h1>
       <p className="muted" style={{ fontSize: 15 }}>

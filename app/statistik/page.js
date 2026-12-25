@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useMemo, useState } from 'react';
 import { hamtaEgnaRekar, rakna, pct } from '@/lib/statistik';
 import SpelprocentStatistik from '@/components/SpelprocentStatistik';
@@ -36,7 +37,7 @@ export default function Statistik() {
   const s = useMemo(() => (rader ? rakna(rader, { period, bana, spel }) : null), [rader, period, bana, spel]);
 
   return (
-    <main>
+    <main><Tillbaka />
       <div className="eyebrow">Statistik</div>
       <h1>Träffsäkerhet</h1>
       <p className="muted" style={{ maxWidth: 700 }}>

@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { bevakade, starterFor, slutaBevaka } from '@/lib/bevakning';
@@ -26,7 +27,7 @@ export default function Bevakning() {
   }
 
   return (
-    <main>
+    <main><Tillbaka />
       <div className="eyebrow">Bevakning</div>
       <h1>Hästar du följer</h1>
       <p className="muted" style={{ maxWidth: 640 }}>

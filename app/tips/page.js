@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useMemo, useState } from 'react';
 import { FLER_SAJTER } from '@/lib/tipskallor';
 
@@ -41,7 +42,7 @@ export default function Tips() {
   const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }) : '');
 
   return (
-    <main style={{ maxWidth: 900 }}>
+    <main style={{ maxWidth: 900 }}><Tillbaka />
       <div className="eyebrow">Gratis tips</div>
       <h1>Tips från nätet</h1>
       <p className="muted" style={{ marginTop: 6 }}>Veckans omgångar med länkar till gratis tips från andra sajter. Tryck på ett tips för att läsa det hos källan.</p>

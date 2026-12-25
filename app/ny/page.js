@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -42,12 +43,15 @@ export default function Anteckningar() {
 
   useEffect(() => {
     setSpelLista(null); setSpelId(null); setSpel(null); setFel('');
+    let aktuell = true; // ett äldre svar (annan dag) får inte skriva över ett nyare
     fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => {
+      if (!aktuell) return;
       if (d.error) { setFel(d.error); setSpelLista([]); return; }
       setSpelLista(d.spel);
       const valt = onskatSpel && d.spel.find((x) => x.id === onskatSpel);
       if (valt) setSpelId(valt.id); else if (d.spel.length) setSpelId(d.spel[0].id);
-    }).catch((e) => { setFel(String(e)); setSpelLista([]); });
+    }).catch((e) => { if (aktuell) { setFel(String(e)); setSpelLista([]); } });
+    return () => { aktuell = false; };
   }, [date, onskatSpel]);
 
   useEffect(() => {
@@ -60,11 +64,14 @@ export default function Anteckningar() {
     if (!spelId) return;
     laddat.current = false;
     setSpel(null); setText(''); setRank({}); setProcent({}); setStatus(''); setSparad(null); setAvd(1);
+    let aktuell = true; // byter man spel innan det förra hunnit laddas får det förra inte skriva över texten
     (async () => {
       const r = await fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((x) => x.json());
+      if (!aktuell) return;
       if (r.error) { setFel(r.error); return; }
       setSpel(r);
       const { data } = await supabase.from('anteckningar').select('text, meta, updated_at').eq('game_id', spelId).maybeSingle();
+      if (!aktuell) return;
       let utkast = null;
       try { utkast = JSON.parse(localStorage.getItem('utkast2:' + spelId) || 'null'); } catch {}
       const ladda = (t, metaRank, metaProcent) => {
@@ -79,6 +86,7 @@ export default function Anteckningar() {
       else setText(mall(r));
       laddat.current = true;
     })();
+    return () => { aktuell = false; };
   }, [spelId]);
 
   // Kolla strykningar hos ATG varannan minut medan sidan är öppen
@@ -196,7 +204,7 @@ export default function Anteckningar() {
   }
 
   return (
-    <main style={{ maxWidth: 1240 }}>
+    <main style={{ maxWidth: 1240 }}><Tillbaka />
       <div className="eyebrow">Anteckningar</div>
       <h1>Skriv rekar</h1>
 

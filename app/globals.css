@@ -337,3 +337,10 @@ html[data-tema="mork"] .hk-vald{background:#202a25}
 .tips-titel{display:block;font-weight:600;line-height:1.35}.tips-meta{display:block;font-size:12.5px;color:#6b7871;margin-top:2px}
 .tips-pil{color:#b4581a;font-weight:700}
 html[data-tema="mork"] .tips-rad{border-color:#2b3631}html[data-tema="mork"] .tips-rad:hover{background:#202a25}
+
+/* Snabb rek på hästkortet */
+.snabbrek{margin-top:14px;border:2px solid #e8833a}
+.snabbrek textarea{width:100%;margin:10px 0;border:1px solid #e0dccf;border-radius:12px;padding:10px 12px;font:inherit;resize:vertical;background:#fbfaf7;color:inherit}
+.snabb-betyg{width:42px;height:38px;border-radius:10px;border:1px solid #e0dccf;background:#fff;font-weight:800;cursor:pointer;font-size:15px}
+.snabb-betyg.A.on{background:#2f8a55;color:#fff;border-color:#2f8a55}.snabb-betyg.B.on{background:#c98a2b;color:#fff;border-color:#c98a2b}.snabb-betyg.C.on{background:#8b2a24;color:#fff;border-color:#8b2a24}
+html[data-tema="mork"] .snabbrek textarea,html[data-tema="mork"] .snabb-betyg{background:#1c2420;border-color:#34403a}

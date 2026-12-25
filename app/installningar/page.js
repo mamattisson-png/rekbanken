@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { lasStreamInst, sparaStreamInst, STANDARD } from '@/lib/streamInst';
@@ -10,7 +11,7 @@ export default function Installningar() {
   const [tema, setTema] = useState('ljust');
   useEffect(() => { setTema(lasTema()); }, []);
   useEffect(() => { lasStreamInst().then(setInst); }, []);
-  if (!inst) return <main className="muted">Laddar…</main>;
+  if (!inst) return <main className="muted"><Tillbaka />Laddar…</main>;
   const set = (k) => (e) => setInst({ ...inst, [k]: e.target.value });
 
   async function spara() {
@@ -19,7 +20,7 @@ export default function Installningar() {
   }
 
   return (
-    <main style={{ maxWidth: 760 }}>
+    <main style={{ maxWidth: 760 }}><Tillbaka />
       <section className="card pad" style={{ marginBottom: 20, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         <b style={{ marginRight: 6 }}>Mer</b>
         <Link href="/importera" className="btn alt">Importera Word-dokument</Link>

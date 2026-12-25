@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -33,7 +34,7 @@ export default function Sok() {
   }, [q]);
 
   return (
-    <main>
+    <main><Tillbaka />
       <div className="eyebrow">Sök</div>
       <h1>Rekar, hästar och folk</h1>
       <div className="sokflikar">

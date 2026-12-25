@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -111,7 +112,7 @@ export default function System() {
 
   return (
     <main style={{ maxWidth: 1340 }}>
-      <button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.href = '/'; }} className="tillbaka-lank" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Tillbaka</button>
+      <Tillbaka />
       <div className="eyebrow" style={{ marginTop: 8 }}>System</div>
       <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <h1>Färdigt system från dina A, B och C</h1>

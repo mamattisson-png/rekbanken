@@ -9,6 +9,7 @@ import BevakaKnapp from '@/components/BevakaKnapp';
 import DelaRek from '@/components/DelaRek';
 import { Stam } from '@/components/HastStatistik';
 import DagensForutsattningar from '@/components/DagensForutsattningar';
+import SnabbRek from '@/components/SnabbRek';
 import { hastensStarter, startDetaljer } from '@/lib/travstat';
 import { atgLopp } from '@/lib/atglank';
 import { skrivenText, rattaFakta, horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
@@ -83,6 +84,8 @@ export default function Hast({ params }) {
   const [historik, setHistorik] = useState(null);
   const [dbStarter, setDbStarter] = useState(null); // hästens starter i travdatabasen
   const [jamfor, setJamfor] = useState(null); // tidigare start att jämföra med dagens lopp
+  const [skriver, setSkriver] = useState(false); // snabb rek om hästen öppen
+  const [rekTick, setRekTick] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -98,6 +101,7 @@ export default function Hast({ params }) {
     hastensStarter(key).then(setDbStarter).catch(() => setDbStarter([]));
     fetch('/api/atg/nasta?key=' + encodeURIComponent(key)).then((r) => r.json()).then((d) => setNasta(d.nasta || null)).catch(() => setNasta(null));
   }, [key]);
+  useEffect(() => { if (!rekTick) return; rekarFor([key]).then((by) => setReks(by[key] || [])); }, [rekTick, key]);
 
   const egna = useMemo(() => (reks || []).filter((r) => !r.forfattare), [reks]);
   const visade = useMemo(() => (reks || []).filter((r) => filter === 'alla' || (filter === 'mina' ? !r.forfattare : !!r.forfattare)), [reks, filter]);
@@ -282,9 +286,10 @@ export default function Hast({ params }) {
         </div>
         <div className="flex" style={{ alignItems: 'flex-start' }}>
           <BevakaKnapp kort={horseKey(visNamn)} hast={visNamn} />
-          <Link href={nasta && !nasta.resultat && !nasta.struken ? `/ny?game=${encodeURIComponent(nasta.gameId)}&date=${nasta.datum}` : '/ny'} className="btn orange">+ Skriv rek</Link>
+          <button type="button" className="btn orange" onClick={() => setSkriver((x) => !x)}>+ Skriv rek</button>
         </div>
       </div>
+      {skriver && <SnabbRek hast={visNamn} nasta={nasta && !nasta.resultat ? nasta : null} stang={() => setSkriver(false)} sparad={() => { setSkriver(false); setRekTick((x) => x + 1); }} />}
 
 
       {nasta === undefined ? (

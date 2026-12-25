@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { tolkaDokument } from '@/lib/importera';
@@ -62,7 +63,7 @@ export default function Importera() {
   const antal = dok.reduce((s, d) => s + d.rader.filter((r) => r.med).length, 0);
 
   return (
-    <main>
+    <main><Tillbaka />
       <div className="eyebrow">Importera</div>
       <h1>Läs in rekar från dokument</h1>
       <p className="muted" style={{ maxWidth: 680 }}>

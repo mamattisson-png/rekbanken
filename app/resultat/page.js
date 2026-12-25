@@ -1,4 +1,5 @@
 'use client';
+import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useRef, useState } from 'react';
 import { datumUtanResultat, hamtaResultat, saknadeRekar, bytNamn } from '@/lib/results';
 import { fmtDate } from '@/lib/rek';
@@ -52,7 +53,7 @@ export default function Resultat() {
 
   const total = datum?.length || 0;
   return (
-    <main>
+    <main><Tillbaka />
       <div className="eyebrow">Resultat från ATG</div>
       <h1>Hämta resultat</h1>
       <p className="muted" style={{ maxWidth: 640 }}>
