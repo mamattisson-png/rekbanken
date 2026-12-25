@@ -177,36 +177,7 @@ export default function Hast({ params }) {
   const visNamn = egna[0]?.horse || reks[0]?.horse || name;
   const under = info ? [info.alder && `${info.alder} år`, info.kon, (info.far || info.mor) && [info.far && `e. ${info.far}`, info.mor && `u. ${info.mor}${info.morfar ? ` (${info.morfar})` : ''}`].filter(Boolean).join(' – ')].filter(Boolean).join(' · ') : '';
 
-  return (
-    <main style={{ maxWidth: 1216 }}>
-      <Tillbaka />
-      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 'clamp(30px, 6vw, 48px)' }}>{visNamn}</h1>
-          {under && <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>{under}</div>}
-          {info?.prispengar != null && <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>{fmtPengar(info.prispengar)}{info?.livet?.starter != null ? ` · ${info.livet.starter} starter: ${info.livet.ettor ?? 0}-${info.livet.tvaor ?? 0}-${info.livet.treor ?? 0}` : ''}</div>}
-        </div>
-        <div className="flex" style={{ alignItems: 'flex-start' }}>
-          <BevakaKnapp kort={horseKey(visNamn)} hast={visNamn} />
-          <Link href={nasta && !nasta.resultat && !nasta.struken ? `/ny?game=${encodeURIComponent(nasta.gameId)}&date=${nasta.datum}` : '/ny'} className="btn orange">+ Skriv rek</Link>
-        </div>
-      </div>
-
-      {nasta && (
-        <section style={{ marginTop: 18, background: '#16352a', color: '#f4f2ec', borderRadius: 14, padding: '16px 22px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 28px' }}>
-          <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#e8833a' }}>{nasta.struken ? 'Struken' : nasta.resultat ? `Körd idag · ${/^\d+$/.test(nasta.resultat) ? nasta.resultat + ':a' : nasta.resultat}` : 'Nästa start'}</span>
-          <Link href={`/?date=${nasta.datum}&game=${encodeURIComponent(nasta.gameId)}&avd=${String(nasta.avd || '').split('-').pop()}`} style={{ fontSize: 18, fontWeight: 600, color: '#f4f2ec', textDecoration: 'none' }}>{new Date(nasta.datum + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' })} · {nasta.bana} · {nasta.avd}{nasta.start ? ' · ' + klock(nasta.start) : ''}</Link>
-          <span style={{ fontSize: 16, color: '#c9d6cf' }}>{[nasta.spar && `Spår ${nasta.spar}`, nasta.tillagg && `+${nasta.tillagg} m tillägg`, nasta.startmetod, nasta.distans && `${nasta.distans} m`, nasta.kusk].filter(Boolean).join(' · ')}</span>
-          {(nasta.odds || nasta.spelprocent != null) && (
-            <span style={{ marginLeft: 'auto', fontSize: 18, fontWeight: 700 }}>
-              {nasta.odds ? `Odds ${fmtOdds(nasta.odds)}` : ''}
-              {nasta.spelprocent != null && <span style={{ fontWeight: 400, color: '#c9d6cf', fontSize: 15 }}> · {nasta.spel} {fmtProcent(nasta.spelprocent)}</span>}
-            </span>
-          )}
-          <Link href={`/?date=${nasta.datum}&game=${encodeURIComponent(nasta.gameId)}&avd=${String(nasta.avd || '').split('-').pop()}`} className="hk-omg">Till omgången</Link>
-        </section>
-      )}
-
+  const formKort = (
       <div style={{ marginTop: 16 }}>
           <section className="card pad hk-form">
             <div className="hk-form-v">
@@ -240,11 +211,11 @@ export default function Hast({ params }) {
               const v = form.lista[valdStart ?? form.lista.length - 1];
               if (!v) return null;
               return (
-                <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 12, background: '#16352a', color: '#fff' }}>
+                <div className="hk-vald">
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                     <b>{v.datum}{v.bana ? ' · ' + v.bana : ''}</b><span style={platsStil(v)}>{platsText(v)}</span>
                   </div>
-                  <div style={{ fontSize: 13, color: '#c9d6cf', marginTop: 4 }}>
+                  <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
                     {[v.spar && `Spår ${v.spar}`, v.distans && `${v.distans} m${v.metod ? ' ' + v.metod.toLowerCase() : ''}`, v.odds && `Odds ${fmtOdds(v.odds)}`, v.km && `km ${v.km}`, v.kusk].filter(Boolean).join(' · ')}
                   </div>
                   {(() => {
@@ -254,11 +225,11 @@ export default function Hast({ params }) {
                     if (db?.tillagg >= 20 && v.plats && v.plats <= 3) det.unshift(`★ Stark insats: ${v.plats}:a från +${db.tillagg} m`);
                     return db ? (
                       <div style={{ marginTop: 4 }}>
-                        {det.length > 0 && <div style={{ fontSize: 12.5, color: '#dbe7e0' }}>{det.join(' · ')}</div>}
-                        {url && <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', fontSize: 13, color: '#f0a35e', marginTop: 4 }}>Loppet på ATG ↗</a>}
+                        {det.length > 0 && <div className="muted" style={{ fontSize: 12.5 }}>{det.join(' · ')}</div>}
+                        {url && <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', fontSize: 13, color: '#b4581a', marginTop: 4 }}>Loppet på ATG ↗</a>}
                         {nasta && !nasta.struken && (
                           <button onClick={() => { setJamfor(db); document.getElementById('jamfor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
-                            style={{ display: 'inline-block', marginLeft: url ? 14 : 0, marginTop: 4, background: 'none', border: 0, padding: 0, color: '#f0a35e', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Jämför med dagens lopp →</button>
+                            style={{ display: 'inline-block', marginLeft: url ? 14 : 0, marginTop: 4, background: 'none', border: 0, padding: 0, color: '#b4581a', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Jämför med dagens lopp →</button>
                         )}
                       </div>
                     ) : null;
@@ -298,16 +269,32 @@ export default function Hast({ params }) {
                       </div>
           </section>
       </div>
+  );
 
-      {!(dbStarter && nasta !== undefined) && (
-        <section className="card pad" style={{ marginTop: 14 }}>
-          <div style={{ fontWeight: 700, fontSize: 18 }}>Dagens lopp</div>
-          <div className="muted" style={{ fontSize: 14, marginTop: 6 }}>Hämtar hästens lopp idag och de närmaste dagarna…</div>
-        </section>
-      )}
-      {dbStarter && nasta !== undefined && (
-        <div style={{ marginTop: 14 }}>
-          <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} stangJamfor={() => setJamfor(null)} valjJamfor={setJamfor} />
+  return (
+    <main style={{ maxWidth: 1216 }}>
+      <Tillbaka />
+      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, gap: 16 }}>
+        <div>
+          <h1 style={{ fontSize: 'clamp(30px, 6vw, 48px)' }}>{visNamn}</h1>
+          {under && <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>{under}</div>}
+          {info?.prispengar != null && <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>{fmtPengar(info.prispengar)}{info?.livet?.starter != null ? ` · ${info.livet.starter} starter: ${info.livet.ettor ?? 0}-${info.livet.tvaor ?? 0}-${info.livet.treor ?? 0}` : ''}</div>}
+        </div>
+        <div className="flex" style={{ alignItems: 'flex-start' }}>
+          <BevakaKnapp kort={horseKey(visNamn)} hast={visNamn} />
+          <Link href={nasta && !nasta.resultat && !nasta.struken ? `/ny?game=${encodeURIComponent(nasta.gameId)}&date=${nasta.datum}` : '/ny'} className="btn orange">+ Skriv rek</Link>
+        </div>
+      </div>
+
+
+      {nasta === undefined ? (
+        <>
+          <section className="df-hero df-laddar"><div className="df-etikett">Hämtar hästens lopp…</div><div className="df-lopp" style={{ opacity: .35 }}>Idag och de närmaste dagarna</div></section>
+          {formKort}
+        </>
+      ) : (
+        <div style={{ marginTop: 18 }}>
+          <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} mitten={formKort} />
         </div>
       )}
 

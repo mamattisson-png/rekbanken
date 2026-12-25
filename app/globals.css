@@ -301,3 +301,31 @@ html[data-tema="mork"] .hk-odds{stroke:#1c2420}
 
 .hk-omg{white-space:nowrap;font-size:14px;font-weight:700;color:#f4f2ec;text-decoration:none;border:1px solid rgba(244,242,236,.35);border-radius:999px;padding:7px 16px}
 .hk-omg:hover{background:rgba(244,242,236,.1)}
+
+/* Hästkortet: rutan för loppet (den enda mörka rutan) */
+.df-hero{margin-top:18px;background:#16352a;color:#f4f2ec;border-radius:22px;padding:22px 26px}
+.df-laddar{animation:dfpuls 1.4s ease-in-out infinite}@keyframes dfpuls{50%{opacity:.75}}
+.df-hero-rad{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.df-etikett{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#f0a35e}.df-etikett.orange{color:#ffb27a}.df-etikett.rod{color:#ff8a80}
+.df-lopp{display:block;font-family:'Space Grotesk',Inter,sans-serif;font-size:26px;font-weight:700;margin-top:4px;color:#f4f2ec;text-decoration:none}
+.df-villkor{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.df-v{background:rgba(255,255,255,.09);border-radius:999px;padding:5px 12px;font-size:13.5px;white-space:nowrap}
+.df-v.ny{background:rgba(232,131,58,.22);color:#ffd2ad}.df-v.ny::before{content:'●';color:#f0a35e;margin-right:6px;font-size:9px;vertical-align:2px}
+.df-odds{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.df-odds b{font-family:'Space Grotesk',Inter,sans-serif;font-size:32px;line-height:1}.df-odds div{color:#a9c2b6;font-size:13px}.df-odds .hk-omg{margin-top:10px}
+.df-dom{margin-top:20px;background:rgba(255,255,255,.06);border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:220px 1fr;gap:22px;align-items:center}
+.df-matare{display:flex;flex-direction:column;gap:8px}
+.df-mtal{display:flex;justify-content:space-between;font-weight:800;font-size:14px}.df-mtal .f{color:#7fe0a0}.df-mtal .e{color:#ffb27a}
+.df-bar{height:10px;border-radius:999px;background:#ffb27a;overflow:hidden}.df-bar i{display:block;height:100%;background:#3ddc6b;transition:width .6s ease}
+.df-mtext{font-size:12px;color:#a9c2b6}
+.df-mening{font-size:16.5px;line-height:1.5}.df-mening b{color:#fff}.df-hint{color:#ffd2ad}
+.df-kol2{background:#fff;border-radius:18px;padding:16px 18px;min-width:0}.df-kol2.inre{padding:0;background:none;border-radius:0}
+.df-kol2 h3{margin:0 0 4px;font-size:12px;letter-spacing:.11em}.df-kol2.for h3{color:#1f7a45}.df-kol2.mot h3{color:#b4581a}
+.df-nytt{font-size:11px;font-weight:800;color:#b4581a;background:#fdf0e3;border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:1px;white-space:nowrap}
+.df-tva .df-r{border-top-color:#f1eee6}
+.card .df-jmf-box{border:0;padding:0;margin-top:0}
+@media(max-width:700px){.df-hero{padding:18px;border-radius:18px}.df-lopp{font-size:21px}.df-dom{grid-template-columns:1fr;gap:12px}.df-odds{align-items:flex-start;text-align:left}}
+html[data-tema="mork"] .df-kol2{background:#1c2420}html[data-tema="mork"] .df-kol2.inre{background:none}html[data-tema="mork"] .df-nytt{background:#3a2a1c;color:#f0b27a}
+html[data-tema="mork"] .df-hero{background:#0f241c}
+.hk-vald{margin-top:12px;padding:12px 14px;border-radius:14px;background:#f7f5ef}
+html[data-tema="mork"] .hk-vald{background:#202a25}
