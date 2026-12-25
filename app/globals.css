@@ -282,9 +282,9 @@ html[data-tema="mork"] .df-jmf .kom{color:#f0b27a}html[data-tema="mork"] .df-tk{
 .df-f em{font-style:normal;text-transform:none;letter-spacing:0;background:#e8833a;color:#fff;border-radius:999px;padding:0 6px;font-size:10.5px}
 .df-f b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .df-f.ny{background:#fff7ef}.df-f.ny b{color:#8a3b0a}
-.df-neutral{margin-top:12px;background:#f7f6f1;border-radius:12px;padding:10px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));column-gap:20px}
+.df-neutral{margin-top:12px;font-size:13.5px;color:#5b6b63}.df-neutral summary{cursor:pointer;list-style:none}.df-neutral summary::-webkit-details-marker{display:none}.df-neutral summary::after{content:' · visa siffror';color:#8a958f;font-size:12.5px}.df-neutral[open] summary::after{content:' · dölj'}.df-neutral[open]{padding-bottom:4px}
 .df-neutral-rub{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#5b6b63;margin-bottom:4px}
-.df-nr{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(0,0,0,.05);font-size:13.5px}.df-nr span{color:#5b6b63;font-size:12.5px;text-align:right}
+.df-nr{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(0,0,0,.05);font-size:13px;max-width:640px}.df-nr span:last-child{color:#8a958f;text-align:right}
 .df-neu .df-p{min-width:18px;height:18px;font-size:11px;vertical-align:-3px}
 html[data-tema="mork"] .df-fakta{background:#2b3631;border-color:#2b3631}html[data-tema="mork"] .df-f{background:#1c2420}html[data-tema="mork"] .df-f.ny{background:#2e241a}
 html[data-tema="mork"] .df-f.ny b{color:#f0b27a}html[data-tema="mork"] .df-neutral{background:#202a25}html[data-tema="mork"] .df-nr span{color:#a9b8b0}

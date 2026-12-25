@@ -152,10 +152,10 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
         </div>
       </div>}
       {a?.neutral.length > 0 && (
-        <div className="df-neutral">
-          <div className="df-neutral-rub">Spelar ingen tydlig roll</div>
-          {a.neutral.map((r) => <div key={r.k} className="df-nr"><b>{r.etikettText}</b><span>{r.stat}</span></div>)}
-        </div>
+        <details className="df-neutral">
+          <summary>Spelar ingen tydlig roll: {a.neutral.map((r) => r.etikettText.split(' · ').join(', ')).join(', ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}</summary>
+          {a.neutral.map((r) => <div key={r.k} className="df-nr"><span>{r.etikettText.split(' · ').join(', ')}</span><span>{r.stat.replace(' · samma starter', '')}</span></div>)}
+        </details>
       )}
       <div className="df-neu">Rutorna är placeringarna när villkoret gällde, senaste först: <span className="df-p ok">1</span> topp 3, <span className="df-p gal">g</span> galopp, <span className="df-p">0</span> utanför pris. Varje villkor jämförs med hästens starter utan det.</div>
 
