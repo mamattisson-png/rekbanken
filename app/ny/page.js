@@ -99,7 +99,11 @@ export default function Anteckningar() {
   }, [spelId, spel]);
 
   useEffect(() => {
-    if (laddat.current && spelId) localStorage.setItem('utkast2:' + spelId, JSON.stringify({ text, rank, procent }));
+    if (!laddat.current || !spelId) return;
+    // Bara öppnat, inget skrivet: spara inget utkast (annars låses rankningen på Omgång i onödan)
+    const tomt = spel && !Object.keys(rank || {}).length && !Object.keys(procent || {}).length && !tolka(text || '', spel).some((r) => String(r.comment || '').trim());
+    if (tomt && sparad === null) { localStorage.removeItem('utkast2:' + spelId); return; }
+    localStorage.setItem('utkast2:' + spelId, JSON.stringify({ text, rank, procent }));
   }, [text, rank, procent, spelId]);
 
   const rader = useMemo(() => (spel ? medRank(tolka(text, spel), rank, spel) : []), [text, rank, spel]);

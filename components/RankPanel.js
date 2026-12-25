@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { mall, tillState, andraIText, rankOrdning, placeraIOrdning } from '@/lib/anteckning';
+import { mall, tillState, andraIText, rankOrdning, placeraIOrdning, tolka } from '@/lib/anteckning';
 import { betygFor, fmtProcent } from '@/lib/rek';
 import { sparaAnteckning } from '@/lib/sparaAnteckning';
 
@@ -27,7 +27,11 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
       setText(t); setRank(data?.meta?.rank || {}); setProcent(data?.meta?.procent || {});
       try {
         const u = JSON.parse(localStorage.getItem('utkast2:' + spel.id) || 'null');
-        if (u && (!data || u.text !== data.text || !lika(u.rank, data.meta?.rank) || !lika(u.procent, data.meta?.procent))) setLast('Du har osparade ändringar i Ny rek för den här omgången. Spara där först, så går rankningen att ändra här.');
+        // Ett utkast utan egen text, rankning eller procent (bara den tomma mallen) räknas inte
+        const tomt = u && !Object.keys(u.rank || {}).length && !Object.keys(u.procent || {}).length
+          && !tolka(u.text || '', spel).some((r) => String(r.comment || '').trim());
+        if (tomt) localStorage.removeItem('utkast2:' + spel.id);
+        else if (u && (!data || u.text !== data.text || !lika(u.rank, data.meta?.rank) || !lika(u.procent, data.meta?.procent))) setLast('Du har osparade ändringar i Ny rek för den här omgången. Spara där först, så går rankningen att ändra här.');
       } catch {}
     });
   }, [spel?.id]); // inte hela spel-objektet: det byts varannan minut när startlistan uppdateras
@@ -84,7 +88,18 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
         <div style={{ flex: 1, height: 5, background: '#ebe8df', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: Math.min(100, summa) + '%', height: '100%', background: summa === 100 ? '#16352a' : '#e8833a' }} /></div>
         <span>{summa === 100 ? 'Klart' : summa < 100 ? `${100 - summa} % kvar` : `${summa - 100} % för mycket`}</span>
       </div>
-      {last && <div className="msg" style={{ margin: '10px 12px 0', fontSize: 13 }}>{last}</div>}
+      {last && (
+        <div className="msg" style={{ margin: '10px 12px 0', fontSize: 13 }}>
+          {last}
+          <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+            <Link href={`/ny?game=${encodeURIComponent(spel.id)}${date ? '&date=' + date : ''}`} className="btn alt" style={{ padding: '5px 10px', fontSize: 12.5 }}>Öppna Ny rek</Link>
+            <button type="button" className="btn alt" style={{ padding: '5px 10px', fontSize: 12.5 }}
+              onClick={() => { if (confirm('Släng de osparade ändringarna i Ny rek och ranka här i stället?')) { localStorage.removeItem('utkast2:' + spel.id); setLast(''); } }}>
+              Släng utkastet och ranka här
+            </button>
+          </div>
+        </div>
+      )}
       <div className="rankrad rubrikrad" style={{ padding: '8px 16px 4px' }}>
         <span style={{ width: 24 }}>Rank</span><span style={{ width: 18 }} /><span style={{ flex: 1 }}>Häst</span><span style={{ width: 44, textAlign: 'right' }}>Spelad</span><span style={{ width: 52, textAlign: 'center' }}>Din %</span><span style={{ width: 34, textAlign: 'center' }}>Värde</span><span style={{ width: 22 }} />
       </div>
