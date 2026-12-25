@@ -354,7 +354,7 @@ export default function Omgang() {
                             </span>
                             {list.some((r) => r.annanStavning) && <span style={{ fontSize: 12, color: '#8a3b0a' }}>(även stavat ”{list.find((r) => r.annanStavning).horse}”)</span>}
                           </div>
-                          <div style={{ lineHeight: 1.45 }}>”{last.comment}”</div>
+                          {last.comment?.trim() && <div style={{ lineHeight: 1.45 }}>”{last.comment}”</div>}
                           {list.length > 1 && <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontSize: 14 }}>Visa alla {list.length} rekar →</Link>}
                         </>
                       ) : (
@@ -364,7 +364,7 @@ export default function Omgang() {
                         <div className="annan" style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8 }}>
                           <span className="fran">Från {andras[0].forfattare}</span>
                           <span className="muted" style={{ fontSize: 13, marginLeft: 8 }}>{fmtDate(andras[0].race_date)}{skrivenText(andras[0]) ? ' · ' + skrivenText(andras[0]) : ''}{andras.length > 1 ? ` · ${andras.length} rekar från andra` : ''}</span>
-                          <div style={{ fontSize: 14, marginTop: 4 }}>”{andras[0].comment}”</div>
+                          {andras[0].comment?.trim() && <div style={{ fontSize: 14, marginTop: 4 }}>”{andras[0].comment}”</div>}
                         </div>
                       )}
                     </div>
