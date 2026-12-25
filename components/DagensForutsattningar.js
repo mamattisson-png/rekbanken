@@ -133,7 +133,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
       ) : (
         <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <b style={{ fontSize: 14 }}>Jämför med ett tidigare lopp</b>
-          <select defaultValue="" onChange={(e) => { const s = medVader[Number(e.target.value)]; if (s) valjJamfor?.(s); }} style={{ fontSize: 14, padding: '5px 8px', borderRadius: 8, border: '1px solid #d9d5c8', background: 'transparent', color: 'inherit', maxWidth: '100%' }}>
+          <select defaultValue="" onChange={(e) => { const s = medVader[Number(e.target.value)]; if (s) valjJamfor?.(s); }} style={{ fontSize: 14, padding: '5px 8px', borderRadius: 8, border: '1px solid #d9d5c8', background: 'transparent', color: 'inherit', width: 'auto', maxWidth: '100%' }}>
             <option value="" disabled>Välj lopp…</option>
             {medVader.slice(0, 20).map((s, i) => (
               <option key={s.race_id || i} value={i}>{s.datum} · {s.bana} · {placering(s) === 'g' ? 'galopp' : placering(s) ? placering(s) + ':a' : s.res}{s.tillagg > 0 ? ` · +${s.tillagg} m` : ''}</option>
