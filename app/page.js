@@ -70,14 +70,39 @@ export default function Omgang() {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    if (q.get('date')) setDate(q.get('date'));
-    fran.current = { game: q.get('game'), avd: Number(q.get('avd')) || null };
+    // En flik som stått öppen sedan en tidigare dag har kvar den dagens adress. Då visas dagens omgång i stället.
+    let gammal = false;
+    try {
+      const v = JSON.parse(sessionStorage.getItem('senaste-omgang') || 'null');
+      gammal = !!(v?.dag && v.dag !== idag() && q.get('date') && v.url?.includes('date=' + q.get('date')));
+    } catch {}
+    if (q.get('date') && !gammal) setDate(q.get('date'));
+    fran.current = gammal ? { game: null, avd: null } : { game: q.get('game'), avd: Number(q.get('avd')) || null };
     setRedo(true);
     const saved = localStorage.getItem('startlista');
     if (saved) { setText(saved); setEditing(false); }
     if (localStorage.getItem('omgang-mode') === 'paste') setMode('paste');
   }, []);
   useEffect(() => { localStorage.setItem('omgang-mode', mode); }, [mode]);
+
+  // Står appen öppen över midnatt: hoppa till dagens datum när den visas igen,
+  // om du inte själv har valt en annan dag
+  useEffect(() => {
+    let startdag = idag();
+    const kolla = () => {
+      if (document.visibilityState !== 'visible') return;
+      const nu = idag();
+      if (nu === startdag) return;
+      setDate((d) => (d === startdag ? (fran.current = { game: null, avd: null }, nu) : d));
+      startdag = nu;
+    };
+    // Klick på Omgång eller loggan när du redan står på Omgång: tillbaka till idag
+    const tillIdag = () => { fran.current = { game: null, avd: null }; setDate(idag()); startdag = idag(); };
+    window.addEventListener('omgang-idag', tillIdag);
+    document.addEventListener('visibilitychange', kolla);
+    window.addEventListener('focus', kolla);
+    return () => { window.removeEventListener('omgang-idag', tillIdag); document.removeEventListener('visibilitychange', kolla); window.removeEventListener('focus', kolla); };
+  }, []);
 
   // Travdatabasen: fyll i de senaste dagarna i bakgrunden, en gång per besök
   useEffect(() => {
@@ -138,7 +163,7 @@ export default function Omgang() {
     if (!redo) return;
     const url = mode === 'atg' && spelId ? `/?date=${date}&game=${encodeURIComponent(spelId)}&avd=${sel + 1}` : '/';
     if (window.location.pathname + window.location.search !== url) window.history.replaceState(window.history.state, '', url);
-    try { sessionStorage.setItem('senaste-omgang', url); } catch {}
+    try { sessionStorage.setItem('senaste-omgang', JSON.stringify({ url, dag: idag() })); } catch {}
   }, [redo, mode, date, spelId, sel]);
 
   // Uppdatera startlistan (strykningar, resultat) varannan minut

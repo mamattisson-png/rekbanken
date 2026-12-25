@@ -28,7 +28,13 @@ export default function Shell({ children }) {
 
   // Länken Omgång tar dig tillbaka till den omgång och avdelning du senast tittade på
   const [omgangUrl, setOmgangUrl] = useState('/');
-  useEffect(() => { try { setOmgangUrl(sessionStorage.getItem('senaste-omgang') || '/'); } catch {} }, [path]);
+  // Sparades adressen en tidigare dag gäller den inte längre: då öppnas dagens omgång.
+  useEffect(() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem('senaste-omgang') || 'null');
+      setOmgangUrl(v?.url && v.dag === new Date().toLocaleDateString('sv-SE') ? v.url : '/');
+    } catch { setOmgangUrl('/'); }
+  }, [path]);
 
   // Räknar sidbyten i appen, så att tillbakapilen vet om det finns en föregående sida
   useEffect(() => {
@@ -59,9 +65,9 @@ export default function Shell({ children }) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
         )}
-        <Link href="/" className="logo">Rekbanken</Link>
+        <Link href="/" className="logo" onClick={() => { if (path === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Rekbanken</Link>
         <nav>
-          <Link href={omgangUrl} className={path === '/' ? 'on' : ''}>Omgång</Link>
+          <Link href={omgangUrl} className={path === '/' ? 'on' : ''} onClick={() => { if (path === '/' && omgangUrl === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Omgång</Link>
           <Link href="/ny" className={on('/ny')}>Ny rek</Link>
           <Link href="/sok" className={on('/sok')}>Sök</Link>
           <Link href="/uppfoljning" className={on('/uppfoljning')}>Uppföljning</Link>
