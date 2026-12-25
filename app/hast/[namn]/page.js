@@ -1,4 +1,5 @@
 'use client';
+import { FetText } from '@/components/RikText';
 import { use, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -239,7 +240,7 @@ export default function Hast({ params }) {
                     ) : null;
                   })()}
                   <div style={{ fontSize: 13, marginTop: 6 }}>
-                    {v.rek ? <>{v.rek.forfattare ? `${v.rek.forfattare}: ` : 'Din rek: '}”{v.rek.comment}”</> : v.utanRek || !v.rek ? 'Ingen rek för den här starten.' : ''}
+                    {v.rek ? <>{v.rek.forfattare ? `${v.rek.forfattare}: ` : 'Din rek: '}”<FetText text={v.rek.comment} />”</> : v.utanRek || !v.rek ? 'Ingen rek för den här starten.' : ''}
                   </div>
                 </div>
               );
@@ -363,7 +364,7 @@ export default function Hast({ params }) {
                       </div>
                     ) : (
                       <>
-                        <p style={{ margin: '8px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{r.comment}</p>
+                        <p style={{ margin: '8px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}><FetText text={r.comment} /></p>
                         <div className="flex" style={{ justifyContent: 'space-between', marginTop: 6 }}>
                           <span className="muted" style={{ fontSize: 13 }}>
                             {[r.spar && `Spår ${r.spar}`, r.startmetod, r.distans && `${r.distans} m`, r.spelprocent != null && `Spelad ${fmtProcent(r.spelprocent)}`].filter(Boolean).join(' · ')}

@@ -1,5 +1,6 @@
 'use client';
 import Tillbaka from '@/components/Tillbaka';
+import RikText from '@/components/RikText';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -123,7 +124,7 @@ export default function Anteckningar() {
   const pct = (nr) => procent[lopp.avd + ':' + nr] || 0;
   const summa = ordning.reduce((t, o) => t + pct(o.h.nr), 0);
 
-  const folj = () => { const el = ruta.current; if (el && spel) setAvd(avdVid(el.value, el.selectionStart)); };
+
 
   // Flyttar en häst till grupp g (null = ej rankad), före häst foreNr eller sist i gruppen
   function placera(nr, g, foreNr) {
@@ -243,16 +244,17 @@ export default function Anteckningar() {
         <div className="nyrek-layout" data-flik={flik} style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 16, alignItems: 'flex-start' }}>
           {/* Dokumentet */}
           <section className="card nyrek-dok" style={{ flex: '999 1 560px', minWidth: 0, overflow: 'hidden' }}>
-            <textarea
+            <div className="rt-verktyg">
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); ruta.current?.fet(); }} title="Fet stil (Ctrl+B)"><b>B</b></button>
+              <span className="muted" style={{ fontSize: 12.5 }}>Markera text och tryck B eller Ctrl+B för fet stil. Hästnamnen blir feta av sig själva.</span>
+            </div>
+            <RikText
               ref={ruta}
               value={text}
-              onChange={(e) => { setText(e.target.value); folj(); }}
-              onSelect={folj}
-              onClick={folj}
-              onKeyUp={folj}
+              onChange={(t) => setText(t)}
+              onMarkor={(pos) => { if (pos != null && spel) setAvd(avdVid(text, pos)); }}
               onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); spara(); } }}
-              spellCheck={false}
-              style={{ border: 0, borderRadius: 0, minHeight: '75vh', fontSize: 16, lineHeight: 1.7, padding: '22px 26px', resize: 'vertical', display: 'block' }}
+              style={{ minHeight: '75vh', fontSize: 16, lineHeight: 1.7, padding: '22px 26px', outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
             />
             <div className="flex" style={{ padding: '12px 16px', borderTop: '1px solid #ebe8df', justifyContent: 'space-between' }}>
               <div className="flex nyrek-knappar">

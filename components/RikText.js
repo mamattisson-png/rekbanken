@@ -1,0 +1,130 @@
+'use client';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+
+// Fri textruta som klarar fet stil. Texten sparas som vanlig text där fet stil skrivs **så här**.
+// Hästnamnen på rader som "3. Glory Forever - ..." visas alltid i fet stil (bara på skärmen, inte i texten).
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const RE_HAST = /^(\s*\d{1,2}\s*[.)]\s*)(.*?)(\s[-–](?:\s|$).*|$)/;
+
+function fet(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+function radHtml(rad) {
+  if (!rad) return '<br>';
+  const m = rad.match(RE_HAST);
+  if (m && m[2].trim()) return esc(m[1]) + '<b class="rt-hast">' + fet(m[2]) + '</b>' + fet(m[3]);
+  return fet(rad);
+}
+export function tillHtml(text) { return String(text || '').split('\n').map((r) => '<div>' + radHtml(r) + '</div>').join(''); }
+
+// DOM -> text med **fet**
+function nodText(n) {
+  if (n.nodeType === 3) return n.nodeValue.replace(/\u00a0/g, ' ');
+  if (n.nodeName === 'BR') return '';
+  let inne = '';
+  for (const c of n.childNodes) inne += nodText(c);
+  const arFet = (n.nodeName === 'STRONG' || n.nodeName === 'B' || (n.style && (n.style.fontWeight === 'bold' || Number(n.style.fontWeight) >= 600))) && !n.classList?.contains('rt-hast');
+  return arFet && inne.trim() ? '**' + inne + '**' : inne;
+}
+function lasText(rot) {
+  const rader = [];
+  let lös = '';
+  for (const c of rot.childNodes) {
+    if (c.nodeName === 'DIV' || c.nodeName === 'P') { if (lös) { rader.push(lös); lös = ''; } rader.push(nodText(c)); }
+    else if (c.nodeName === 'BR') { rader.push(lös); lös = ''; }
+    else lös += nodText(c);
+  }
+  if (lös || !rader.length) rader.push(lös);
+  return rader.join('\n').replace(/\*\*\*\*/g, '');
+}
+
+// Markören som (radindex, tecken in i raden) i den synliga texten
+function hamtaMarkor(rot) {
+  const sel = window.getSelection();
+  if (!sel.rangeCount || !rot.contains(sel.anchorNode)) return null;
+  let rad = sel.anchorNode;
+  while (rad && rad.parentNode !== rot) rad = rad.parentNode;
+  if (!rad) return null;
+  const idx = [...rot.childNodes].indexOf(rad);
+  const r = document.createRange(); r.selectNodeContents(rad); r.setEnd(sel.anchorNode, sel.anchorOffset);
+  return { idx, pos: r.toString().length };
+}
+function sattMarkor(rot, m) {
+  if (!m) return;
+  const rad = rot.childNodes[Math.min(m.idx, rot.childNodes.length - 1)];
+  if (!rad) return;
+  const w = document.createTreeWalker(rad, NodeFilter.SHOW_TEXT);
+  let kvar = m.pos, n, sist = null;
+  while ((n = w.nextNode())) { sist = n; if (kvar <= n.length) break; kvar -= n.length; }
+  const r = document.createRange();
+  if (n) r.setStart(n, Math.max(0, kvar)); else if (sist) r.setStart(sist, sist.length); else r.setStart(rad, 0);
+  r.collapse(true);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+}
+// Synlig position i hela texten (för att veta vilken avdelning man skriver i)
+function synligPos(rot) {
+  const m = hamtaMarkor(rot);
+  if (!m) return null;
+  const rader = lasText(rot).split('\n');
+  let p = 0;
+  for (let i = 0; i < m.idx && i < rader.length; i++) p += rader[i].length + 1;
+  return p + m.pos;
+}
+
+const RikText = forwardRef(function RikText({ value, onChange, onMarkor, onKeyDown, style }, ref) {
+  const el = useRef(null);
+  const senast = useRef(null); // texten vi själva skickade senast
+  const timer = useRef(null);
+
+  useImperativeHandle(ref, () => ({ fet: () => { el.current?.focus(); document.execCommand('bold'); skicka(); }, get el() { return el.current; } }));
+
+  // Ny text utifrån (byte av omgång, ändring från panelen): rita om och behåll markören
+  useEffect(() => {
+    if (!el.current || value === senast.current) return;
+    const m = document.activeElement === el.current ? hamtaMarkor(el.current) : null;
+    el.current.innerHTML = tillHtml(value);
+    senast.current = value;
+    if (m) sattMarkor(el.current, m);
+  }, [value]);
+
+  function skicka() {
+    const t = lasText(el.current);
+    senast.current = t;
+    onChange(t);
+    onMarkor?.(synligPos(el.current));
+    // Rita om en stund efter att man slutat skriva, så att nya hästnamn blir feta
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      if (!el.current) return;
+      const m = hamtaMarkor(el.current);
+      const nu = lasText(el.current);
+      el.current.innerHTML = tillHtml(nu);
+      senast.current = nu;
+      if (m) sattMarkor(el.current, m);
+    }, 900);
+  }
+
+  return (
+    <div
+      ref={el}
+      className="rik-text"
+      contentEditable
+      suppressContentEditableWarning
+      spellCheck={false}
+      onInput={skicka}
+      onKeyUp={() => onMarkor?.(synligPos(el.current))}
+      onClick={() => onMarkor?.(synligPos(el.current))}
+      onKeyDown={(e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); document.execCommand('bold'); skicka(); return; }
+        onKeyDown?.(e);
+      }}
+      onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); }}
+      style={style}
+    />
+  );
+});
+export default RikText;
+
+// Visar text med **fet** som fet stil, t.ex. i rekar på Omgång och hästkortet
+export function FetText({ text }) {
+  const delar = String(text || '').split(/(\*\*.+?\*\*)/g);
+  return <>{delar.map((d, i) => (/^\*\*.+\*\*$/.test(d) ? <strong key={i}>{d.slice(2, -2)}</strong> : d))}</>;
+}
