@@ -302,6 +302,12 @@ export default function Hast({ params }) {
           </section>
       </div>
 
+      {!(dbStarter && nasta !== undefined) && (
+        <section className="card pad" style={{ marginTop: 14 }}>
+          <div style={{ fontWeight: 700, fontSize: 18 }}>Dagens lopp</div>
+          <div className="muted" style={{ fontSize: 14, marginTop: 6 }}>Hämtar hästens lopp idag och de närmaste dagarna…</div>
+        </section>
+      )}
       {dbStarter && nasta !== undefined && (
         <div style={{ marginTop: 14 }}>
           <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} stangJamfor={() => setJamfor(null)} valjJamfor={setJamfor} />
