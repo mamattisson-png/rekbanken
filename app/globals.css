@@ -274,3 +274,17 @@ html[data-tema="mork"] .df-lika{background:#25302b}
 @media(max-width:700px){.df-jmf-grid{grid-template-columns:minmax(0,1fr)}.df-jmf{font-size:12.5px}.df-jmf td,.df-jmf th{padding:5px 4px}.df-jmf-lista{flex-direction:row;overflow-x:auto;scrollbar-width:none}.df-jmf-val{grid-template-columns:auto auto;white-space:nowrap}.df-jmf-val .bana{display:none}.df-jmf td.tk .kom{display:block;margin:2px 0 0}}
 html[data-tema="mork"] .df-jmf-val:hover{background:#25302b}html[data-tema="mork"] .df-jmf-val.vald{background:#2f8a55}
 html[data-tema="mork"] .df-jmf .kom{color:#f0b27a}html[data-tema="mork"] .df-tk{background:#34403a;color:#dfe8e2}
+
+.df-res{margin-left:10px;font-size:13px;font-weight:800;background:#dcefe3;color:#14532d;border-radius:999px;padding:3px 10px;vertical-align:3px}
+.df-fakta{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:#ebe8df;border:1px solid #ebe8df;border-radius:12px;overflow:hidden;margin:12px 0 16px}
+.df-f{background:#fff;padding:8px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.df-f span{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#8a958f;display:flex;gap:6px;align-items:center}
+.df-f em{font-style:normal;text-transform:none;letter-spacing:0;background:#e8833a;color:#fff;border-radius:999px;padding:0 6px;font-size:10.5px}
+.df-f b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.df-f.ny{background:#fff7ef}.df-f.ny b{color:#8a3b0a}
+.df-neutral{margin-top:12px;background:#f7f6f1;border-radius:12px;padding:10px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));column-gap:20px}
+.df-neutral-rub{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#5b6b63;margin-bottom:4px}
+.df-nr{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(0,0,0,.05);font-size:13.5px}.df-nr span{color:#5b6b63;font-size:12.5px;text-align:right}
+.df-neu .df-p{min-width:18px;height:18px;font-size:11px;vertical-align:-3px}
+html[data-tema="mork"] .df-fakta{background:#2b3631;border-color:#2b3631}html[data-tema="mork"] .df-f{background:#1c2420}html[data-tema="mork"] .df-f.ny{background:#2e241a}
+html[data-tema="mork"] .df-f.ny b{color:#f0b27a}html[data-tema="mork"] .df-neutral{background:#202a25}html[data-tema="mork"] .df-nr span{color:#a9b8b0}

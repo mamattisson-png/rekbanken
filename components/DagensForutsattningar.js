@@ -108,30 +108,35 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
   if (!a && !o) return <ResultatUppdelat starter={starter} />;
 
   const nyaK = new Set((a?.nytt || []).map((x) => x.k));
-  const chips = idag ? [
-    [idag.resultat && `Resultat: ${/^\d+$/.test(idag.resultat) ? idag.resultat + ':a' : idag.resultat}`, false],
-    [idag.bana, false],
-    [idag.distans && `${idag.distans.toLocaleString('sv-SE')} m`, nyaK.has('dist')],
-    [idag.startmetod && idag.startmetod + 'start', nyaK.has('metod')],
-    [idag.spar && `Spår ${idag.spar} · ${idag.tillagg ? `+${idag.tillagg} m tillägg` : 'inget tillägg'}`, nyaK.has('spar') || nyaK.has('tillagg')],
-    [idag.kusk, nyaK.has('kusk')],
-    [underlagText(idag.underlag), nyaK.has('underlag')],
-    [skorText(idag.skor), nyaK.has('skor')],
-    [idag.vagn, nyaK.has('vagn')],
-    [idagVader && `${idagVader.regn >= 1 ? '🌧 Regn' : 'Uppehåll'} ${grad(idagVader.temp)}`, false],
-    [idag.klass_max && `Klass ≤ ${kr(idag.klass_max)}`, nyaK.has('klass')]
-  ].filter((c) => c[0]) : [];
+  // Dagens villkor som en tydlig tabell: rubrik, värde, och om det är nytt
+  const fakta = idag ? [
+    ['Bana', idag.bana, false],
+    ['Distans', idag.distans && `${idag.distans.toLocaleString('sv-SE')} m`, nyaK.has('dist')],
+    ['Start', idag.startmetod && idag.startmetod + 'start', nyaK.has('metod')],
+    ['Spår', idag.spar && `${idag.spar}${idag.tillagg ? `, +${idag.tillagg} m` : ', inget tillägg'}`, nyaK.has('spar') || nyaK.has('tillagg')],
+    ['Kusk', idag.kusk, nyaK.has('kusk')],
+    ['Underlag', underlagText(idag.underlag), nyaK.has('underlag')],
+    ['Skor', skorText(idag.skor), nyaK.has('skor')],
+    ['Vagn', idag.vagn, nyaK.has('vagn')],
+    ['Väder', idagVader && `${idagVader.regn >= 1 ? 'Regn' : 'Uppehåll'}, ${grad(idagVader.temp)}`, false],
+    ['Klass', idag.klass_max && `≤ ${kr(idag.klass_max)}`, nyaK.has('klass')]
+  ].filter((c) => c[1]) : [];
+  const resultat = idag?.resultat && (/^\d+$/.test(idag.resultat) ? idag.resultat + ':a' : idag.resultat);
   const datumText = idag && new Date(idag.datum + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' });
   const visa = a || o;
 
   return (
     <section className="card pad df" id="forutsattningar">
       <div className="df-rub">
-        <div style={{ fontWeight: 700, fontSize: 18 }}>{idag ? (idag.resultat ? 'Dagens lopp (kört) och förutsättningarna' : 'Dagens lopp och förutsättningar') : 'Hästens framgång'}</div>
-        <span className="muted" style={{ fontSize: 13 }}>{idag ? `${datumText} · ${idag.bana} ${idag.avd || ''}` : `${visa.antal} starter senaste året · ingen anmäld start just nu`}</span>
+        <div style={{ fontWeight: 700, fontSize: 18 }}>{idag ? 'Dagens lopp' : 'Hästens framgång'}{resultat && <span className="df-res">Kört · {resultat}</span>}</div>
+        <span className="muted" style={{ fontSize: 13 }}>{idag ? `${datumText} · ${idag.avd || ''} · jämfört med ${visa.antal} starter senaste året` : `${visa.antal} starter senaste året · ingen anmäld start just nu`}</span>
       </div>
-      {chips.length > 0 && (
-        <div className="df-forut">{chips.map(([t, ny], i) => <span key={i} className={'df-fp' + (ny ? ' ny' : '')}>{t}{ny ? ' · ny' : ''}</span>)}</div>
+      {fakta.length > 0 && (
+        <div className="df-fakta">
+          {fakta.map(([rub, v, ny]) => (
+            <div key={rub} className={'df-f' + (ny ? ' ny' : '')}><span>{rub}{ny && <em>nytt</em>}</span><b>{v}</b></div>
+          ))}
+        </div>
       )}
       {a && !a.gynnar.length && !a.missgynnar.length && (
         <div className="df-lika">Inget av dagens villkor sticker ut. Hästen har gått ungefär lika oavsett villkor: topp 3 i {a.topp3Alla} av {a.antal}, snittplacering {a.snittAlla}.</div>
@@ -146,10 +151,13 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, stangJam
           {visa.missgynnar.length ? visa.missgynnar.map((r) => <Rad key={r.k} r={r} />) : <div className="df-rt">Inget av dagens villkor har gått tydligt sämre än vanligt.</div>}
         </div>
       </div>}
-      <div className="df-neu">
-        {a?.neutral.length > 0 && <>Spelar ingen tydlig roll: {a.neutral.map((r, i) => <span key={r.k}>{i ? ' · ' : ''}<b>{r.etikettText}</b> ({r.stat})</span>)}. </>}
-        Rutorna visar placeringarna när villkoret gällde, senaste först. Villkoret jämförs med hästens starter utan det. Grönt = topp 3, rött g = galopp, 0 = utanför pris. En topp 3 från tillägg räknas som en stark insats, även om hästen inte vann. Bygger på {visa.antal} starter senaste året.
-      </div>
+      {a?.neutral.length > 0 && (
+        <div className="df-neutral">
+          <div className="df-neutral-rub">Spelar ingen tydlig roll</div>
+          {a.neutral.map((r) => <div key={r.k} className="df-nr"><b>{r.etikettText}</b><span>{r.stat}</span></div>)}
+        </div>
+      )}
+      <div className="df-neu">Rutorna är placeringarna när villkoret gällde, senaste först: <span className="df-p ok">1</span> topp 3, <span className="df-p gal">g</span> galopp, <span className="df-p">0</span> utanför pris. Varje villkor jämförs med hästens starter utan det.</div>
 
       {a?.nytt.length > 0 && (
         <div className="df-trend">
