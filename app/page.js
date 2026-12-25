@@ -8,7 +8,7 @@ import { sparStatistik, MIN_SPAR, procent } from '@/lib/travstat';
 import { sparaOdds, oddsHistorik, forandring } from '@/lib/oddshistorik';
 import { atgLopp } from '@/lib/atglank';
 import { rekarFor } from '@/lib/namn';
-import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad } from '@/lib/rek';
+import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad, skrivenText } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
 import OmgangInsikter from '@/components/OmgangInsikter';
 import { fyllI, fyllKommande } from '@/lib/travdata';
@@ -350,7 +350,7 @@ export default function Omgang() {
                             {last.rating && <span className={ratingClass(last.rating)}>{bokstav(last.rating)}</span>}
                             {last.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {last.rank}</span>}
                             <span className="muted" style={{ fontSize: 13 }}>
-                              {list.length} {list.length === 1 ? 'rek' : 'rekar'} · senast {fmtDate(last.race_date)}{last.track ? ' · ' + last.track : ''}
+                              {list.length} {list.length === 1 ? 'rek' : 'rekar'} · senast lopp {fmtDate(last.race_date)}{last.track ? ' · ' + last.track : ''}{skrivenText(last) ? ' · ' + skrivenText(last) : ''}
                             </span>
                             {list.some((r) => r.annanStavning) && <span style={{ fontSize: 12, color: '#8a3b0a' }}>(även stavat ”{list.find((r) => r.annanStavning).horse}”)</span>}
                           </div>
@@ -363,7 +363,7 @@ export default function Omgang() {
                       {andras.length > 0 && (
                         <div className="annan" style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8 }}>
                           <span className="fran">Från {andras[0].forfattare}</span>
-                          <span className="muted" style={{ fontSize: 13, marginLeft: 8 }}>{fmtDate(andras[0].race_date)}{andras.length > 1 ? ` · ${andras.length} rekar från andra` : ''}</span>
+                          <span className="muted" style={{ fontSize: 13, marginLeft: 8 }}>{fmtDate(andras[0].race_date)}{skrivenText(andras[0]) ? ' · ' + skrivenText(andras[0]) : ''}{andras.length > 1 ? ` · ${andras.length} rekar från andra` : ''}</span>
                           <div style={{ fontSize: 14, marginTop: 4 }}>”{andras[0].comment}”</div>
                         </div>
                       )}

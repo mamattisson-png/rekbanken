@@ -1,5 +1,5 @@
 'use client';
-import { bokstav } from '@/lib/rek';
+import { bokstav, skrivenText } from '@/lib/rek';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -66,7 +66,7 @@ function Stream() {
     if (!spel) return;
     const keys = [...new Set(spel.lopp.flatMap((l) => l.hastar.map((h) => h.key)))];
     rekarFor(keys, {
-      kolumner: 'horse_kort, horse, race_date, track, comment, result, source, forfattare, odds',
+      kolumner: 'horse_kort, horse, race_date, track, comment, result, source, forfattare, odds, created_at',
       filter: (q) => q.neq('source', 'app:' + gameId)
     }).then((by) => setHist(Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v.slice(0, 2)]))));
   }, [spel, gameId]);
@@ -196,7 +196,7 @@ function Stream() {
                   {historik.length ? historik.map((x, k) => (
                     <div key={k} style={{ flex: 1, minWidth: 0, background: '#0f241c', borderRadius: 18, padding: '20px 24px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 20, color: '#a9bdb3' }}>
-                        <span>{x.forfattare ? <b style={{ color: '#9cc0f0' }}>Från {x.forfattare} · </b> : null}{fmtDate(x.race_date)}{x.track ? ' · ' + x.track : ''}</span>
+                        <span>{x.forfattare ? <b style={{ color: '#9cc0f0' }}>Från {x.forfattare} · </b> : null}{fmtDate(x.race_date)}{x.track ? ' · ' + x.track : ''}{skrivenText(x) ? ' · ' + skrivenText(x) : ''}</span>
                         {x.result && <span style={{ fontWeight: 700, color: resFarg(x.result) }}>{/^\d+$/.test(x.result) ? x.result + ':a' : x.result}{x.odds ? ` · ${fmtOdds(x.odds)}` : ''}</span>}
                       </div>
                       <div style={{ fontSize: 24, lineHeight: 1.4, marginTop: 8, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{x.comment}</div>

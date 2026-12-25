@@ -11,7 +11,7 @@ import { Stam } from '@/components/HastStatistik';
 import DagensForutsattningar from '@/components/DagensForutsattningar';
 import { hastensStarter, startDetaljer } from '@/lib/travstat';
 import { atgLopp } from '@/lib/atglank';
-import { rattaFakta, horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
+import { skrivenText, rattaFakta, horseKey, ratingClass, bokstav, betygFor, GRUPPER, fmtDate, fmtOdds, fmtProcent, fmtPengar } from '@/lib/rek';
 
 const plats = (r) => (/^\d+$/.test(r || '') ? Number(r) : null);
 const topp3 = (r) => plats(r) && plats(r) <= 3;
@@ -184,6 +184,7 @@ export default function Hast({ params }) {
         <div>
           <h1 style={{ fontSize: 'clamp(30px, 6vw, 48px)' }}>{visNamn}</h1>
           {under && <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>{under}</div>}
+          {info?.prispengar != null && <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>{fmtPengar(info.prispengar)}{info?.livet?.starter != null ? ` · ${info.livet.starter} starter: ${info.livet.ettor ?? 0}-${info.livet.tvaor ?? 0}-${info.livet.treor ?? 0}` : ''}</div>}
         </div>
         <div className="flex" style={{ alignItems: 'flex-start' }}>
           <BevakaKnapp kort={horseKey(visNamn)} hast={visNamn} />
@@ -209,103 +210,9 @@ export default function Hast({ params }) {
         </section>
       )}
 
-      {dbStarter && nasta !== undefined && (
-        <div style={{ marginTop: 14 }}>
-          <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} stangJamfor={() => setJamfor(null)} valjJamfor={setJamfor} />
-        </div>
-      )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginTop: 14 }}>
-        <Nyckeltal varde={nyckel.antal} text={`egna rekar${nyckel.sedan ? ' sedan ' + nyckel.sedan : ''}`} />
-        <Nyckeltal varde={nyckel.r1.n ? `${nyckel.r1.vann} av ${nyckel.r1.n}` : '–'} text="gånger Rank 1 och vann" gron={nyckel.r1.vann > 0} />
-        <Nyckeltal varde={nyckel.stark.n ? `${nyckel.stark.topp} av ${nyckel.stark.n}` : '–'} text="gånger A och topp 3" gron={nyckel.stark.topp > 0} />
-        <Nyckeltal varde={info?.prispengar != null ? fmtPengar(info.prispengar).replace(' kr', '') : '–'}
-          text={info?.livet?.starter != null ? `${info.livet.starter} starter: ${info.livet.ettor ?? 0}-${info.livet.tvaor ?? 0}-${info.livet.treor ?? 0}` : 'prispengar'} />
-      </div>
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: 20, alignItems: 'flex-start' }}>
-        <section style={{ flex: '1.2 1 520px', minWidth: 0 }}>
-          <div className="flex" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-            <h2 style={{ margin: 0, fontSize: 20, color: '#16352a' }}>Alla rekar om hästen</h2>
-            <div className="flex">
-              {[['alla', 'Alla'], ['mina', 'Mina'], ['andras', 'Andras']].map(([v, t]) => (
-                <button key={v} className={'chip' + (filter === v ? ' on' : '')} style={{ minHeight: 36 }} onClick={() => setFilter(v)}>{t}</button>
-              ))}
-            </div>
-          </div>
-          {visade.length === 0 && <div className="card pad muted">Inga rekar här ännu.</div>}
-          <div style={{ position: 'relative', paddingLeft: 28 }}>
-            {visade.length > 0 && <div style={{ position: 'absolute', left: 9, top: 8, bottom: 8, width: 2, background: '#dcd8cc' }} />}
-            {visade.map((r) => {
-              const t3 = topp3(r.result);
-              const red = redigerar?.id === r.id;
-              return (
-                <div key={r.id} style={{ position: 'relative', marginBottom: 14 }}>
-                  <div style={{ position: 'absolute', left: -26, top: 16, width: 16, height: 16, borderRadius: '50%', border: '3px solid #f4f2ec',
-                    background: r.forfattare ? '#8fb3e3' : t3 ? '#16352a' : '#b8b2a3' }} />
-                  <article className={'card' + (r.forfattare ? ' annan' : '')} style={{ padding: '14px 18px', ...(r.forfattare ? { borderColor: '#d5e2f3' } : {}) }}>
-                    <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-                      <div><b style={{ color: '#16352a' }}>{fmtDate(r.race_date)}</b> <span className="muted" style={{ fontSize: 13 }}>{[r.track, r.race].filter(Boolean).join(' · ')}</span></div>
-                      {r.result && (
-                        <span style={{ fontWeight: 700, fontSize: 14, padding: '3px 10px', borderRadius: 8,
-                          ...(t3 ? { background: '#dcefe3', color: '#14532d' } : /galopp|disk/.test(r.result) ? { background: '#fbdada', color: '#8b1d1d' } : { background: '#ecebe6', color: '#3d4a44' }) }}>
-                          {plats(r.result) ? `${r.result}:a` : r.result}{r.odds ? ` · ${fmtOdds(r.odds)}` : ''}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex" style={{ gap: 6, marginTop: 8 }}>
-                      {r.forfattare && <span className="fran">Från {r.forfattare}</span>}
-                      {r.rating && <span className={ratingClass(r.rating)}>{bokstav(r.rating)}</span>}
-                      {r.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {r.rank}</span>}
-                    </div>
-                    {red ? (
-                      <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-                        <textarea rows={Math.max(3, (redigerar.comment || '').split('\n').length + 1)} value={redigerar.comment}
-                          onChange={(e) => setRedigerar({ ...redigerar, comment: e.target.value })} style={{ fontSize: 15, lineHeight: 1.5 }} autoFocus />
-                        <div className="flex">
-                          <select value={betygFor(bokstav(redigerar.rating)) || ''} onChange={(e) => setRedigerar({ ...redigerar, rating: e.target.value })} style={{ width: 150, padding: 8 }} aria-label="Bedömning">
-                            <option value="">Ingen grupp</option>
-                            {GRUPPER.map((g) => <option key={g} value={betygFor(g)}>{g}</option>)}
-                          </select>
-                          <select value={redigerar.rank || ''} onChange={(e) => setRedigerar({ ...redigerar, rank: e.target.value })} style={{ width: 120, padding: 8 }} aria-label="Rank">
-                            <option value="">Ingen rank</option>
-                            {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>Rank {i + 1}</option>)}
-                          </select>
-                          <input value={redigerar.result || ''} onChange={(e) => setRedigerar({ ...redigerar, result: e.target.value })} placeholder="Resultat" aria-label="Resultat" style={{ width: 110, padding: 8 }} />
-                          <button className="btn" style={{ minHeight: 40 }} onClick={sparaRedigering} disabled={sparar}>{sparar ? 'Sparar…' : 'Spara'}</button>
-                          <button className="btn alt" style={{ minHeight: 40 }} onClick={() => setRedigerar(null)}>Avbryt</button>
-                          <button onClick={() => taBort(r.id)} style={{ background: 'none', border: 0, color: '#8b1d1d', fontSize: 14, cursor: 'pointer' }}>Ta bort</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <p style={{ margin: '8px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{r.comment}</p>
-                        <div className="flex" style={{ justifyContent: 'space-between', marginTop: 6 }}>
-                          <span className="muted" style={{ fontSize: 13 }}>
-                            {[r.spar && `Spår ${r.spar}`, r.startmetod, r.distans && `${r.distans} m`, r.spelprocent != null && `Spelad ${fmtProcent(r.spelprocent)}`].filter(Boolean).join(' · ')}
-                            {r.annanStavning ? ` · stavat ”${r.horse}”` : ''}
-                          </span>
-                          <span className="flex" style={{ gap: 14 }}>
-                          <DelaRek hast={visNamn} rek={r} />
-                          {dokumentLank(r) ? (
-                            <Link href={dokumentLank(r)} style={{ fontSize: 13 }}>Ändra i dokumentet</Link>
-                          ) : (
-                            <button onClick={() => setRedigerar({ id: r.id, comment: r.comment || '', rating: r.rating || '', rank: r.rank || '', result: r.result || '' })}
-                              style={{ background: 'none', border: 0, color: '#16352a', fontSize: 13, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Ändra</button>
-                          )}
-                          </span>
-                        </div>
-                      </>
-                    )}
-                  </article>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <aside style={{ flex: '1 1 440px', display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          <section className="card pad">
+      <div style={{ marginTop: 16 }}>
+          <section className="card pad hk-form">
+            <div className="hk-form-v">
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ fontWeight: 700, fontSize: 18 }}>Form och odds</div>
               <div className="muted" style={{ fontSize: 13 }}>{form.alla ? `${form.lista.length} senaste starter` : `${form.lista.length} lopp med rek`}</div>
@@ -330,6 +237,8 @@ export default function Hast({ params }) {
                 <span><span style={{ display: 'inline-block', width: 14, height: 9, background: '#edf6f0', border: '1px solid #cfe6d7', borderRadius: 2, marginRight: 4, verticalAlign: 'middle' }} />grönt fält = topp 3</span>
               </div>
             )}
+            </div>
+            <div className="hk-form-h">
             {(() => {
               const v = form.lista[valdStart ?? form.lista.length - 1];
               if (!v) return null;
@@ -389,7 +298,102 @@ export default function Hast({ params }) {
                 </table>
               </div>
             )}
+                      </div>
           </section>
+      </div>
+
+      {dbStarter && nasta !== undefined && (
+        <div style={{ marginTop: 14 }}>
+          <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} stangJamfor={() => setJamfor(null)} valjJamfor={setJamfor} />
+        </div>
+      )}
+
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: 20, alignItems: 'flex-start' }}>
+        <section style={{ flex: '1.2 1 520px', minWidth: 0 }}>
+          <div className="flex" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 20, color: '#16352a' }}>Rekar om hästen</h2>
+              {nyckel.antal > 0 && <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{nyckel.antal} egna{nyckel.sedan ? ' sedan ' + nyckel.sedan : ''}{nyckel.r1.n ? ` · Rank 1 och vann ${nyckel.r1.vann} av ${nyckel.r1.n}` : ''}{nyckel.stark.n ? ` · A och topp 3 ${nyckel.stark.topp} av ${nyckel.stark.n}` : ''}</div>}
+            </div>
+            <div className="flex">
+              {[['alla', 'Alla'], ['mina', 'Mina'], ['andras', 'Andras']].map(([v, t]) => (
+                <button key={v} className={'chip' + (filter === v ? ' on' : '')} style={{ minHeight: 36 }} onClick={() => setFilter(v)}>{t}</button>
+              ))}
+            </div>
+          </div>
+          {visade.length === 0 && <div className="card pad muted">Inga rekar här ännu.</div>}
+          <div style={{ position: 'relative', paddingLeft: 28 }}>
+            {visade.length > 0 && <div style={{ position: 'absolute', left: 9, top: 8, bottom: 8, width: 2, background: '#dcd8cc' }} />}
+            {visade.map((r) => {
+              const t3 = topp3(r.result);
+              const red = redigerar?.id === r.id;
+              return (
+                <div key={r.id} style={{ position: 'relative', marginBottom: 14 }}>
+                  <div style={{ position: 'absolute', left: -26, top: 16, width: 16, height: 16, borderRadius: '50%', border: '3px solid #f4f2ec',
+                    background: r.forfattare ? '#8fb3e3' : t3 ? '#16352a' : '#b8b2a3' }} />
+                  <article className={'card' + (r.forfattare ? ' annan' : '')} style={{ padding: '14px 18px', ...(r.forfattare ? { borderColor: '#d5e2f3' } : {}) }}>
+                    <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+                      <div><b style={{ color: '#16352a' }}>{fmtDate(r.race_date)}</b> <span className="muted" style={{ fontSize: 13 }}>{[r.track, r.race, skrivenText(r)].filter(Boolean).join(' · ')}</span></div>
+                      {r.result && (
+                        <span style={{ fontWeight: 700, fontSize: 14, padding: '3px 10px', borderRadius: 8,
+                          ...(t3 ? { background: '#dcefe3', color: '#14532d' } : /galopp|disk/.test(r.result) ? { background: '#fbdada', color: '#8b1d1d' } : { background: '#ecebe6', color: '#3d4a44' }) }}>
+                          {plats(r.result) ? `${r.result}:a` : r.result}{r.odds ? ` · ${fmtOdds(r.odds)}` : ''}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex" style={{ gap: 6, marginTop: 8 }}>
+                      {r.forfattare && <span className="fran">Från {r.forfattare}</span>}
+                      {r.rating && <span className={ratingClass(r.rating)}>{bokstav(r.rating)}</span>}
+                      {r.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {r.rank}</span>}
+                    </div>
+                    {red ? (
+                      <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+                        <textarea rows={Math.max(3, (redigerar.comment || '').split('\n').length + 1)} value={redigerar.comment}
+                          onChange={(e) => setRedigerar({ ...redigerar, comment: e.target.value })} style={{ fontSize: 15, lineHeight: 1.5 }} autoFocus />
+                        <div className="flex">
+                          <select value={betygFor(bokstav(redigerar.rating)) || ''} onChange={(e) => setRedigerar({ ...redigerar, rating: e.target.value })} style={{ width: 150, padding: 8 }} aria-label="Bedömning">
+                            <option value="">Ingen grupp</option>
+                            {GRUPPER.map((g) => <option key={g} value={betygFor(g)}>{g}</option>)}
+                          </select>
+                          <select value={redigerar.rank || ''} onChange={(e) => setRedigerar({ ...redigerar, rank: e.target.value })} style={{ width: 120, padding: 8 }} aria-label="Rank">
+                            <option value="">Ingen rank</option>
+                            {Array.from({ length: 15 }, (_, i) => <option key={i + 1} value={i + 1}>Rank {i + 1}</option>)}
+                          </select>
+                          <input value={redigerar.result || ''} onChange={(e) => setRedigerar({ ...redigerar, result: e.target.value })} placeholder="Resultat" aria-label="Resultat" style={{ width: 110, padding: 8 }} />
+                          <button className="btn" style={{ minHeight: 40 }} onClick={sparaRedigering} disabled={sparar}>{sparar ? 'Sparar…' : 'Spara'}</button>
+                          <button className="btn alt" style={{ minHeight: 40 }} onClick={() => setRedigerar(null)}>Avbryt</button>
+                          <button onClick={() => taBort(r.id)} style={{ background: 'none', border: 0, color: '#8b1d1d', fontSize: 14, cursor: 'pointer' }}>Ta bort</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p style={{ margin: '8px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{r.comment}</p>
+                        <div className="flex" style={{ justifyContent: 'space-between', marginTop: 6 }}>
+                          <span className="muted" style={{ fontSize: 13 }}>
+                            {[r.spar && `Spår ${r.spar}`, r.startmetod, r.distans && `${r.distans} m`, r.spelprocent != null && `Spelad ${fmtProcent(r.spelprocent)}`].filter(Boolean).join(' · ')}
+                            {r.annanStavning ? ` · stavat ”${r.horse}”` : ''}
+                          </span>
+                          <span className="flex" style={{ gap: 14 }}>
+                          <DelaRek hast={visNamn} rek={r} />
+                          {dokumentLank(r) ? (
+                            <Link href={dokumentLank(r)} style={{ fontSize: 13 }}>Ändra i dokumentet</Link>
+                          ) : (
+                            <button onClick={() => setRedigerar({ id: r.id, comment: r.comment || '', rating: r.rating || '', rank: r.rank || '', result: r.result || '' })}
+                              style={{ background: 'none', border: 0, color: '#16352a', fontSize: 13, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Ändra</button>
+                          )}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </article>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <aside style={{ flex: '1 1 440px', display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
           <Stam far={info?.far || dbStarter?.find((x) => x.far)?.far} morfar={info?.morfar || dbStarter?.find((x) => x.morfar)?.morfar} />
           {info && (
             <section className="card pad">

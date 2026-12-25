@@ -290,3 +290,9 @@ html[data-tema="mork"] .df-fakta{background:#2b3631;border-color:#2b3631}html[da
 html[data-tema="mork"] .df-f.ny b{color:#f0b27a}html[data-tema="mork"] .df-neutral{background:#202a25}html[data-tema="mork"] .df-nr span{color:#a9b8b0}
 
 .df-gr{margin-left:8px;font-size:11px;font-weight:800;background:#f6d5d0;color:#a12d22;border-radius:999px;padding:1px 7px;vertical-align:2px}
+
+/* Hästkortet: Form och odds i full bredd, kurvan till vänster och vald start och tabellen till höger */
+.hk-form{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.hk-form-v,.hk-form-h{min-width:0}
+.hk-form-h > div:first-child{margin-top:0 !important}
+@media(max-width:900px){.hk-form{grid-template-columns:minmax(0,1fr);gap:8px}}
