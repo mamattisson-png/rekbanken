@@ -48,7 +48,10 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
     return () => clearTimeout(t);
   }, [text, rank, procent]);
 
-  const lopp = spel?.lopp?.[avd];
+  // Panelen kan visa en annan avdelning än startlistan bredvid; den följer med när du byter avdelning i listan
+  const [visa, setVisa] = useState(avd);
+  useEffect(() => { setVisa(avd); }, [avd, spel?.id]);
+  const lopp = spel?.lopp?.[visa] || spel?.lopp?.[avd];
   const st = useMemo(() => (spel && text !== null ? tillState(text, spel) : null), [spel, text]);
   const ordning = useMemo(() => rankOrdning(lopp, st, rank), [lopp, st, rank]);
   const panelRef = useRef(null);
@@ -81,12 +84,41 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
     <aside ref={panelRef} className="card" style={{ overflow: 'visible', position: mobil ? 'static' : 'sticky', top: 76, borderRadius: mobil ? '0 0 14px 14px' : undefined }}>
       {drag.mal && <div className="rank-mal" style={{ top: drag.mal.y }} />}
       {!mobil && (
-        <div style={{ background: '#16352a', color: '#fff', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, borderRadius: '14px 14px 0 0' }}>
+        <div style={{ background: '#16352a', color: '#fff', padding: '12px 16px', borderRadius: '14px 14px 0 0' }}>
+          {spel.lopp.length > 1 && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+              {spel.lopp.map((l, i) => (
+                <button key={l.avd} onClick={() => setVisa(i)} title={i === avd ? 'Samma avdelning som listan' : 'Visa bara rankningen för avdelning ' + l.avd}
+                  style={{ font: 'inherit', fontSize: 13, fontWeight: 600, width: 32, height: 32, borderRadius: 16, cursor: 'pointer', padding: 0,
+                    border: '1px solid ' + (i === avd && i !== visa ? '#e8833a' : '#4a6b5e'), background: i === visa ? '#e8833a' : 'transparent', color: i === visa ? '#1c1f1d' : '#c9d6cf' }}>
+                  {l.avd}
+                </button>
+              ))}
+            </div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2b6', fontWeight: 700 }}>Din rankning</div>
             <div style={{ fontWeight: 700, fontSize: 18 }}>{lopp.titel} <span style={{ fontWeight: 400, fontSize: 13, color: '#c9d6cf' }}>{[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></div>
           </div>
           <Link href={`/ny?date=${date}&game=${encodeURIComponent(spel.id)}`} style={{ color: '#fff', fontSize: 13, fontWeight: 600, border: '1px solid rgba(255,255,255,.35)', borderRadius: 18, padding: '6px 12px', textDecoration: 'none' }}>Öppna i Ny rek</Link>
+          </div>
+        </div>
+      )}
+      {mobil && spel.lopp.length > 1 && (
+        <div style={{ background: '#16352a', padding: '10px 14px 2px' }}>
+          {spel.lopp.length > 1 && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+              {spel.lopp.map((l, i) => (
+                <button key={l.avd} onClick={() => setVisa(i)} title={i === avd ? 'Samma avdelning som listan' : 'Visa bara rankningen för avdelning ' + l.avd}
+                  style={{ font: 'inherit', fontSize: 13, fontWeight: 600, width: 32, height: 32, borderRadius: 16, cursor: 'pointer', padding: 0,
+                    border: '1px solid ' + (i === avd && i !== visa ? '#e8833a' : '#4a6b5e'), background: i === visa ? '#e8833a' : 'transparent', color: i === visa ? '#1c1f1d' : '#c9d6cf' }}>
+                  {l.avd}
+                </button>
+              ))}
+            </div>
+          )}
+          <div style={{ color: '#fff', fontWeight: 700, fontSize: 15, paddingBottom: 8 }}>{lopp.titel}</div>
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', background: summa === 100 ? '#eef5f0' : '#fdf3ea', fontSize: 13, fontWeight: 600, color: summa === 100 ? '#16352a' : '#8a3b0a' }}>
