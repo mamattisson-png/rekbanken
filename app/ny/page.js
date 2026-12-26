@@ -345,10 +345,10 @@ export default function Anteckningar() {
                     const p = pct(h.nr);
                     const kant = p && h.spelprocent != null ? Math.round(p - h.spelprocent) : null;
                     return (
-                      <div key={h.nr} data-rad={h.nr} tabIndex={0} onKeyDown={(e) => tangent(e, h, i)} className={'rank-rad' + (drag.flyttad === h.nr ? ' flyttad' : '')}
+                      <div key={h.nr} data-rad={h.nr} {...drag.rad(h.nr)} tabIndex={0} onKeyDown={(e) => tangent(e, h, i)} className={'rank-rad' + (drag.flyttad === h.nr ? ' flyttad' : '')}
                         style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : h.struken ? 0.45 : 1 }}>
                         <div className="rankrad">
-                          <span aria-hidden="true" className="r-grepp" {...drag.grepp(h.nr)}>⋮⋮</span>
+                          <span aria-hidden="true" className="r-grepp">⋮⋮</span>
                           <button onClick={() => setMeny(meny === h.nr ? null : h.nr)} title="Byt grupp" className="r-rank" style={{ background: GRUPP_FARG[g] }}>{i + 1}</button>
                           <span className="r-nr">{h.nr}</span>
                           <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }} title={h.name}>{h.name}</span>
@@ -387,8 +387,8 @@ export default function Anteckningar() {
               style={{ margin: '0 10px 8px', background: '#fff', border: '1px solid #dcd8cc', borderRadius: 10, overflow: 'hidden' }}>
               <div style={{ padding: '4px 10px', background: '#16352a', color: '#fff', fontWeight: 700, fontSize: 13 }}>Ej rankade</div>
               {ejRankade.map((h) => (
-                <div key={h.nr} data-rad={h.nr} tabIndex={0} onKeyDown={(e) => tangent(e, h, null)} className={'rankrad rank-rad' + (drag.flyttad === h.nr ? ' flyttad' : '')} style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : h.struken ? 0.45 : 1 }}>
-                  <span aria-hidden="true" className="r-grepp" {...(h.struken ? {} : drag.grepp(h.nr))}>⋮⋮</span>
+                <div key={h.nr} data-rad={h.nr} {...(h.struken ? {} : drag.rad(h.nr))} tabIndex={0} onKeyDown={(e) => tangent(e, h, null)} className={'rankrad rank-rad' + (drag.flyttad === h.nr ? ' flyttad' : '')} style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : h.struken ? 0.45 : 1 }}>
+                  <span aria-hidden="true" className="r-grepp">⋮⋮</span>
                   <span className="r-nr">{h.nr}</span>
                   <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }} title={h.name}>{h.name}{h.struken ? ' · struken' : ''}</span>
                   <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>

@@ -119,8 +119,8 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
               {rr.map(({ o, i }, j) => {
                 const p = pct(o.h.nr), kant = p && o.h.spelprocent != null ? Math.round(p - o.h.spelprocent) : null;
                 return (
-                  <div key={o.h.nr} data-rad={o.h.nr} className={'rankrad rank-rad' + (drag.flyttad === o.h.nr ? ' flyttad' : '')} style={{ borderTop: j ? '1px solid #f1efe8' : 0, padding: '0 6px', position: 'relative', opacity: drag.dras?.nr === o.h.nr ? 0.25 : 1 }}>
-                    {!last && <span aria-hidden="true" className="r-grepp" {...drag.grepp(o.h.nr)}>⋮⋮</span>}
+                  <div key={o.h.nr} data-rad={o.h.nr} {...(last ? {} : drag.rad(o.h.nr))} className={'rankrad rank-rad' + (drag.flyttad === o.h.nr ? ' flyttad' : '')} style={{ borderTop: j ? '1px solid #f1efe8' : 0, padding: '0 6px', position: 'relative', opacity: drag.dras?.nr === o.h.nr ? 0.25 : 1 }}>
+                    {!last && <span aria-hidden="true" className="r-grepp">⋮⋮</span>}
                     <button className="r-rank" style={{ background: GF[g] }} onClick={() => setMeny(meny === o.h.nr ? null : o.h.nr)} aria-label={`Rank ${i + 1}, flytta ${o.h.name}`} disabled={!!last}>{i + 1}</button>
                     {meny === o.h.nr && (
                       <div className="card" style={{ position: 'absolute', top: 30, left: 4, zIndex: 20, padding: 6, display: 'flex', gap: 4, boxShadow: '0 8px 20px rgba(0,0,0,.15)' }}>
@@ -129,7 +129,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
                       </div>
                     )}
                     <span className="r-nr">{o.h.nr}</span>
-                    <Link href={'/hast/' + encodeURIComponent(o.h.name)} className="r-namn" style={{ textDecoration: 'none', color: '#1c1f1d' }}>{o.h.name}</Link>
+                    <Link draggable={false} href={'/hast/' + encodeURIComponent(o.h.name)} className="r-namn" style={{ textDecoration: 'none', color: '#1c1f1d' }}>{o.h.name}</Link>
                     <span className="r-spel">{o.h.spelprocent != null ? fmtProcent(o.h.spelprocent) : ''}</span>
                     <span className="r-pct"><input type="number" inputMode="numeric" min={0} max={100} value={p || ''} disabled={!!last} onChange={(e) => sattPct(o.h.nr, e.target.value)} aria-label={'Din procent för ' + o.h.name} /></span>
                     <span className="r-varde" style={{ background: kant == null ? 'transparent' : kant >= 0 ? '#dcefe3' : '#f6dddd', color: kant == null ? '#8a8576' : kant >= 0 ? '#14532d' : '#8b1d1d' }}>{kant == null ? '' : (kant > 0 ? '+' : '') + kant}</span>
@@ -147,8 +147,8 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
           <div style={{ marginTop: 10 }} data-zon="ej">
             <div className="muted" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', padding: '0 4px 4px' }}>Ej rankade</div>
             {ejRankade.map((h) => (
-              <div key={h.nr} data-rad={h.nr} className="rankrad rank-rad" style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : h.struken ? 0.45 : 1 }}>
-                {!h.struken && !last && <span aria-hidden="true" className="r-grepp" {...drag.grepp(h.nr)}>⋮⋮</span>}
+              <div key={h.nr} data-rad={h.nr} {...(h.struken || last ? {} : drag.rad(h.nr))} className="rankrad rank-rad" style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : h.struken ? 0.45 : 1 }}>
+                {!h.struken && !last && <span aria-hidden="true" className="r-grepp">⋮⋮</span>}
                 <span className="r-nr">{h.nr}</span>
                 <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}</span>
                 <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>

@@ -369,3 +369,13 @@ aside:has(> .rank-mal){position:relative}
 .r-pilar button{width:100%;border-radius:4px}.r-pilar button:hover:not(:disabled){background:#ebe8df;color:#16352a}
 @media (max-width:760px){.r-grepp{width:30px;height:40px}}
 html[data-tema="mork"] .rank-rad:focus-visible{background:#2e241a}html[data-tema="mork"] .r-grepp:hover{background:#25302b}
+
+/* Dra var som helst på hästen: ingen textmarkering, handpekare. Pilarna bara på pekskärm */
+.rank-rad{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;touch-action:pan-y}
+.rank-rad:active{cursor:grabbing}
+.rank-rad input{user-select:text;-webkit-user-select:text;cursor:text}
+.rank-rad a,.rank-rad .r-namn{-webkit-user-drag:none;user-select:none}
+.rank-rad .r-grepp{cursor:inherit;background:none !important}
+@media (hover:hover) and (pointer:fine){.rank-rad .r-pilar{display:none}.rank-rad:hover{background:#faf8f3}}
+@media (pointer:coarse){.r-pilar{width:36px}.r-pilar button{height:22px;font-size:13px}}
+html[data-tema="mork"] .rank-rad:hover{background:#202a25}
