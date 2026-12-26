@@ -352,3 +352,20 @@ html[data-tema="mork"] .snabbrek textarea,html[data-tema="mork"] .snabb-betyg{ba
 .rt-verktyg{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #ebe8df;background:#faf9f5}
 .rt-verktyg button{width:34px;height:30px;border-radius:8px;border:1px solid #e0dccf;background:#fff;cursor:pointer;font-size:15px}
 html[data-tema="mork"] .rik-text .rt-hast{color:#e8efe9}html[data-tema="mork"] .rt-verktyg{background:#1c2420;border-color:#2b3631}html[data-tema="mork"] .rt-verktyg button{background:#25302b;border-color:#34403a;color:inherit}
+
+/* Rankningslistan: dra och släpp */
+.nyrek-panel{position:relative}
+aside:has(> .rank-mal){position:relative}
+.r-grepp{display:grid;place-items:center;width:22px;height:30px;margin:-4px -2px -4px -4px;border-radius:6px;cursor:grab;user-select:none;touch-action:none}
+.r-grepp:hover{background:#ebe8df;color:#5b6b63}
+.r-grepp:active{cursor:grabbing}
+.rank-mal{position:absolute;left:12px;right:12px;height:4px;margin-top:-2px;background:#e8833a;border-radius:3px;z-index:30;pointer-events:none;box-shadow:0 0 0 3px rgba(232,131,58,.18)}
+.rank-mal::before{content:'';position:absolute;left:-5px;top:-3.5px;width:10px;height:10px;border-radius:50%;background:#e8833a}
+.rank-rad{outline:none;transition:background .3s}
+.rank-rad:focus-visible{box-shadow:inset 3px 0 0 #e8833a;background:#fdf6ee}
+.rank-rad.flyttad{animation:rankblink .7s ease-out}
+@keyframes rankblink{0%{background:#fde3cc}100%{background:transparent}}
+.rank-ghost{list-style:none}
+.r-pilar button{width:100%;border-radius:4px}.r-pilar button:hover:not(:disabled){background:#ebe8df;color:#16352a}
+@media (max-width:760px){.r-grepp{width:30px;height:40px}}
+html[data-tema="mork"] .rank-rad:focus-visible{background:#2e241a}html[data-tema="mork"] .r-grepp:hover{background:#25302b}

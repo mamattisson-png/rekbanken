@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { mall, tillState, andraIText, rankOrdning, placeraIOrdning, tolka } from '@/lib/anteckning';
 import { betygFor, fmtProcent } from '@/lib/rek';
 import { sparaAnteckning } from '@/lib/sparaAnteckning';
+import { useDragRank } from '@/lib/dragRank';
 
 // Rankningen för en avdelning på Omgång – samma som panelen i Ny rek, och sparas automatiskt
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a' };
@@ -50,6 +51,9 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
   const lopp = spel?.lopp?.[avd];
   const st = useMemo(() => (spel && text !== null ? tillState(text, spel) : null), [spel, text]);
   const ordning = useMemo(() => rankOrdning(lopp, st, rank), [lopp, st, rank]);
+  const panelRef = useRef(null);
+  const placeraRef = useRef(null);
+  const drag = useDragRank({ rot: panelRef, onSlapp: (...a) => placeraRef.current?.(...a), nyckel: ordning.map((o) => o.g + o.h.nr).join(',') });
   if (!lopp || text === null) return <aside className="card pad muted">Hämtar rankningen…</aside>;
 
   const ejRankade = lopp.hastar.filter((h) => !ordning.some((o) => o.h.nr === h.nr)).sort((a, b) => (a.struken - b.struken) || (a.nr - b.nr));
@@ -68,12 +72,14 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
     });
     setMeny(null);
   }
+  placeraRef.current = placera;
   const upp = (i) => { const o = ordning[i], f = ordning[i - 1]; if (!f) return; if (f.g === o.g) placera(o.h.nr, o.g, f.h.nr); else placera(o.h.nr, f.g, null); };
   const ner = (i) => { const o = ordning[i], n = ordning[i + 1]; if (!n) return; if (n.g !== o.g) return placera(o.h.nr, n.g, n.h.nr); const e = ordning[i + 2]; placera(o.h.nr, o.g, e && e.g === o.g ? e.h.nr : null); };
   const sattPct = (nr, v) => andra(() => setProcent((x) => ({ ...x, [lopp.avd + ':' + nr]: Math.max(0, Math.min(100, Math.round(Number(v) || 0))) })));
 
   return (
-    <aside className="card" style={{ overflow: 'visible', position: mobil ? 'static' : 'sticky', top: 76, borderRadius: mobil ? '0 0 14px 14px' : undefined }}>
+    <aside ref={panelRef} className="card" style={{ overflow: 'visible', position: mobil ? 'static' : 'sticky', top: 76, borderRadius: mobil ? '0 0 14px 14px' : undefined }}>
+      {drag.mal && <div className="rank-mal" style={{ top: drag.mal.y }} />}
       {!mobil && (
         <div style={{ background: '#16352a', color: '#fff', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, borderRadius: '14px 14px 0 0' }}>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -107,13 +113,14 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
         {['A', 'B', 'C'].map((g) => {
           const rr = ordning.map((o, i) => ({ o, i })).filter(({ o }) => o.g === g);
           return (
-            <div key={g} style={{ marginTop: 6, border: '1px solid #ebe8df', borderRadius: 10, overflow: 'visible' }}>
+            <div key={g} data-zon={g} style={{ marginTop: 6, border: '1px solid #ebe8df', borderRadius: 10, overflow: 'visible' }}>
               <div style={{ background: GF[g], color: '#fff', fontWeight: 800, fontSize: 13, padding: '4px 10px', display: 'flex', borderRadius: '9px 9px 0 0' }}><span style={{ flex: 1 }}>{g}</span><span>{rr.reduce((t, { o }) => t + pct(o.h.nr), 0)} %</span></div>
               {!rr.length && <div className="muted" style={{ fontSize: 12, padding: '6px 10px' }}>Tryck {g} under Ej rankade för att lägga till.</div>}
               {rr.map(({ o, i }, j) => {
                 const p = pct(o.h.nr), kant = p && o.h.spelprocent != null ? Math.round(p - o.h.spelprocent) : null;
                 return (
-                  <div key={o.h.nr} className="rankrad" style={{ borderTop: j ? '1px solid #f1efe8' : 0, padding: '0 6px', position: 'relative' }}>
+                  <div key={o.h.nr} data-rad={o.h.nr} className={'rankrad rank-rad' + (drag.flyttad === o.h.nr ? ' flyttad' : '')} style={{ borderTop: j ? '1px solid #f1efe8' : 0, padding: '0 6px', position: 'relative', opacity: drag.dras?.nr === o.h.nr ? 0.25 : 1 }}>
+                    {!last && <span aria-hidden="true" className="r-grepp" {...drag.grepp(o.h.nr)}>⋮⋮</span>}
                     <button className="r-rank" style={{ background: GF[g] }} onClick={() => setMeny(meny === o.h.nr ? null : o.h.nr)} aria-label={`Rank ${i + 1}, flytta ${o.h.name}`} disabled={!!last}>{i + 1}</button>
                     {meny === o.h.nr && (
                       <div className="card" style={{ position: 'absolute', top: 30, left: 4, zIndex: 20, padding: 6, display: 'flex', gap: 4, boxShadow: '0 8px 20px rgba(0,0,0,.15)' }}>
@@ -127,8 +134,8 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
                     <span className="r-pct"><input type="number" inputMode="numeric" min={0} max={100} value={p || ''} disabled={!!last} onChange={(e) => sattPct(o.h.nr, e.target.value)} aria-label={'Din procent för ' + o.h.name} /></span>
                     <span className="r-varde" style={{ background: kant == null ? 'transparent' : kant >= 0 ? '#dcefe3' : '#f6dddd', color: kant == null ? '#8a8576' : kant >= 0 ? '#14532d' : '#8b1d1d' }}>{kant == null ? '' : (kant > 0 ? '+' : '') + kant}</span>
                     <span className="r-pilar">
-                      <button onClick={() => upp(i)} disabled={i === 0 || !!last} aria-label="Upp">▲</button>
-                      <button onClick={() => ner(i)} disabled={i === ordning.length - 1 || !!last} aria-label="Ner">▼</button>
+                      <button onClick={() => { upp(i); drag.blinka(o.h.nr); }} disabled={i === 0 || !!last} aria-label="Upp">▲</button>
+                      <button onClick={() => { ner(i); drag.blinka(o.h.nr); }} disabled={i === ordning.length - 1 || !!last} aria-label="Ner">▼</button>
                     </span>
                   </div>
                 );
@@ -137,10 +144,11 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
           );
         })}
         {ejRankade.length > 0 && (
-          <div style={{ marginTop: 10 }}>
+          <div style={{ marginTop: 10 }} data-zon="ej">
             <div className="muted" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', padding: '0 4px 4px' }}>Ej rankade</div>
             {ejRankade.map((h) => (
-              <div key={h.nr} className="rankrad" style={{ borderTop: '1px solid #f1efe8', opacity: h.struken ? 0.45 : 1 }}>
+              <div key={h.nr} data-rad={h.nr} className="rankrad rank-rad" style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : h.struken ? 0.45 : 1 }}>
+                {!h.struken && !last && <span aria-hidden="true" className="r-grepp" {...drag.grepp(h.nr)}>⋮⋮</span>}
                 <span className="r-nr">{h.nr}</span>
                 <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}</span>
                 <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>

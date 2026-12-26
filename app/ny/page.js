@@ -1,6 +1,7 @@
 'use client';
 import Tillbaka from '@/components/Tillbaka';
 import RikText from '@/components/RikText';
+import { useDragRank } from '@/lib/dragRank';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -21,7 +22,6 @@ export default function Anteckningar() {
   const [text, setText] = useState('');
   const [rank, setRank] = useState({});
   const [procent, setProcent] = useState({});
-  const [dras, setDras] = useState(null);
   const [meny, setMeny] = useState(null); // häst vars gruppval är utfällt
   const [nollMeny, setNollMeny] = useState(false);
   const [avd, setAvd] = useState(1);
@@ -154,8 +154,27 @@ export default function Anteckningar() {
     placera(o.h.nr, o.g, efter && efter.g === o.g ? efter.h.nr : null);
   }
   const sattPct = (nr, v) => setProcent((x) => ({ ...x, [lopp.avd + ':' + nr]: Math.max(0, Math.min(100, Math.round(Number(v) || 0))) }));
-  const slapp = (e, g, foreNr) => { e.preventDefault(); e.stopPropagation(); const nr = Number(e.dataTransfer.getData('text/plain')); setDras(null); if (nr) placera(nr, g, foreNr); };
-  const dra = (nr) => ({ draggable: true, onDragStart: (e) => { e.dataTransfer.setData('text/plain', String(nr)); setDras(nr); }, onDragEnd: () => setDras(null) });
+
+  // Dra och släpp, mjuka förflyttningar och tangentbord i rankningslistan
+  const panelRef = useRef(null);
+  const ordNyckel = ordning.map((o) => o.g + o.h.nr).join(',') + '|' + ejRankade.map((h) => h.nr).join(',');
+  const drag = useDragRank({ rot: panelRef, onSlapp: placera, nyckel: ordNyckel });
+  const fokus = (nr) => setTimeout(() => panelRef.current?.querySelector(`[data-rad="${nr}"]`)?.focus(), 40);
+  function tangent(e, h, i) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+    const k = e.key;
+    const rader = [...(panelRef.current?.querySelectorAll('[data-rad]') || [])];
+    const har = rader.indexOf(e.currentTarget);
+    if ((k === 'ArrowUp' || k === 'ArrowDown') && (e.altKey || e.shiftKey) && i != null) {
+      e.preventDefault(); if (k === 'ArrowUp') upp(i); else ner(i); drag.blinka(h.nr); fokus(h.nr);
+    } else if (k === 'ArrowUp' || k === 'ArrowDown') {
+      e.preventDefault(); rader[har + (k === 'ArrowUp' ? -1 : 1)]?.focus();
+    } else if (/^[abc]$/i.test(k) && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault(); placera(h.nr, k.toUpperCase(), null); drag.blinka(h.nr); fokus(h.nr);
+    } else if (k === 'Delete' || k === 'Backspace' || k === '0') {
+      e.preventDefault(); placera(h.nr, null); fokus(h.nr);
+    }
+  }
 
   // Nollställ rankningen: grupper, ordning och procent
   const antalRankade = (a) => spel ? spel.lopp.filter((l) => a == null || l.avd === a).reduce((t, l) => t + rankOrdning(l, st, rank).length, 0) + Object.keys(procent).filter((k) => a == null || k.startsWith(a + ':')).length : 0;
@@ -272,7 +291,8 @@ export default function Anteckningar() {
           </section>
 
           {/* Panelen följer avdelningen du skriver i */}
-          <aside className="card nyrek-panel" style={{ flex: '1 1 400px', position: 'sticky', top: 12, maxHeight: 'calc(100vh - 24px)', overflow: 'auto', background: '#f4f2ec' }}>
+          <aside ref={panelRef} className="card nyrek-panel" style={{ flex: '1 1 400px', position: 'sticky', top: 12, maxHeight: 'calc(100vh - 24px)', overflow: 'auto', background: '#f4f2ec' }}>
+            {drag.mal && <div className="rank-mal" style={{ top: drag.mal.y }} />}
             <div style={{ padding: '10px 14px', background: '#16352a', color: '#fff' }}>
               <div className="flex" style={{ gap: 6 }}>
                 {spel.lopp.map((l) => (
@@ -314,7 +334,7 @@ export default function Anteckningar() {
             {GRUPPER.map((g) => {
               const iGrupp = ordning.map((o, i) => ({ ...o, i })).filter((o) => o.g === g);
               return (
-                <section key={g} onDragOver={(e) => e.preventDefault()} onDrop={(e) => slapp(e, g, null)}
+                <section key={g} data-zon={g}
                   style={{ margin: '0 10px 8px', background: '#fff', border: '1px solid #dcd8cc', borderRadius: 10, overflow: 'hidden' }}>
                   <div style={{ display: 'flex', alignItems: 'center', padding: '4px 10px', background: GRUPP_FARG[g], color: '#fff' }}>
                     <b style={{ fontSize: 14 }}>{g}</b>
@@ -325,10 +345,10 @@ export default function Anteckningar() {
                     const p = pct(h.nr);
                     const kant = p && h.spelprocent != null ? Math.round(p - h.spelprocent) : null;
                     return (
-                      <div key={h.nr} {...dra(h.nr)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => slapp(e, g, h.nr)}
-                        style={{ borderTop: '1px solid #f1efe8', opacity: dras === h.nr ? 0.4 : h.struken ? 0.45 : 1 }}>
+                      <div key={h.nr} data-rad={h.nr} tabIndex={0} onKeyDown={(e) => tangent(e, h, i)} className={'rank-rad' + (drag.flyttad === h.nr ? ' flyttad' : '')}
+                        style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : h.struken ? 0.45 : 1 }}>
                         <div className="rankrad">
-                          <span aria-hidden="true" className="r-grepp">⋮⋮</span>
+                          <span aria-hidden="true" className="r-grepp" {...drag.grepp(h.nr)}>⋮⋮</span>
                           <button onClick={() => setMeny(meny === h.nr ? null : h.nr)} title="Byt grupp" className="r-rank" style={{ background: GRUPP_FARG[g] }}>{i + 1}</button>
                           <span className="r-nr">{h.nr}</span>
                           <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }} title={h.name}>{h.name}</span>
@@ -342,8 +362,8 @@ export default function Anteckningar() {
                             {kant == null ? '' : (kant > 0 ? '+' : '') + kant}
                           </span>
                           <span className="r-pilar">
-                            <button onClick={() => upp(i)} disabled={i === 0} aria-label="Flytta upp">▲</button>
-                            <button onClick={() => ner(i)} disabled={i === ordning.length - 1} aria-label="Flytta ner">▼</button>
+                            <button onClick={() => { upp(i); drag.blinka(h.nr); }} disabled={i === 0} aria-label="Flytta upp">▲</button>
+                            <button onClick={() => { ner(i); drag.blinka(h.nr); }} disabled={i === ordning.length - 1} aria-label="Flytta ner">▼</button>
                           </span>
                         </div>
                         {meny === h.nr && (
@@ -363,12 +383,12 @@ export default function Anteckningar() {
               );
             })}
 
-            <section onDragOver={(e) => e.preventDefault()} onDrop={(e) => slapp(e, null)}
+            <section data-zon="ej"
               style={{ margin: '0 10px 8px', background: '#fff', border: '1px solid #dcd8cc', borderRadius: 10, overflow: 'hidden' }}>
               <div style={{ padding: '4px 10px', background: '#16352a', color: '#fff', fontWeight: 700, fontSize: 13 }}>Ej rankade</div>
               {ejRankade.map((h) => (
-                <div key={h.nr} {...dra(h.nr)} className="rankrad" style={{ borderTop: '1px solid #f1efe8', opacity: dras === h.nr ? 0.4 : h.struken ? 0.45 : 1 }}>
-                  <span aria-hidden="true" className="r-grepp">⋮⋮</span>
+                <div key={h.nr} data-rad={h.nr} tabIndex={0} onKeyDown={(e) => tangent(e, h, null)} className={'rankrad rank-rad' + (drag.flyttad === h.nr ? ' flyttad' : '')} style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : h.struken ? 0.45 : 1 }}>
+                  <span aria-hidden="true" className="r-grepp" {...(h.struken ? {} : drag.grepp(h.nr))}>⋮⋮</span>
                   <span className="r-nr">{h.nr}</span>
                   <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }} title={h.name}>{h.name}{h.struken ? ' · struken' : ''}</span>
                   <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>
@@ -381,7 +401,7 @@ export default function Anteckningar() {
             </section>
 
             <div className="muted" style={{ padding: '4px 14px 12px', fontSize: 12 }}>
-              En rad per häst. Tryck på ranksiffran för att byta grupp. Dra eller ▲▼ för ordningen.
+              Dra i ⋮⋮ för att flytta, även mellan grupperna. Tangentbord: klicka på en häst, ↑↓ väljer, Alt+↑↓ flyttar, A, B, C byter grupp, 0 tar bort.
             </div>
           </aside>
         </div>
