@@ -159,7 +159,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
   const idag = useMemo(() => nasta && !nasta.struken ? { ...nasta, vader: idagVader } : null, [nasta, idagVader]);
   const a = useMemo(() => (idag ? analysera(medVader, idag) : null), [medVader, idag]);
   const o = useMemo(() => (!idag ? oversikt(medVader) : null), [medVader, idag]);
-  const b = useMemo(() => (a && idag ? bedom({ a, idag, reks, namn }) : null), [a, idag, reks, namn]);
+  const b = useMemo(() => (a && idag ? bedom({ a, idag, namn }) : null), [a, idag, namn]);
   const jamforStart = jamfor ? medVader.find((s) => s.datum === jamfor.datum && s.bana === jamfor.bana) || jamfor : null;
 
   // För och emot: nya saker märks i listorna i stället för i en egen ruta
@@ -231,8 +231,9 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
           {b ? (
             <div className="hk2-bed">
               <div>
-                <div className="hk2-ord-etikett">Bedömning<Info t="Räknas fram av appen från formen, villkoren idag, klassen, oddset och ditt senaste betyg. Ingen garanti, men samma regler för alla hästar." /></div>
+                <div className="hk2-ord-etikett">Bedömning<Info t="Räknas fram av appen från formen, villkoren idag, klassen, årets facit och oddset. Dina egna rekar räknas inte in. Ingen garanti, men samma regler för alla hästar." /></div>
                 <div className="hk2-ord">{b.ord}</div>
+                {b.skrall && <div className="hk2-skrall" title="Låg spelprocent men hög bedömning">Skrällarm</div>}
                 <div className="hk2-skala">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= b.niva ? 'p' : ''} />)}</div>
                 <div className="hk2-skala-t"><span>liten chans</span><span>stor chans</span></div>
                 {b.spelprocent != null && (

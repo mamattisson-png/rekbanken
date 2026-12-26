@@ -539,3 +539,18 @@ html[data-tema="mork"] .hk2-tr .fac{color:#c4cdc8}html[data-tema="mork"] .hk2-tr
 html[data-tema="mork"] .hk2-tr .idag em{color:#e8954f}
 html[data-tema="mork"] .hk2-lank2{color:#e3e8e5}
 html[data-tema="mork"] .hk2-bet.A{background:#1f3329;color:#7cc39a}html[data-tema="mork"] .hk2-bet.B{background:#33261b;color:#e8954f}html[data-tema="mork"] .hk2-bet.C{background:#3a2522;color:#e08a7a}
+
+/* Skrällarm: låg spelprocent men hög bedömning */
+.hc.hc-skrall{background:#e8833a;color:#fff}
+.hk2-skrall{display:inline-block;margin:-4px 0 10px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#e8833a;color:#fff;border-radius:6px;padding:2px 8px}
+html[data-tema="mork"] .hc.hc-skrall,html[data-tema="mork"] .hk2-skrall{background:#e8954f;color:#1b130c}
+
+/* Bedömningens facit på Uppföljning */
+.bf-tab{display:grid;grid-template-columns:minmax(0,1fr) 80px 80px 80px;align-items:center}
+.bf-tab .h{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8b958f;padding-bottom:6px}
+.bf-tab .r{text-align:right}
+.bf-rad{display:contents}.bf-rad>div{padding:9px 0;border-top:1px solid #ebe8df;font-size:14px}
+.bf-skala{display:inline-flex;gap:3px;margin-right:10px;vertical-align:1px}.bf-skala i{width:14px;height:6px;border-radius:3px;background:#ebe8df}.bf-skala i.p{background:#2f8a55}
+.bf-skrall{margin-top:14px;background:#fdf0e6;border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.5;color:#5b3a1f}
+html[data-tema="mork"] .bf-rad>div{border-color:#2a322e}html[data-tema="mork"] .bf-skala i{background:#2a322e}html[data-tema="mork"] .bf-skala i.p{background:#7cc39a}
+html[data-tema="mork"] .bf-skrall{background:#33261b;color:#e8c9ad}

@@ -19,6 +19,7 @@ import Bevakningar from '@/components/Bevakningar';
 import RankPanel from '@/components/RankPanel';
 import SnabbRek from '@/components/SnabbRek';
 import { bevakade, bevaka, slutaBevaka } from '@/lib/bevakning';
+import { bedomOmgang, sparaBedomningar } from '@/lib/bedomningLogg';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -94,6 +95,14 @@ export default function Omgang() {
     window.addEventListener('rank-lage', ta);
     return () => window.removeEventListener('rank-lage', ta);
   }, []);
+  // Appens bedömning av varje häst: sparas före start (för facit på Uppföljning) och ger skrällarm
+  const [bedMap, setBedMap] = useState({});
+  useEffect(() => {
+    if (mode !== 'atg' || !atgSpel?.lopp) return;
+    let av = false;
+    bedomOmgang(atgSpel, date).then((m) => { if (av) return; setBedMap(m); sparaBedomningar(atgSpel, date, m).catch(() => {}); }).catch(() => {});
+    return () => { av = true; };
+  }, [mode, atgSpel, date]);
   // Bevakade hästar, för stjärnan på varje häst
   const [bevakadeSet, setBevakadeSet] = useState(new Set());
   useEffect(() => { bevakade().then((r) => setBevakadeSet(new Set((r.lista || []).map((x) => x.hast_kort)))).catch(() => {}); }, []);
@@ -396,6 +405,7 @@ export default function Omgang() {
                         </div>
                         <div className="hrad-chips">
                           {h.struken && <span className="hc hc-rod">Struken</span>}
+                          {bedMap[race.avd + ':' + h.nr]?.skrall && !h.resultat && <span className="hc hc-skrall" title={`Spelad ${fmtProcent(h.spelprocent)} men appens bedömning är ${bedMap[race.avd + ':' + h.nr].ord.toLowerCase()}`}>Skrällarm</span>}
                           {h.resultat && !h.struken && <span className="hc hc-gron">Resultat: {h.resultat}</span>}
                           {f && <span className={'hc ' + (f.in ? 'hc-gron' : 'hc-rod')} title={'Jämfört med ' + klock(f.sedan) + ': ' + [f.odds && `odds ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}`, f.procent && `${atgSpel?.typ || ''} ${fmtProcent(f.procent.fran)} → ${fmtProcent(f.procent.nu)}`].filter(Boolean).join(' · ')}>{f.in ? '▲ Pengar in' : '▼ Pengar ut'}{f.odds ? ` ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}` : ''}</span>}
                           {nyKusk && <span className="hc hc-orange" title={`Förra starten ${forra.get(h.key).datum} på ${forra.get(h.key).bana}`}>⇄ Ny kusk (förut {forra.get(h.key).kusk})</span>}
