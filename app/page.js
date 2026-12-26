@@ -26,6 +26,15 @@ const idag = () => new Date().toLocaleDateString('sv-SE');
 const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
 
 // Gör om ATG-spel till samma form som en inklistrad lista
+// Var ett lopp står: körd (har resultat), pågår (starttiden har passerat) eller kommande
+function loppLage(l, nu) {
+  if (!l) return null;
+  const vinnare = l.hastar?.find((h) => h.resultat === '1');
+  if (vinnare || l.hastar?.some((h) => /^\d+$/.test(h.resultat || ''))) return { lage: 'kord', vinnare };
+  if (l.start && new Date(l.start).getTime() <= nu) return { lage: 'pagar' };
+  return { lage: 'kommande' };
+}
+
 function fromAtg(spel) {
   return spel.lopp.map((l) => ({
     title: l.titel,
@@ -54,6 +63,8 @@ export default function Omgang() {
   const [spelLista, setSpelLista] = useState(null);
   const [spelId, setSpelId] = useState(null);
   const [atgRaces, setAtgRaces] = useState(null);
+  const [nu, setNu] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNu(Date.now()), 20000); return () => clearInterval(t); }, []);
   const [atgSpel, setAtgSpel] = useState(null); // spelet som det kom från ATG, för tips och sammanfattning
   const [sparStat, setSparStat] = useState(new Map()); // 'bana|startmetod' -> spår -> statistik
   const [oddsHist, setOddsHist] = useState(new Map()); // 'avd:nr' -> ögonblicksbilder av odds och spelprocent
@@ -167,14 +178,16 @@ export default function Omgang() {
     try { sessionStorage.setItem('senaste-omgang', JSON.stringify({ url, dag: idag() })); } catch {}
   }, [redo, mode, date, spelId, sel]);
 
-  // Uppdatera startlistan (strykningar, resultat) varannan minut
+  const lagen = useMemo(() => (atgSpel?.lopp || []).map((l) => loppLage(l, nu)), [atgSpel, nu]);
+  const pagarNu = lagen.some((x) => x?.lage === 'pagar');
+  // Uppdatera startlistan (strykningar, resultat) varannan minut, oftare medan ett lopp pågår
   useEffect(() => {
     if (mode !== 'atg' || !spelId) return;
     const id = setInterval(() => {
       fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then((d) => { if (!d.error && d.lopp) { setAtgRaces(fromAtg(d)); setAtgSpel(d); } }).catch(() => {});
-    }, 120000);
+    }, pagarNu ? 45000 : 120000);
     return () => clearInterval(id);
-  }, [mode, spelId]);
+  }, [mode, spelId, pagarNu]);
 
   const pasted = useMemo(() => parseStartList(text), [text]);
   const races = mode === 'atg' ? atgRaces || [] : editing ? [] : pasted;
@@ -271,12 +284,30 @@ export default function Omgang() {
 
       {races.length > 0 && (
         <>
+          {mode === 'atg' && lagen.length > 0 && (() => {
+            const klara = lagen.filter((x) => x?.lage === 'kord').length;
+            const ig = lagen.findIndex((x) => x?.lage === 'pagar');
+            const nasta = lagen.findIndex((x) => x?.lage === 'kommande');
+            if (ig < 0 && klara === 0) return null;
+            const l = atgSpel.lopp;
+            return (
+              <div className={'omg-lage' + (ig >= 0 ? ' live' : klara === lagen.length ? ' klar' : '')}>
+                {ig >= 0 ? <><span className="live-prick" /><b>Omgången pågår</b> · {l[ig].titel} körs nu <button className="omg-lage-knapp" onClick={() => setSel(ig)}>Visa loppet</button></>
+                  : klara === lagen.length ? <><b>✓ Omgången är klar</b></>
+                  : <><b>Mellan loppen</b>{nasta >= 0 && <> · nästa: {l[nasta].titel} {klock(l[nasta].start)}</>}</>}
+                <span className="omg-lage-steg">{lagen.map((x, i) => <i key={i} className={x?.lage} title={l[i].titel} />)}</span>
+                <span className="muted">{klara} av {lagen.length} klara</span>
+              </div>
+            );
+          })()}
           <div className="flex avdrad" style={{ margin: '24px 0 16px' }}>
             {races.map((r, i) => {
               const n = r.horses.filter((h) => reks[h.key]?.length).length;
+              const lg = mode === 'atg' ? lagen[i] : null;
               return (
-                <button key={i} className={'chip' + (i === sel ? ' on' : '')} onClick={() => setSel(i)}>
-                  {r.title}{n ? ` · ${n} med rekar` : ''}
+                <button key={i} className={'chip' + (i === sel ? ' on' : '') + (lg?.lage === 'pagar' ? ' chip-live' : '')} onClick={() => setSel(i)}>
+                  {lg?.lage === 'pagar' && <span className="live-prick" />}
+                  {r.title}{lg?.lage === 'kord' ? ` ✓${lg.vinnare ? ' ' + lg.vinnare.nr + ' vann' : ''}` : lg?.lage === 'pagar' ? ' · pågår' : ''}{n ? ` · ${n} med rekar` : ''}
                 </button>
               );
             })}

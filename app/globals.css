@@ -385,3 +385,20 @@ html[data-tema="mork"] .rank-rad:hover{background:#202a25}
 html[data-tema="mork"] .tips-rad.tips-tp{background:#2a2219}
 
 .df-forklaring{font-size:12px;color:#a9c2b6;margin-top:6px}
+
+/* Omgången pågår: rad överst, röd prick som pulserar på loppet som körs */
+.omg-lage{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 -8px;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid #ebe8df;font-size:14px;color:#16352a}
+.omg-lage.live{background:#fff4ee;border-color:#f5c9ad}
+.omg-lage.klar{background:#eef5f0;border-color:#cfe3d6}
+.omg-lage-knapp{font:inherit;font-size:13px;font-weight:700;border:1px solid #e8833a;color:#a3460f;background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer}
+.omg-lage-steg{display:flex;gap:4px;margin-left:auto}
+.omg-lage-steg i{width:22px;height:6px;border-radius:3px;background:#e3dfd3}
+.omg-lage-steg i.kord{background:#16352a}
+.omg-lage-steg i.pagar{background:#e0452b;animation:livepuls 1.4s ease-in-out infinite}
+.live-prick{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0452b;margin-right:6px;vertical-align:1px;animation:livepuls 1.4s ease-in-out infinite}
+.chip-live{border-color:#e0452b !important}
+@keyframes livepuls{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.live-prick,.omg-lage-steg i.pagar{animation:none}}
+html[data-tema="mork"] .omg-lage{background:#1c2521;border-color:#2c3a33;color:#e6ece8}
+html[data-tema="mork"] .omg-lage.live{background:#2a1f19;border-color:#5a3a28}
+html[data-tema="mork"] .omg-lage.klar{background:#1a2a21}
