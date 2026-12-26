@@ -5,6 +5,7 @@ import { underlagText } from '@/lib/travstat';
 import { ResultatUppdelat } from '@/components/HastStatistik';
 import Link from 'next/link';
 import { nedrakningText } from '@/components/Nedrakning';
+import { bedom } from '@/lib/bedomning';
 
 const kr = (n) => Number(n).toLocaleString('sv-SE') + ' kr';
 const grad = (t) => String(Math.round(t)).replace('-', '−') + '°';
@@ -108,7 +109,32 @@ function Lista({ titel, klass, rader, tom }) {
   );
 }
 
-export default function DagensForutsattningar({ starter, nasta, jamfor, mitten }) {
+const CHEV = <svg className="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" /></svg>;
+const Info = ({ t }) => <span className="hk2-info" title={t} aria-label={t}>i</span>;
+
+// Dagens lopp mot hästens facit: en rad per villkor med vad som gäller idag och hur det har gått förut
+function facitRader(a, idag, idagVader) {
+  const r = new Map((a?.rader || []).map((x) => [x.k, x]));
+  const pil = (...ks) => {
+    const d = ks.map((k) => r.get(k)?.dom).filter(Boolean);
+    return d.includes('gynnar') && !d.includes('missgynnar') ? 'p' : d.includes('missgynnar') ? 'm' : 'n';
+  };
+  const stat = (k) => { const x = r.get(k); return x ? x.stat.replace(' · samma starter', '') : null; };
+  const ny = (...ks) => ks.some((k) => r.get(k)?.ny);
+  const ut = [];
+  if (idag.startmetod) ut.push({ n: 'Start', idag: `${idag.startmetod}start${idag.spar ? ', spår ' + idag.spar : ''}${idag.tillagg ? ` · +${idag.tillagg} m` : ''}`, fac: stat('spar') || stat('metod'), sm: r.get('spar') ? r.get('spar').v.toLowerCase() : null, pil: pil('spar', 'metod', 'tillagg'), tag: ny('metod', 'spar', 'tillagg') && 'ny' });
+  if (idag.distans) ut.push({ n: 'Distans', idag: `${idag.distans.toLocaleString('sv-SE')} m`, fac: stat('dist'), sm: r.get('dist')?.v.toLowerCase(), pil: pil('dist'), tag: ny('dist') && 'ny' });
+  if (idag.klass_max) ut.push({ n: 'Klass', idag: `upp till ${kr(idag.klass_max)}`, fac: a?.klass ? a.klass.text.replace(/^Idag upp till [^.]+\. /, '') : 'samma som senast', pil: a?.klass ? (a.klass.riktning === 'plus' ? 'p' : a.klass.riktning === 'minus' ? 'm' : 'n') : 'n', tag: a?.klass && (a.klass.rubrik === 'Upp i klass' ? 'upp' : 'ner') });
+  if (idag.kusk) ut.push({ n: 'Kusk', idag: idag.kusk, fac: r.get('kusk')?.med.length ? stat('kusk') : 'första gången', sm: r.get('kusk')?.ny && r.get('kusk')?.senast ? `${r.get('kusk').senast} senast` : null, pil: pil('kusk'), tag: ny('kusk') && 'ny' });
+  if (idag.bana) ut.push({ n: 'Bana', idag: idag.bana, fac: r.get('bana')?.med.length ? stat('bana') : 'har inte startat här', pil: pil('bana') });
+  const utr = [skorText(idag.skor), idag.vagn && (/vagn/i.test(idag.vagn) ? idag.vagn : idag.vagn + ' vagn')].filter(Boolean);
+  if (utr.length) ut.push({ n: 'Utrustning', idag: utr.join(' · '), fac: [stat('skor'), stat('vagn')].filter(Boolean).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || null, pil: pil('skor', 'vagn'), tag: ny('skor', 'vagn') && 'ny' });
+  if (underlagText(idag.underlag)) ut.push({ n: 'Underlag', idag: underlagText(idag.underlag), fac: stat('underlag'), pil: pil('underlag'), tag: ny('underlag') && 'ny' });
+  if (idagVader) ut.push({ n: 'Väder', idag: `${idagVader.regn >= 1 ? 'Regn' : 'Uppehåll'}, ${grad(idagVader.temp)}`, fac: stat('regn'), pil: pil('regn', 'kyla') });
+  return ut;
+}
+
+export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, rekar, reks, namn }) {
   const [vader, setVader] = useState({});
   const [idagVader, setIdagVader] = useState(null);
   const [, setTick] = useState(0);
@@ -133,6 +159,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten }
   const idag = useMemo(() => nasta && !nasta.struken ? { ...nasta, vader: idagVader } : null, [nasta, idagVader]);
   const a = useMemo(() => (idag ? analysera(medVader, idag) : null), [medVader, idag]);
   const o = useMemo(() => (!idag ? oversikt(medVader) : null), [medVader, idag]);
+  const b = useMemo(() => (a && idag ? bedom({ a, idag, reks, namn }) : null), [a, idag, reks, namn]);
   const jamforStart = jamfor ? medVader.find((s) => s.datum === jamfor.datum && s.bana === jamfor.bana) || jamfor : null;
 
   // För och emot: nya saker märks i listorna i stället för i en egen ruta
@@ -189,53 +216,74 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten }
   return (
     <div id="forutsattningar">
       {idag && (
-        <section className="df-hero">
-          <div className="df-hero-rad">
+        <section className="hk2-hero">
+          <div className="hk2-huvud">
             <div style={{ minWidth: 0 }}>
-              <div className={'df-etikett' + (ned?.niva === 'rod' ? ' rod' : ned?.niva === 'orange' ? ' orange' : '')}>{etikett}</div>
-              <Link href={omgUrl} className="df-lopp">{idag.bana} · {idag.avd}</Link>
-              <div className="df-villkor">{villkor.map(([t, ny, txt], i) => <span key={i} className={'df-v' + (ny ? ' ny' : '')} title={ny ? txt : undefined}>{t}</span>)}</div>
-              {villkor.some((v) => v[1]) && <div className="df-forklaring">Orange = nytt jämfört med hästens tre senaste starter. Håll muspekaren över för att se vad som gällde då.</div>}
+              <div className={'hk2-etikett' + (ned?.niva === 'rod' ? ' rod' : ned?.niva === 'orange' ? ' orange' : '')}>{etikett}</div>
+              <h2 className="hk2-lopp">{idag.bana} · {idag.avd}{idag.distans ? ` · ${idag.distans.toLocaleString('sv-SE')} m ${String(idag.startmetod || '').toLowerCase()}` : ''}</h2>
             </div>
-            <div className="df-odds">
+            <div className="hk2-odds">
               {idag.odds ? <b>{oddsText(idag.odds)}</b> : null}
               {idag.spelprocent != null && <div>{idag.spel} {String(Math.round(idag.spelprocent * 10) / 10).replace('.', ',')} %</div>}
-              <Link href={omgUrl} className="hk-omg">Till omgången</Link>
+              <Link href={omgUrl} className="hk2-pill">Till omgången{CHEV}</Link>
             </div>
           </div>
-          {a && (
-            <div className="df-dom">
-              <div className="df-matare">
-                <div className="df-mtal"><span className="f">▲ {nFor} för</span><span className="e">{nEmot} emot ▼</span></div>
-                <div className="df-bar"><i style={{ width: andel + '%' }} /></div>
-                <div className="df-mtext">Jämfört med hästens {a.antal} starter senaste året</div>
+          {b ? (
+            <div className="hk2-bed">
+              <div>
+                <div className="hk2-ord-etikett">Bedömning<Info t="Räknas fram av appen från formen, villkoren idag, klassen, oddset och ditt senaste betyg. Ingen garanti, men samma regler för alla hästar." /></div>
+                <div className="hk2-ord">{b.ord}</div>
+                <div className="hk2-skala">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= b.niva ? 'p' : ''} />)}</div>
+                <div className="hk2-skala-t"><span>liten chans</span><span>stor chans</span></div>
+                {b.spelprocent != null && (
+                  <div className="hk2-varde">Spelarna: <b>{String(Math.round(b.spelprocent * 10) / 10).replace('.', ',')} %</b> på {b.spel}{b.odds ? ` och odds ${oddsText(b.odds)}` : ''}. {b.varde === 'under' ? <>Bedömningen talar för att hästen är <b>underspelad</b>.</> : b.varde === 'over' ? <>Bedömningen talar för att hästen är <b>överspelad</b>.</> : 'Ungefär som bedömningen.'}</div>
+                )}
               </div>
-              <div className="df-mening">{mening}</div>
+              <div style={{ minWidth: 0 }}>
+                <p className="hk2-text">{b.text}</p>
+                {(b.forL.length > 0 || b.emotL.length > 0) && (
+                  <div className="hk2-skal">
+                    <div><div className="hk2-sl f">Talar för</div>{b.forL.length ? b.forL.map((x, i) => <p key={i}><b>{x.t}</b> – {x.d}</p>) : <p>Inget tydligt</p>}</div>
+                    <div><div className="hk2-sl e">Talar emot</div>{b.emotL.length ? b.emotL.map((x, i) => <p key={i}><b>{x.t}</b> – {x.d}</p>) : <p>Inget tydligt</p>}</div>
+                  </div>
+                )}
+                {b.neutral.length > 0 && <div className="hk2-neu">Spelar ingen tydlig roll: {b.neutral.join(', ')}.</div>}
+              </div>
             </div>
-          )}
-          {!a && <div className="df-mtext" style={{ marginTop: 12 }}>För få starter i travdatabasen för att jämföra villkoren.</div>}
+          ) : <div className="hk2-neu" style={{ marginTop: 14 }}>För få starter i travdatabasen för att göra en bedömning.</div>}
         </section>
       )}
 
-      {(a || o) && (
+      {rekar}
+
+      {!idag && o && (
         <>
           <div className="df-tva" style={{ marginTop: 14 }}>
-            <Lista titel={idag ? '▲ TALAR FÖR' : '▲ GÅR BÄST'} klass="for" rader={idag ? forLista : o.gynnar} tom={idag ? 'Inget av villkoren talar tydligt för.' : 'Inget sticker ut.'} />
-            <div className="df-kol2 mot">
-              <Lista titel={idag ? '▼ TALAR EMOT' : '▼ GÅR SÄMST'} klass="mot inre" rader={idag ? emotLista : o.missgynnar} tom={idag ? 'Inget av villkoren talar tydligt emot.' : 'Inget sticker ut.'} />
-              {a && (a.neutral.length > 0 || nyttNoll.length > 0) && (
-                <details className="df-neutral">
-                  <summary>Spelar ingen tydlig roll: {[...a.neutral.map((r) => r.etikettText.split(' · ').join(', ')), ...nyttNoll].join(', ').toLowerCase()}</summary>
-                  {a.neutral.map((r) => <div key={r.k} className="df-nr"><span>{r.etikettText.split(' · ').join(', ')}</span><span>{r.stat.replace(' · samma starter', '')}</span></div>)}
-                </details>
-              )}
-            </div>
+            <Lista titel="▲ GÅR BÄST" klass="for" rader={o.gynnar} tom="Inget sticker ut." />
+            <div className="df-kol2 mot"><Lista titel="▼ GÅR SÄMST" klass="mot inre" rader={o.missgynnar} tom="Inget sticker ut." /></div>
           </div>
-          <div className="df-neu">Rutorna är placeringarna när villkoret gällde, senaste först: <span className="df-p ok">1</span> topp 3, <span className="df-p gal">g</span> galopp, <span className="df-p">0</span> utanför pris.{!idag && ` ${o.antal} starter senaste året, ingen anmäld start just nu.`}</div>
+          <div className="df-neu">Rutorna är placeringarna när villkoret gällde, senaste först. {o.antal} starter senaste året, ingen anmäld start just nu.</div>
         </>
       )}
 
       {mitten}
+
+      {idag && a && (
+        <section className="card pad hk2-facit">
+          <div className="hk2-kh"><h3>Dagens lopp mot hästens facit</h3><span>{a.antal} starter senaste året<Info t="▲ brukar gå bättre så · ▼ brukar gå sämre så · – ingen tydlig skillnad. Orange = nytt idag." /></span></div>
+          <div className="hk2-tab">
+            <div className="h">Villkor</div><div className="h">Idag</div><div className="h">Så har det gått</div><div className="h" />
+            {facitRader(a, idag, idagVader).map((r) => (
+              <div key={r.n} className="hk2-tr">
+                <div className="v">{r.n}</div>
+                <div className="idag">{r.idag}{r.tag && <em>{r.tag}</em>}</div>
+                <div className="fac">{r.fac || <span className="svag">inget att jämföra med</span>}{r.sm && <small> · {r.sm}</small>}</div>
+                <div className={'pil ' + r.pil}>{r.pil === 'p' ? '▲' : r.pil === 'm' ? '▼' : '–'}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {idag && medVader.some((x) => x.datum < idag.datum) && (
         <section className="card pad" style={{ marginTop: 14 }}>

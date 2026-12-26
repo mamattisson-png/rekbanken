@@ -276,7 +276,31 @@ export default function Hast({ params }) {
       </div>
   );
 
-  return (
+    // De senaste rekarna med text, direkt under bedömningen. Hela listan (med ändra) ligger längre ner.
+  const medText = (reks || []).filter((r) => r.comment?.trim());
+  const rekarKort = (
+    <section className="card pad hk2-rekar">
+      <div className="hk2-kh"><h3>Rekar om hästen</h3>{medText.length > 2 && <a href="#alla-rekar" className="hk2-lank2" style={{ fontSize: 12.5 }}>{medText.length} rekar · Visa alla<svg className="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5L10.5 8 6 12.5" /></svg></a>}</div>
+      {medText.slice(0, 2).map((r) => (
+        <div key={r.id} className="hk2-rk">
+          <div className="hk2-rkh">
+            {r.rating && <span className={'hk2-bet ' + (bokstav(r.rating) || '')}>{bokstav(r.rating)}</span>}
+            {r.forfattare && <span className="fran">Från {r.forfattare}</span>}
+            <span>{[fmtDate(r.race_date), r.track, r.result && (plats(r.result) ? r.result + ':a' : r.result), skrivenText(r)].filter(Boolean).join(' · ')}</span>
+          </div>
+          <div className="hk2-rkt">”<FetText text={r.comment} />”</div>
+        </div>
+      ))}
+      {!medText.length && <div className="muted" style={{ fontSize: 14 }}>Inga rekar med text om hästen ännu.</div>}
+      {skriver ? (
+        <div style={{ marginTop: 10 }}><SnabbRek hast={visNamn} nasta={nasta && !nasta.resultat ? nasta : null} stang={() => setSkriver(false)} sparad={() => { setSkriver(false); setRekTick((x) => x + 1); }} /></div>
+      ) : (
+        <button className="hk2-rkny" onClick={() => setSkriver(true)}>Skriv en rek om {visNamn} …</button>
+      )}
+    </section>
+  );
+
+return (
     <main style={{ maxWidth: 1216 }}>
       <Tillbaka />
       <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, gap: 16 }}>
@@ -290,7 +314,7 @@ export default function Hast({ params }) {
           <button type="button" className="btn orange" onClick={() => setSkriver((x) => !x)}>+ Skriv rek</button>
         </div>
       </div>
-      {skriver && <SnabbRek hast={visNamn} nasta={nasta && !nasta.resultat ? nasta : null} stang={() => setSkriver(false)} sparad={() => { setSkriver(false); setRekTick((x) => x + 1); }} />}
+      {skriver && nasta === undefined && <SnabbRek hast={visNamn} nasta={nasta && !nasta.resultat ? nasta : null} stang={() => setSkriver(false)} sparad={() => { setSkriver(false); setRekTick((x) => x + 1); }} />}
 
 
       {nasta === undefined ? (
@@ -300,7 +324,7 @@ export default function Hast({ params }) {
         </>
       ) : (
         <div style={{ marginTop: 18 }}>
-          <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} mitten={formKort} />
+          <DagensForutsattningar starter={dbStarter} nasta={nasta} jamfor={jamfor} mitten={formKort} rekar={rekarKort} reks={reks} namn={visNamn} />
         </div>
       )}
 
@@ -309,7 +333,7 @@ export default function Hast({ params }) {
         <section style={{ flex: '1.2 1 520px', minWidth: 0 }}>
           <div className="flex" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: 20, color: '#16352a' }}>Rekar om hästen</h2>
+              <h2 id="alla-rekar" style={{ margin: 0, fontSize: 20, color: '#16352a', scrollMarginTop: 90 }}>Alla rekar</h2>
               {nyckel.antal > 0 && <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{nyckel.antal} egna{nyckel.sedan ? ' sedan ' + nyckel.sedan : ''}{nyckel.r1.n ? ` · Rank 1 och vann ${nyckel.r1.vann} av ${nyckel.r1.n}` : ''}{nyckel.stark.n ? ` · A och topp 3 ${nyckel.stark.topp} av ${nyckel.stark.n}` : ''}</div>}
             </div>
             <div className="flex">
