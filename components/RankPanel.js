@@ -80,33 +80,22 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
   const ner = (i) => { const o = ordning[i], n = ordning[i + 1]; if (!n) return; if (n.g !== o.g) return placera(o.h.nr, n.g, n.h.nr); const e = ordning[i + 2]; placera(o.h.nr, o.g, e && e.g === o.g ? e.h.nr : null); };
   const sattPct = (nr, v) => andra(() => setProcent((x) => ({ ...x, [lopp.avd + ':' + nr]: Math.max(0, Math.min(100, Math.round(Number(v) || 0))) })));
 
-  // Avdelningarna ovanför rutan: tryck för att ranka en annan avdelning än den listan visar
-  const avdRad = spel.lopp.length > 1 && (
-    <div className="rp-avd" role="tablist" aria-label="Avdelning att ranka">
-      <span className="rp-avd-etikett">Ranka</span>
-      <div className="rp-avd-knappar">
-        {spel.lopp.map((l, i) => {
-          const kord = l.hastar?.some((h) => /^\d+$/.test(h.resultat || ''));
-          const pagar = !kord && l.start && new Date(l.start).getTime() <= Date.now();
-          return (
-            <button key={l.avd} role="tab" aria-selected={i === visa} onClick={() => setVisa(i)}
-              className={'rp-avd-k' + (i === visa ? ' on' : '') + (i === avd ? ' listan' : '') + (kord ? ' kord' : '') + (pagar ? ' pagar' : '')}
-              title={(i === avd ? 'Avdelningen som listan visar' : 'Ranka avdelning ' + l.avd) + (kord ? ' · körd' : pagar ? ' · pågår' : '')}>
-              {l.avd}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-
   return (
-    <div className="rp-hel" style={{ position: mobil ? 'static' : 'sticky', top: 76 }}>
-    {avdRad}
-    <aside ref={panelRef} className="card" style={{ overflow: 'visible', position: 'relative', borderRadius: mobil ? '0 0 14px 14px' : undefined }}>
+    <aside ref={panelRef} className="card" style={{ overflow: 'visible', position: mobil ? 'static' : 'sticky', top: 76, borderRadius: mobil ? '0 0 14px 14px' : undefined }}>
       {drag.mal && <div className="rank-mal" style={{ top: drag.mal.y }} />}
       {!mobil && (
         <div style={{ background: '#16352a', color: '#fff', padding: '12px 16px', borderRadius: '14px 14px 0 0' }}>
+          {spel.lopp.length > 1 && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+              {spel.lopp.map((l, i) => (
+                <button key={l.avd} onClick={() => setVisa(i)} title={i === avd ? 'Samma avdelning som listan' : 'Visa bara rankningen för avdelning ' + l.avd}
+                  style={{ font: 'inherit', fontSize: 13, fontWeight: 600, width: 32, height: 32, borderRadius: 16, cursor: 'pointer', padding: 0,
+                    border: '1px solid ' + (i === avd && i !== visa ? '#e8833a' : '#4a6b5e'), background: i === visa ? '#e8833a' : 'transparent', color: i === visa ? '#1c1f1d' : '#c9d6cf' }}>
+                  {l.avd}
+                </button>
+              ))}
+            </div>
+          )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2b6', fontWeight: 700 }}>Din rankning</div>
@@ -114,6 +103,22 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
           </div>
           <Link href={`/ny?date=${date}&game=${encodeURIComponent(spel.id)}`} style={{ color: '#fff', fontSize: 13, fontWeight: 600, border: '1px solid rgba(255,255,255,.35)', borderRadius: 18, padding: '6px 12px', textDecoration: 'none' }}>Öppna i Ny rek</Link>
           </div>
+        </div>
+      )}
+      {mobil && spel.lopp.length > 1 && (
+        <div style={{ background: '#16352a', padding: '10px 14px 2px' }}>
+          {spel.lopp.length > 1 && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+              {spel.lopp.map((l, i) => (
+                <button key={l.avd} onClick={() => setVisa(i)} title={i === avd ? 'Samma avdelning som listan' : 'Visa bara rankningen för avdelning ' + l.avd}
+                  style={{ font: 'inherit', fontSize: 13, fontWeight: 600, width: 32, height: 32, borderRadius: 16, cursor: 'pointer', padding: 0,
+                    border: '1px solid ' + (i === avd && i !== visa ? '#e8833a' : '#4a6b5e'), background: i === visa ? '#e8833a' : 'transparent', color: i === visa ? '#1c1f1d' : '#c9d6cf' }}>
+                  {l.avd}
+                </button>
+              ))}
+            </div>
+          )}
+          <div style={{ color: '#fff', fontWeight: 700, fontSize: 15, paddingBottom: 8 }}>{lopp.titel}</div>
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', background: summa === 100 ? '#eef5f0' : '#fdf3ea', fontSize: 13, fontWeight: 600, color: summa === 100 ? '#16352a' : '#8a3b0a' }}>
@@ -190,6 +195,5 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
         </div>
       </div>
     </aside>
-    </div>
   );
 }
