@@ -63,6 +63,16 @@ export default function Omgang() {
   const [spelLista, setSpelLista] = useState(null);
   const [spelId, setSpelId] = useState(null);
   const [atgRaces, setAtgRaces] = useState(null);
+  // Byt avdelning och hoppa upp till loppets början om man har scrollat förbi den
+  const avdRadRef = useRef(null), listaRef = useRef(null);
+  const bytAvd = (i) => {
+    setSel(i);
+    const el = listaRef.current;
+    if (!el) return;
+    const rad = avdRadRef.current?.offsetHeight || 0;
+    const mal = el.getBoundingClientRect().top + window.scrollY - rad - 8;
+    if (window.scrollY > mal) window.scrollTo({ top: mal, behavior: 'smooth' });
+  };
   const [nu, setNu] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNu(Date.now()), 20000); return () => clearInterval(t); }, []);
   const [atgSpel, setAtgSpel] = useState(null); // spelet som det kom från ATG, för tips och sammanfattning
@@ -292,7 +302,7 @@ export default function Omgang() {
             const l = atgSpel.lopp;
             return (
               <div className={'omg-lage' + (ig >= 0 ? ' live' : klara === lagen.length ? ' klar' : '')}>
-                {ig >= 0 ? <><span className="live-prick" /><b>Omgången pågår</b> · {l[ig].titel} körs nu <button className="omg-lage-knapp" onClick={() => setSel(ig)}>Visa loppet</button></>
+                {ig >= 0 ? <><span className="live-prick" /><b>Omgången pågår</b> · {l[ig].titel} körs nu <button className="omg-lage-knapp" onClick={() => bytAvd(ig)}>Visa loppet</button></>
                   : klara === lagen.length ? <><b>✓ Omgången är klar</b></>
                   : <><b>Mellan loppen</b>{nasta >= 0 && <> · nästa: {l[nasta].titel} {klock(l[nasta].start)}</>}</>}
                 <span className="omg-lage-steg">{lagen.map((x, i) => <i key={i} className={x?.lage} title={l[i].titel} />)}</span>
@@ -300,12 +310,12 @@ export default function Omgang() {
               </div>
             );
           })()}
-          <div className="flex avdrad" style={{ margin: '24px 0 16px' }}>
+          <div ref={avdRadRef} className="flex avdrad avd-fast" style={{ margin: '24px 0 16px' }}>
             {races.map((r, i) => {
               const n = r.horses.filter((h) => reks[h.key]?.length).length;
               const lg = mode === 'atg' ? lagen[i] : null;
               return (
-                <button key={i} className={'chip' + (i === sel ? ' on' : '') + (lg?.lage === 'pagar' ? ' chip-live' : '')} onClick={() => setSel(i)}>
+                <button key={i} className={'chip' + (i === sel ? ' on' : '') + (lg?.lage === 'pagar' ? ' chip-live' : '')} onClick={() => bytAvd(i)}>
                   {lg?.lage === 'pagar' && <span className="live-prick" />}
                   {r.title}{lg?.lage === 'kord' ? ` ✓${lg.vinnare ? ' ' + lg.vinnare.nr + ' vann' : ''}` : lg?.lage === 'pagar' ? ' · pågår' : ''}{n ? ` · ${n} med rekar` : ''}
                 </button>
@@ -327,7 +337,7 @@ export default function Omgang() {
                 {rpOppen && <RankPanel spel={atgSpel} avd={sel} date={date} bana={(spelLista || []).find((x) => x.id === spelId)?.bana} mobil />}
               </div>
             )}
-            <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+            <div ref={listaRef} style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
             <section className="card" style={{ overflow: 'hidden', flex: '1 1 620px', minWidth: 0 }}>
               {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}><span>{race.title} · {race.info}</span>{race.bana && race.start && <Vader bana={race.bana} start={race.start} />}{mode === 'atg' && atgLopp(date, race.bana, race.loppNr) && <a href={atgLopp(date, race.bana, race.loppNr)} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>Loppet på ATG ↗</a>}</div>}
               {loading && <div className="row muted">Hämtar rekar…</div>}

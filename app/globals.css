@@ -402,3 +402,7 @@ html[data-tema="mork"] .tips-rad.tips-tp{background:#2a2219}
 html[data-tema="mork"] .omg-lage{background:#1c2521;border-color:#2c3a33;color:#e6ece8}
 html[data-tema="mork"] .omg-lage.live{background:#2a1f19;border-color:#5a3a28}
 html[data-tema="mork"] .omg-lage.klar{background:#1a2a21}
+
+/* Avdelningsknapparna på Omgång följer med när man scrollar */
+.avd-fast{position:sticky;top:0;z-index:6;background:var(--bg);padding-top:8px !important;padding-bottom:8px !important;margin-top:16px !important;margin-bottom:8px !important}
+html[data-tema="mork"] .avd-fast{background:var(--bg)}
