@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { FLER_SAJTER } from '@/lib/tipskallor';
 
 // Tips: länkar till gratis tips från andra sajter, samlade per omgång. Själva tipsen läses hos källan.
+// Travpuls först, sedan övriga i den ordning de kom
+const forst = (a, b) => (b.kalla === 'Travpuls') - (a.kalla === 'Travpuls');
 const idag = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
 const dagText = (d) => {
   if (d === idag()) return 'Idag';
@@ -32,9 +34,9 @@ export default function Tips() {
       datum: d,
       rubrik: dagText(d),
       omg: (data?.omgangar || []).filter((o) => o.datum === d && passar({ spel: o.typ })),
-      lista: allaTips.filter((x) => x.datum === d && passar(x))
+      lista: allaTips.filter((x) => x.datum === d && passar(x)).sort(forst)
     })).filter((x) => x.omg.length || x.lista.length);
-    const ov = allaTips.filter((x) => (!x.datum || x.datum < idag()) && passar(x)).slice(0, 15);
+    const ov = allaTips.filter((x) => (!x.datum || x.datum < idag()) && passar(x)).sort((a, b) => (b.datum || '').localeCompare(a.datum || '') || forst(a, b)).slice(0, 40);
     const former = [...new Set([...(data?.omgangar || []).map((o) => o.typ), ...allaTips.filter((x) => x.datum && x.datum >= idag()).map((x) => x.spel)].filter(Boolean))]
       .sort((a, b) => ['V75', 'V86', 'V85', 'V65', 'V64', 'GS75', 'V5', 'V4', 'DD'].indexOf(a) - ['V75', 'V86', 'V85', 'V65', 'V64', 'GS75', 'V5', 'V4', 'DD'].indexOf(b));
     return { grupper: g, spelformer: former, ovrigt: ov };
@@ -66,7 +68,7 @@ export default function Tips() {
           </div>
           <div className="card" style={{ padding: '4px 0' }}>
             {g.lista.length ? g.lista.map((x) => (
-              <a key={x.lank} href={x.lank} target="_blank" rel="noopener noreferrer" className="tips-rad">
+              <a key={x.lank} href={x.lank} target="_blank" rel="noopener noreferrer" className={'tips-rad' + (x.kalla === 'Travpuls' ? ' tips-tp' : '')}>
                 <span className={'tips-spel' + (x.spel ? '' : ' tom')}>{x.typ === 'podd' ? '🎧' : x.spel || '·'}</span>
                 <span style={{ minWidth: 0 }}>
                   <span className="tips-titel">{x.titel}</span>

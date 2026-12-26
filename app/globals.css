@@ -379,3 +379,7 @@ html[data-tema="mork"] .rank-rad:focus-visible{background:#2e241a}html[data-tema
 @media (hover:hover) and (pointer:fine){.rank-rad .r-pilar{display:none}.rank-rad:hover{background:#faf8f3}}
 @media (pointer:coarse){.r-pilar{width:36px}.r-pilar button{height:22px;font-size:13px}}
 html[data-tema="mork"] .rank-rad:hover{background:#202a25}
+
+/* Travpuls tips lyfts fram överst med orange kant */
+.tips-rad.tips-tp{box-shadow:inset 3px 0 0 #e8833a;background:#fff8f2}
+html[data-tema="mork"] .tips-rad.tips-tp{background:#2a2219}
