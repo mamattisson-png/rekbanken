@@ -155,16 +155,17 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten }
   if (!idag && !o) return <>{mitten}{starter?.length ? <ResultatUppdelat starter={starter} /> : null}</>;
 
   const nyaK = new Set((a?.nytt || []).map((x) => x.k));
+  const nyTxt = new Map((a?.nytt || []).map((x) => [x.k, `Nytt jämfört med de tre senaste starterna. ${x.text}`]));
   const villkor = idag ? [
-    [idag.distans && `${idag.distans.toLocaleString('sv-SE')} m`, nyaK.has('dist')],
-    [idag.startmetod && idag.startmetod + 'start', nyaK.has('metod')],
-    [idag.spar && `Spår ${idag.spar}${idag.tillagg ? ` · +${idag.tillagg} m` : ''}`, nyaK.has('spar') || nyaK.has('tillagg')],
-    [idag.kusk, nyaK.has('kusk')],
-    [underlagText(idag.underlag), nyaK.has('underlag')],
-    [skorText(idag.skor), nyaK.has('skor')],
-    [idag.vagn && (/vagn/i.test(idag.vagn) ? idag.vagn : idag.vagn + ' vagn'), nyaK.has('vagn')],
+    [idag.distans && `${idag.distans.toLocaleString('sv-SE')} m`, nyaK.has('dist'), nyTxt.get('dist')],
+    [idag.startmetod && idag.startmetod + 'start', nyaK.has('metod'), nyTxt.get('metod')],
+    [idag.spar && `Spår ${idag.spar}${idag.tillagg ? ` · +${idag.tillagg} m` : ''}`, nyaK.has('spar') || nyaK.has('tillagg'), nyTxt.get('spar') || nyTxt.get('tillagg')],
+    [idag.kusk, nyaK.has('kusk'), nyTxt.get('kusk')],
+    [underlagText(idag.underlag), nyaK.has('underlag'), nyTxt.get('underlag')],
+    [skorText(idag.skor), nyaK.has('skor'), nyTxt.get('skor')],
+    [idag.vagn && (/vagn/i.test(idag.vagn) ? idag.vagn : idag.vagn + ' vagn'), nyaK.has('vagn'), nyTxt.get('vagn')],
     [idagVader && `${idagVader.regn >= 1 ? 'Regn' : 'Uppehåll'}, ${grad(idagVader.temp)}`, false],
-    [idag.klass_max && `Klass ≤ ${kr(idag.klass_max)}`, nyaK.has('klass')]
+    [idag.klass_max && `Klass ≤ ${kr(idag.klass_max)}`, nyaK.has('klass'), nyTxt.get('klass')]
   ].filter((c) => c[0]) : [];
   const resultat = idag?.resultat && (/^\d+$/.test(idag.resultat) ? idag.resultat + ':a' : idag.resultat);
   const ned = idag && !resultat ? nedrakningText(idag.start) : null;
@@ -193,7 +194,8 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten }
             <div style={{ minWidth: 0 }}>
               <div className={'df-etikett' + (ned?.niva === 'rod' ? ' rod' : ned?.niva === 'orange' ? ' orange' : '')}>{etikett}</div>
               <Link href={omgUrl} className="df-lopp">{idag.bana} · {idag.avd}</Link>
-              <div className="df-villkor">{villkor.map(([t, ny], i) => <span key={i} className={'df-v' + (ny ? ' ny' : '')}>{t}</span>)}</div>
+              <div className="df-villkor">{villkor.map(([t, ny, txt], i) => <span key={i} className={'df-v' + (ny ? ' ny' : '')} title={ny ? txt : undefined}>{t}</span>)}</div>
+              {villkor.some((v) => v[1]) && <div className="df-forklaring">Orange = nytt jämfört med hästens tre senaste starter. Håll muspekaren över för att se vad som gällde då.</div>}
             </div>
             <div className="df-odds">
               {idag.odds ? <b>{oddsText(idag.odds)}</b> : null}
