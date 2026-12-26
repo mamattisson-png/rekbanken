@@ -422,7 +422,8 @@ html[data-tema="mork"] .avd-fast{background:var(--bg)}
 .abc-k:disabled{cursor:not-allowed;opacity:.35}
 .hrad-kropp{position:relative;display:flex;gap:14px;align-items:flex-start;padding:10px 66px 10px 16px;min-width:0}
 .hrad-kropp .nr{width:32px;height:32px;font-size:14px;margin-top:2px}
-.hrad-info{flex:0 1 300px;min-width:0}
+.hrad-info{flex:0 1 270px;min-width:0}
+.hrad-betyg{font-size:11px;font-weight:800;color:#6b7871;background:#f1efe8;border-radius:5px;padding:0 6px;flex:none}
 .hrad-rekhuvud>span:not(.tag):not([class*=r-]){overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hrad-rekhuvud a{flex:none}
 .hrad-namn{display:flex;align-items:baseline;gap:8px}
@@ -438,8 +439,8 @@ html[data-tema="mork"] .avd-fast{background:var(--bg)}
 .hrad-rekhuvud{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:12px;color:#6b7871;margin-bottom:2px}
 .hrad-rekhuvud .tag{font-size:11px;padding:1px 7px}
 .hrad-rekhuvud a{font-weight:600}
-.hrad-rektext{line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.hrad-rektext.hel{white-space:normal}
+.hrad-rektext{line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.hrad-rektext.hel{display:block;-webkit-line-clamp:unset}
 .hrad-tom{font-size:13.5px;padding-top:6px}
 .hrad-andra{margin-top:4px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#3d4a44}
 .hrad-andra .fran{font-size:11px;font-weight:800;background:#e7eef6;color:#23415f;border-radius:6px;padding:1px 7px;margin-right:4px}

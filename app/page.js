@@ -409,19 +409,23 @@ export default function Omgang() {
                             <HastInfo info={h.fakta} kompakt />
                           </div>
                         )}
-                        {last ? (
-                          <>
-                            <div className="hrad-rekhuvud">
-                              {last.rating && <span className={ratingClass(last.rating)}>{bokstav(last.rating)}</span>}
-                              {last.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {last.rank}</span>}
-                              <span>{list.length} {list.length === 1 ? 'rek' : 'rekar'} · senast lopp {fmtDate(last.race_date)}{last.track ? ' · ' + last.track : ''}{skrivenText(last) ? ' · ' + skrivenText(last) : ''}</span>
-                              {list.length > 1 && <Link href={'/hast/' + encodeURIComponent(h.name)}>Visa alla →</Link>}
-                            </div>
-                            {last.comment?.trim() && <div className={'hrad-rektext' + (helaRek === h.key ? ' hel' : '')} onClick={() => setHelaRek(helaRek === h.key ? null : h.key)} title={helaRek === h.key ? 'Visa mindre' : 'Visa hela'}>”<FetText text={last.comment} />”</div>}
-                          </>
-                        ) : (
-                          <div className="muted hrad-tom">{andras.length ? 'Inga egna rekar' : 'Inga rekar om hästen ännu'}</div>
-                        )}
+                        {(() => {
+                          // Visa senaste reken som har text; rekar som bara är en rankning (betyg och plats) hoppas över
+                          const visa = list.find((r) => r.comment?.trim()) || null;
+                          if (!visa) return <div className="muted hrad-tom">{list.length ? 'Ingen rek med text ännu' : andras.length ? 'Inga egna rekar' : 'Inga rekar om hästen ännu'}</div>;
+                          const idagsLopp = visa.race_date === date;
+                          const fler = list.filter((r) => r.comment?.trim()).length - 1;
+                          return (
+                            <>
+                              <div className="hrad-rekhuvud">
+                                {!idagsLopp && visa.rating && <span className="hrad-betyg" title="Betyget han gav då">{bokstav(visa.rating)}</span>}
+                                <span>{idagsLopp ? 'Idag' : 'Från ' + fmtDate(visa.race_date)}{visa.track ? ' · ' + visa.track : ''}{skrivenText(visa) ? ' · ' + skrivenText(visa) : ''}</span>
+                                {fler > 0 && <Link href={'/hast/' + encodeURIComponent(h.name)}>+{fler} äldre</Link>}
+                              </div>
+                              <div className={'hrad-rektext' + (helaRek === h.key ? ' hel' : '')} onClick={() => setHelaRek(helaRek === h.key ? null : h.key)} title={helaRek === h.key ? 'Visa mindre' : 'Visa hela'}>”<FetText text={visa.comment} />”</div>
+                            </>
+                          );
+                        })()}
                         {andras.length > 0 && (
                           <div className="hrad-andra" title={andras[0].comment || ''}>
                             <span className="fran">Från {andras[0].forfattare}</span> {andras[0].comment?.trim() ? <>”<FetText text={andras[0].comment} />”</> : <span className="muted">{fmtDate(andras[0].race_date)}</span>}{andras.length > 1 ? <span className="muted"> · {andras.length} rekar från andra</span> : null}
