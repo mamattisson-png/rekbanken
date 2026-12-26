@@ -516,6 +516,7 @@ html[data-tema="mork"] .hi:hover{background:#26322c}
 .hk2-tr .pil{text-align:right;font-weight:800}.hk2-tr .pil.p{color:#2f8a55}.hk2-tr .pil.m{color:#b4432f}.hk2-tr .pil.n{color:#c3bdae}
 @media (max-width:760px){
   .hk2-hero{padding:18px}
+  .hk2-lopp{font-size:20px}.hk2-odds b{font-size:26px}
   .hk2-bed{grid-template-columns:1fr;gap:16px}
   .hk2-skal{grid-template-columns:1fr}.hk2-skal>div+div{padding-left:0;border-left:0;margin-top:10px}
   .hk2-tab{grid-template-columns:90px minmax(0,1fr) 22px}
