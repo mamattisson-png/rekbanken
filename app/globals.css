@@ -406,3 +406,65 @@ html[data-tema="mork"] .omg-lage.klar{background:#1a2a21}
 /* Avdelningsknapparna på Omgång följer med när man scrollar */
 .avd-fast{position:sticky;top:0;z-index:6;background:var(--bg);padding-top:8px !important;padding-bottom:8px !important;margin-top:16px !important;margin-bottom:8px !important}
 html[data-tema="mork"] .avd-fast{background:var(--bg)}
+
+/* Omgång: tät hästrad med A B C till vänster och små ikoner uppe till höger */
+.hrad{border-bottom:1px solid #ebe8df;display:flex;flex-direction:column}
+.hrad:last-child{border-bottom:0}
+.hrad.none{background:#fcfbf8}
+.hrad.med-abc{display:grid;grid-template-columns:104px 1fr}
+.hrad.med-abc .hrad-snabbrek{grid-column:1 / -1}
+.hrad-abc{display:flex;align-items:center;justify-content:center;gap:4px;background:#f9f7f1;border-right:1px solid #ebe8df}
+.hrad:hover .hrad-abc{background:#f3f0e7}
+.abc-k{font:inherit;width:26px;height:26px;border-radius:8px;border:0;font-weight:800;font-size:12.5px;cursor:pointer;transition:background .15s,color .15s,opacity .15s;padding:0}
+.abc-k.A{color:#2f8a55;background:#eaf4ee}.abc-k.B{color:#a06a17;background:#fbf1e2}.abc-k.C{color:#8b2a24;background:#f8e8e6}
+.abc-k.on.A{background:#2f8a55;color:#fff}.abc-k.on.B{background:#c98a2b;color:#fff}.abc-k.on.C{background:#8b2a24;color:#fff}
+.abc-k.av{opacity:.45}.abc-k:hover{opacity:1;filter:brightness(.96)}
+.abc-k:disabled{cursor:not-allowed;opacity:.35}
+.hrad-kropp{position:relative;display:flex;gap:14px;align-items:flex-start;padding:10px 66px 10px 16px;min-width:0}
+.hrad-kropp .nr{width:32px;height:32px;font-size:14px;margin-top:2px}
+.hrad-info{flex:0 1 300px;min-width:0}
+.hrad-rekhuvud>span:not(.tag):not([class*=r-]){overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hrad-rekhuvud a{flex:none}
+.hrad-namn{display:flex;align-items:baseline;gap:8px}
+.hrad-namn a{font-weight:700;font-size:15.5px;text-decoration:none;color:#16352a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrad-fakta{background:none;border:0;padding:0;font:inherit;font-size:12px;font-weight:600;color:#6b7871;text-decoration:underline;cursor:pointer;flex:none}
+.hrad-rad2{font-size:12.5px;color:#6b7871;margin-top:1px;display:flex;gap:6px;flex-wrap:wrap}
+.hrad-odds{color:#8a3b0a}
+.hrad-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.hrad-chips:empty{display:none}
+.hc{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;background:#f1efe8;color:#5b6b63;white-space:nowrap}
+.hc-gron{background:#e3f1e8;color:#14532d}.hc-rod{background:#f8e3e1;color:#8b1d1d}.hc-orange{background:#fde7d3;color:#8a3b0a}.hc-mork{background:#16352a;color:#fff}
+.hrad-rek{flex:1 1 300px;min-width:0;font-size:14px}
+.hrad-rekhuvud{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:12px;color:#6b7871;margin-bottom:2px}
+.hrad-rekhuvud .tag{font-size:11px;padding:1px 7px}
+.hrad-rekhuvud a{font-weight:600}
+.hrad-rektext{line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.hrad-rektext.hel{white-space:normal}
+.hrad-tom{font-size:13.5px;padding-top:6px}
+.hrad-andra{margin-top:4px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#3d4a44}
+.hrad-andra .fran{font-size:11px;font-weight:800;background:#e7eef6;color:#23415f;border-radius:6px;padding:1px 7px;margin-right:4px}
+.hrad-ikoner{position:absolute;top:10px;right:12px;display:flex;gap:2px}
+.hi{width:22px;height:22px;display:grid;place-items:center;border:0;background:none;padding:0;cursor:pointer;color:#b9b3a4;border-radius:6px}
+.hi svg{width:13px;height:13px}
+.hi:hover{background:#f1efe8;color:#5b6b63}
+.hi-stj.on{color:#e8a20c}
+.hi-rek.har{color:#e8833a}
+.hi-rek.oppen{background:#fdf0e6;color:#e8833a}
+.hrad.struken .hrad-info,.hrad.struken .hrad-rek{opacity:.45}
+.hrad.struken .hrad-namn a{text-decoration:line-through}
+.hrad-snabbrek{padding:0 16px 12px}
+@media (max-width:700px){
+  .hrad.med-abc{grid-template-columns:1fr}
+  .hrad-abc{order:2;justify-content:flex-start;background:none;border-right:0;padding:0 16px 10px 62px}
+  .hrad-kropp{flex-wrap:wrap}
+  .hrad-info{flex:1 1 calc(100% - 50px)}
+  .hrad-rek{flex-basis:100%;padding-left:46px}
+  .hrad-kropp{padding-right:58px;row-gap:6px}
+}
+html[data-tema="mork"] .hrad{border-color:#2c3a33}
+html[data-tema="mork"] .hrad.none{background:#18201c}
+html[data-tema="mork"] .hrad-abc{background:#1a221e;border-color:#2c3a33}
+html[data-tema="mork"] .hrad:hover .hrad-abc{background:#202a25}
+html[data-tema="mork"] .hrad-namn a{color:#e6ece8}
+html[data-tema="mork"] .hc{background:#26322c;color:#c5d0ca}
+html[data-tema="mork"] .hi:hover{background:#26322c}

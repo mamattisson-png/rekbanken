@@ -17,6 +17,8 @@ import { forraStarter } from '@/lib/travsok';
 import { marktaSpaningar, underlag, matchar } from '@/lib/spaning';
 import Bevakningar from '@/components/Bevakningar';
 import RankPanel from '@/components/RankPanel';
+import SnabbRek from '@/components/SnabbRek';
+import { bevakade, bevaka, slutaBevaka } from '@/lib/bevakning';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -42,6 +44,7 @@ function fromAtg(spel) {
     start: l.start,
     avd: l.avd,
     loppNr: l.loppNr,
+    distans: l.distans,
     startmetod: l.startmetod,
     info: [l.bana, l.loppNr && `Lopp ${l.loppNr}`, l.distans && `${l.distans} m`, l.startmetod, klock(l.start) && `Start ${klock(l.start)}`].filter(Boolean).join(' · '),
     horses: l.hastar.map((h) => ({
@@ -82,6 +85,24 @@ export default function Omgang() {
   const [text, setText] = useState('');
   const [editing, setEditing] = useState(true);
   const [reks, setReks] = useState({});
+  const [helaRek, setHelaRek] = useState(null);
+  const [skriverFor, setSkriverFor] = useState(null);
+  // Grupp (A, B, C) per häst, som rankningspanelen berättar
+  const [rankLage, setRankLage] = useState({ grupper: {}, last: false });
+  useEffect(() => {
+    const ta = (e) => setRankLage({ grupper: e.detail?.grupper || {}, last: !!e.detail?.last });
+    window.addEventListener('rank-lage', ta);
+    return () => window.removeEventListener('rank-lage', ta);
+  }, []);
+  // Bevakade hästar, för stjärnan på varje häst
+  const [bevakadeSet, setBevakadeSet] = useState(new Set());
+  useEffect(() => { bevakade().then((r) => setBevakadeSet(new Set((r.lista || []).map((x) => x.hast_kort)))).catch(() => {}); }, []);
+  async function vaxlaBevaka(h) {
+    const pa = !bevakadeSet.has(h.key);
+    setBevakadeSet((x) => { const n = new Set(x); pa ? n.add(h.key) : n.delete(h.key); return n; });
+    const { error } = pa ? await bevaka(h.key, h.name) : await slutaBevaka(h.key);
+    if (error) setBevakadeSet((x) => { const n = new Set(x); pa ? n.delete(h.key) : n.add(h.key); return n; });
+  }
   const [sel, setSel] = useState(0);
   const [loading, setLoading] = useState(false);
   const [oppen, setOppen] = useState(null); // häst vars faktaruta visas
@@ -346,70 +367,82 @@ export default function Omgang() {
                 const list = alla.filter((r) => !r.forfattare);
                 const andras = alla.filter((r) => r.forfattare);
                 const last = list[0];
+                const kanRanka = mode === 'atg' && atgSpel && !h.struken && !rankLage.last;
+                const grupp = rankLage.grupper[race.avd + ':' + h.nr] || null;
+                const sp = h.spar && sparStat.get(race.bana + '|' + race.startmetod)?.get(h.spar);
+                const f = !h.struken && forandring(oddsHist.get(race.avd + ':' + h.nr), h.odds, h.spelprocent, race.start);
+                const nyKusk = h.kusk && forra.get(h.key)?.kusk && forra.get(h.key).kusk !== h.kusk && !h.struken;
+                const bev = bevakadeSet.has(h.key);
                 return (
-                  <div key={h.nr + h.key} className={'row' + (last || andras.length ? '' : ' none')} style={h.struken ? { opacity: 0.45, textDecoration: 'line-through' } : undefined}>
-                    <div className="nr">{h.nr}</div>
-                    <div style={{ width: 230, flex: 'none' }}>
-                      <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>{h.name}</Link>
-                      {h.info && <div className="muted" style={{ fontSize: 13 }}>{h.info}</div>}
-                      {h.oddsInfo && <div style={{ fontSize: 13, fontWeight: 700, color: '#8a3b0a' }}>{h.oddsInfo}</div>}
-                      {(() => {
-                        const sp = h.spar && sparStat.get(race.bana + '|' + race.startmetod)?.get(h.spar);
-                        return sp && sp.starter >= MIN_SPAR && !h.struken
-                          ? <div style={{ fontSize: 12, color: '#5b6b63' }} title={`${sp.segrar} segrar på ${sp.starter} starter från spår ${h.spar} på ${race.bana} med ${String(race.startmetod).toLowerCase()}start senaste året`}>Spår {h.spar} vinner {procent(sp.segrar, sp.starter)} % här</div>
-                          : null;
-                      })()}
-                      {(() => {
-                        const f = !h.struken && forandring(oddsHist.get(race.avd + ':' + h.nr), h.odds, h.spelprocent, race.start);
-                        if (!f) return null;
-                        const delar = [f.odds && `odds ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}`, f.procent && `${atgSpel?.typ || ''} ${fmtProcent(f.procent.fran)} → ${fmtProcent(f.procent.nu)}`].filter(Boolean);
-                        return <div style={{ fontSize: 12, fontWeight: 700, color: f.in ? '#14532d' : '#8b1d1d' }} title={'Jämfört med ' + klock(f.sedan)}>{f.in ? '▲ Pengar in' : '▼ Pengar ut'} sedan {klock(f.sedan)}: {delar.join(' · ')}</div>;
-                      })()}
-                      {(spEtiketter.get(h.key) || []).map((n) => (
-                        <div key={n} style={{ fontSize: 12, fontWeight: 700, color: '#fff', background: '#16352a', borderRadius: 6, padding: '2px 7px', display: 'inline-block', marginTop: 3, marginRight: 4 }}>⚡ {n}</div>
-                      ))}
-                      {h.kusk && forra.get(h.key)?.kusk && forra.get(h.key).kusk !== h.kusk && !h.struken && (
-                        <div style={{ fontSize: 12, fontWeight: 700, color: '#8a3b0a', background: '#fde7d3', borderRadius: 6, padding: '2px 7px', display: 'inline-block', marginTop: 3 }} title={`Förra starten ${forra.get(h.key).datum} på ${forra.get(h.key).bana}`}>⇄ Ny kusk (förut {forra.get(h.key).kusk})</div>
-                      )}
-                      {h.fakta && (
-                        <button onClick={() => setOppen(oppen === h.key ? null : h.key)}
-                          style={{ background: 'none', border: 0, padding: '4px 0', color: '#16352a', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 13 }}>
-                          {oppen === h.key ? 'Dölj fakta' : 'Fakta om hästen'}
-                        </button>
-                      )}
-                      {h.struken && <div style={{ fontSize: 13, color: '#8b1d1d' }}>Struken</div>}
-                      {h.resultat && !h.struken && <div style={{ fontSize: 13, fontWeight: 700, color: '#14532d' }}>Resultat: {h.resultat}</div>}
-                    </div>
-                    <div style={{ flex: '1 1 380px', minWidth: 0 }}>
-                      {oppen === h.key && h.fakta && (
-                        <div style={{ background: '#faf9f6', border: '1px solid #ebe8df', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
-                          <HastInfo info={h.fakta} kompakt />
+                  <div key={h.nr + h.key} className={'hrad' + (last || andras.length ? '' : ' none') + (mode === 'atg' && atgSpel ? ' med-abc' : '') + (h.struken ? ' struken' : '')}>
+                    {mode === 'atg' && atgSpel && (
+                      <div className="hrad-abc" aria-label={'Ranka ' + h.name}>
+                        {!h.struken && ['A', 'B', 'C'].map((g) => (
+                          <button key={g} disabled={!kanRanka} onClick={() => window.dispatchEvent(new CustomEvent('rank-satt', { detail: { spelId: atgSpel.id, avd: race.avd, nr: h.nr, g } }))}
+                            className={'abc-k ' + g + (grupp === g ? ' on' : grupp ? ' av' : '')} title={grupp === g ? `Ta bort ${h.name} ur ${g}` : `Lägg ${h.name} i ${g}`}>{g}</button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="hrad-kropp">
+                      <div className="nr">{h.nr}</div>
+                      <div className="hrad-info">
+                        <div className="hrad-namn">
+                          <Link href={'/hast/' + encodeURIComponent(h.name)}>{h.name}</Link>
+                          {h.fakta && <button className="hrad-fakta" onClick={() => setOppen(oppen === h.key ? null : h.key)}>{oppen === h.key ? 'Dölj' : 'Fakta'}</button>}
                         </div>
-                      )}
-                      {last ? (
-                        <>
-                          <div className="flex" style={{ marginBottom: 6 }}>
-                            {last.rating && <span className={ratingClass(last.rating)}>{bokstav(last.rating)}</span>}
-                            {last.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {last.rank}</span>}
-                            <span className="muted" style={{ fontSize: 13 }}>
-                              {list.length} {list.length === 1 ? 'rek' : 'rekar'} · senast lopp {fmtDate(last.race_date)}{last.track ? ' · ' + last.track : ''}{skrivenText(last) ? ' · ' + skrivenText(last) : ''}
-                            </span>
-                            {list.some((r) => r.annanStavning) && <span style={{ fontSize: 12, color: '#8a3b0a' }}>(även stavat ”{list.find((r) => r.annanStavning).horse}”)</span>}
+                        <div className="hrad-rad2">
+                          {h.info && <span>{h.info}</span>}
+                          {h.oddsInfo && <b className="hrad-odds">{h.oddsInfo}</b>}
+                        </div>
+                        <div className="hrad-chips">
+                          {h.struken && <span className="hc hc-rod">Struken</span>}
+                          {h.resultat && !h.struken && <span className="hc hc-gron">Resultat: {h.resultat}</span>}
+                          {f && <span className={'hc ' + (f.in ? 'hc-gron' : 'hc-rod')} title={'Jämfört med ' + klock(f.sedan) + ': ' + [f.odds && `odds ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}`, f.procent && `${atgSpel?.typ || ''} ${fmtProcent(f.procent.fran)} → ${fmtProcent(f.procent.nu)}`].filter(Boolean).join(' · ')}>{f.in ? '▲ Pengar in' : '▼ Pengar ut'}{f.odds ? ` ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}` : ''}</span>}
+                          {nyKusk && <span className="hc hc-orange" title={`Förra starten ${forra.get(h.key).datum} på ${forra.get(h.key).bana}`}>⇄ Ny kusk (förut {forra.get(h.key).kusk})</span>}
+                          {(spEtiketter.get(h.key) || []).map((n) => <span key={n} className="hc hc-mork">⚡ {n}</span>)}
+                          {sp && sp.starter >= MIN_SPAR && !h.struken && <span className="hc" title={`${sp.segrar} segrar på ${sp.starter} starter från spår ${h.spar} på ${race.bana} med ${String(race.startmetod).toLowerCase()}start senaste året`}>Spår {h.spar} vinner {procent(sp.segrar, sp.starter)} %</span>}
+                        </div>
+                      </div>
+                      <div className="hrad-rek">
+                        {oppen === h.key && h.fakta && (
+                          <div style={{ background: '#faf9f6', border: '1px solid #ebe8df', borderRadius: 10, padding: '10px 14px', marginBottom: 8 }}>
+                            <HastInfo info={h.fakta} kompakt />
                           </div>
-                          {last.comment?.trim() && <div style={{ lineHeight: 1.45 }}>”<FetText text={last.comment} />”</div>}
-                          {list.length > 1 && <Link href={'/hast/' + encodeURIComponent(h.name)} style={{ fontSize: 14 }}>Visa alla {list.length} rekar →</Link>}
-                        </>
-                      ) : (
-                        <div className="muted">{andras.length ? 'Inga egna rekar' : 'Inga rekar om hästen ännu'}</div>
-                      )}
-                      {andras.length > 0 && (
-                        <div className="annan" style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8 }}>
-                          <span className="fran">Från {andras[0].forfattare}</span>
-                          <span className="muted" style={{ fontSize: 13, marginLeft: 8 }}>{fmtDate(andras[0].race_date)}{skrivenText(andras[0]) ? ' · ' + skrivenText(andras[0]) : ''}{andras.length > 1 ? ` · ${andras.length} rekar från andra` : ''}</span>
-                          {andras[0].comment?.trim() && <div style={{ fontSize: 14, marginTop: 4 }}>”<FetText text={andras[0].comment} />”</div>}
-                        </div>
-                      )}
+                        )}
+                        {last ? (
+                          <>
+                            <div className="hrad-rekhuvud">
+                              {last.rating && <span className={ratingClass(last.rating)}>{bokstav(last.rating)}</span>}
+                              {last.rank && <span className="tag" style={{ background: '#16352a', color: '#fff' }}>Rank {last.rank}</span>}
+                              <span>{list.length} {list.length === 1 ? 'rek' : 'rekar'} · senast lopp {fmtDate(last.race_date)}{last.track ? ' · ' + last.track : ''}{skrivenText(last) ? ' · ' + skrivenText(last) : ''}</span>
+                              {list.length > 1 && <Link href={'/hast/' + encodeURIComponent(h.name)}>Visa alla →</Link>}
+                            </div>
+                            {last.comment?.trim() && <div className={'hrad-rektext' + (helaRek === h.key ? ' hel' : '')} onClick={() => setHelaRek(helaRek === h.key ? null : h.key)} title={helaRek === h.key ? 'Visa mindre' : 'Visa hela'}>”<FetText text={last.comment} />”</div>}
+                          </>
+                        ) : (
+                          <div className="muted hrad-tom">{andras.length ? 'Inga egna rekar' : 'Inga rekar om hästen ännu'}</div>
+                        )}
+                        {andras.length > 0 && (
+                          <div className="hrad-andra" title={andras[0].comment || ''}>
+                            <span className="fran">Från {andras[0].forfattare}</span> {andras[0].comment?.trim() ? <>”<FetText text={andras[0].comment} />”</> : <span className="muted">{fmtDate(andras[0].race_date)}</span>}{andras.length > 1 ? <span className="muted"> · {andras.length} rekar från andra</span> : null}
+                          </div>
+                        )}
+                      </div>
+                      <div className="hrad-ikoner">
+                        <button className={'hi hi-stj' + (bev ? ' on' : '')} title={bev ? 'Sluta bevaka' : 'Bevaka hästen'} aria-label={bev ? 'Sluta bevaka' : 'Bevaka hästen'} onClick={() => vaxlaBevaka(h)}>
+                          <svg viewBox="0 0 24 24" fill={bev ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>
+                        </button>
+                        <button className={'hi hi-rek' + (list.length ? ' har' : '') + (skriverFor === h.key ? ' oppen' : '')} title={'Skriv rek om ' + h.name} aria-label={'Skriv rek om ' + h.name} onClick={() => setSkriverFor(skriverFor === h.key ? null : h.key)}>
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+                        </button>
+                      </div>
                     </div>
+                    {skriverFor === h.key && (
+                      <div className="hrad-snabbrek">
+                        <SnabbRek hast={h.name} nasta={mode === 'atg' ? { datum: date, avd: race.title, bana: race.bana, nr: h.nr, spar: h.spar, distans: race.distans || null, startmetod: race.startmetod, gameId: spelId } : null}
+                          stang={() => setSkriverFor(null)} sparad={() => { setSkriverFor(null); rekarFor(keys).then(setReks); }} />
+                      </div>
+                    )}
                   </div>
                 );
               })}
