@@ -12,7 +12,17 @@ export async function GET() {
     if (!r.ok) throw new Error(`svarade ${r.status}`);
     return r.text();
   };
+  // YouTube: kanalens id står i kanalsidans källkod. Flödet ligger på feeds/videos.xml?channel_id=…
+  const ytUrl = async (kanal) => {
+    const html = await hamta('https://www.youtube.com/' + kanal);
+    const id = (html.match(/"externalId":"(UC[\w-]{22})"/) || html.match(/channel\/(UC[\w-]{22})/) || [])[1];
+    if (!id) throw new Error('hittade ingen kanal');
+    return 'https://www.youtube.com/feeds/videos.xml?channel_id=' + id;
+  };
   const svar = await Promise.all(KALLOR.map(async (k) => {
+    if (k.kanal) {
+      try { k = { ...k, url: await ytUrl(k.kanal) }; } catch (e) { return { kalla: k.namn, fel: e.message, tips: [] }; }
+    }
     const urls = Array.from({ length: k.sidor || 1 }, (_, i) => (i ? `${k.url}${k.url.includes('?') ? '&' : '?'}paged=${i + 1}` : k.url));
     const sidor = await Promise.all(urls.map((u) => hamta(u).then((t) => ({ t })).catch((e) => ({ fel: e.message }))));
     if (sidor[0].fel) return { kalla: k.namn, fel: sidor[0].fel, tips: [] };

@@ -29,9 +29,9 @@ export default function BedomningFacit() {
             ))}
           </div>
           <div className="bf-skrall">
-            <b>Skrällarm</b> (spelad under 5 % men Vinstchans eller Favorit): {f.skrall.antal ? <>{f.skrall.antal} hästar, {f.skrall.vinst} vann och {f.skrall.topp3} blev topp 3.{f.skrall.aterbetalning != null && <> 1 kr på vinnare på alla hade gett tillbaka {f.skrall.aterbetalning.toFixed(2).replace('.', ',')} kr i snitt.</>}</> : 'inga med resultat ännu.'}
+            <b>Skrällarm</b> (högst ett per lopp: en av loppets två bästa enligt bedömningen, spelad under 5 %): {f.skrall.antal ? <>{f.skrall.antal} hästar, {f.skrall.vinst} vann och {f.skrall.topp3} blev topp 3.{f.skrall.aterbetalning != null && <> 1 kr på vinnare på alla hade gett tillbaka {f.skrall.aterbetalning.toFixed(2).replace('.', ',')} kr i snitt.</>}</> : 'inga med resultat ännu.'}
           </div>
-          <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Bedömningen bygger bara på travdata och odds, inte på dina rekar. När fler lopp är sparade kan vikterna justeras efter vad som faktiskt träffar.</div>
+          <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Bedömningen bygger bara på travdata och odds, inte på dina rekar. Hästarna jämförs med varandra i loppet: högst en Favorit och två med Vinstchans per lopp. När fler lopp är sparade kan vikterna justeras efter vad som faktiskt träffar.</div>
         </>
       )}
     </section>

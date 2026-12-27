@@ -5,7 +5,8 @@ import { underlagText } from '@/lib/travstat';
 import { ResultatUppdelat } from '@/components/HastStatistik';
 import Link from 'next/link';
 import { nedrakningText } from '@/components/Nedrakning';
-import { bedom } from '@/lib/bedomning';
+import { bedom, hamtaILoppet } from '@/lib/bedomning';
+import { horseKey } from '@/lib/rek';
 
 const kr = (n) => Number(n).toLocaleString('sv-SE') + ' kr';
 const grad = (t) => String(Math.round(t)).replace('-', '−') + '°';
@@ -165,7 +166,13 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
   const idag = useMemo(() => nasta && !nasta.struken ? { ...nasta, vader: idagVader } : null, [nasta, idagVader]);
   const a = useMemo(() => (idag ? analysera(medVader, idag) : null), [medVader, idag]);
   const o = useMemo(() => (!idag ? oversikt(medVader) : null), [medVader, idag]);
-  const b = useMemo(() => (a && idag ? bedom({ a, idag, namn }) : null), [a, idag, namn]);
+  const b = useMemo(() => {
+    if (!a || !idag) return null;
+    const fri = bedom({ a, idag, namn });
+    // Samma läge som på Omgång, där hästen jämförts med de andra i loppet
+    const l = hamtaILoppet(horseKey(namn || ''), idag.datum);
+    return l ? { ...fri, ...l } : fri;
+  }, [a, idag, namn]);
   const jamforStart = jamfor ? medVader.find((s) => s.datum === jamfor.datum && s.bana === jamfor.bana) || jamfor : null;
 
   // För och emot: nya saker märks i listorna i stället för i en egen ruta

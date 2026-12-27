@@ -101,7 +101,7 @@ export default function Tips() {
           <div className="card" style={{ padding: '4px 0' }}>
             {g.lista.length ? g.lista.map((x) => (
               <a key={x.lank} href={x.lank} target="_blank" rel="noopener noreferrer" className={'tips-rad' + (x.kalla === 'Travpuls' ? ' tips-tp' : '')}>
-                <span className={'tips-spel' + (x.spel ? '' : ' tom')}>{x.typ === 'podd' ? '🎧' : x.spel || '·'}</span>
+                <span className={'tips-spel' + (x.spel ? '' : ' tom')}>{x.typ === 'podd' ? '🎧' : x.typ === 'video' ? '▶' : x.spel || '·'}</span>
                 <span style={{ minWidth: 0 }}>
                   <span className="tips-titel">{x.titel}</span>
                   <span className="tips-meta">{x.kalla} · {nar(x.pub)}</span>
@@ -119,7 +119,7 @@ export default function Tips() {
           <div className="card" style={{ padding: '4px 0', marginTop: 8 }}>
             {ovrigt.map((x) => (
               <a key={x.lank} href={x.lank} target="_blank" rel="noopener noreferrer" className="tips-rad">
-                <span className={'tips-spel' + (x.spel ? '' : ' tom')}>{x.typ === 'podd' ? '🎧' : x.spel || '·'}</span>
+                <span className={'tips-spel' + (x.spel ? '' : ' tom')}>{x.typ === 'podd' ? '🎧' : x.typ === 'video' ? '▶' : x.spel || '·'}</span>
                 <span style={{ minWidth: 0 }}><span className="tips-titel">{x.titel}</span><span className="tips-meta">{x.kalla} · {nar(x.pub)}</span></span>
                 <span className="tips-pil">↗</span>
               </a>
