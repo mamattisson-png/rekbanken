@@ -378,14 +378,14 @@ export default function Omgang() {
               {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}><span>{race.title} · {race.info}</span>{race.bana && race.start && <Vader bana={race.bana} start={race.start} />}{mode === 'atg' && atgLopp(date, race.bana, race.loppNr) && <a href={atgLopp(date, race.bana, race.loppNr)} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>Loppet på ATG ↗</a>}</div>}
               {loading && <div className="row muted">Hämtar rekar…</div>}
               {(() => {
-                // Analysens topp 3 i loppet: visas först när alla hästar som startar är analyserade
+                // Statistisk vinnare: analysens topp 3 i loppet: visas först när alla hästar som startar är analyserade
                 const kvar = race.horses.filter((h) => !h.struken);
                 const b = kvar.map((h) => ({ h, b: bedMap[race.avd + ':' + h.nr] })).filter((x) => x.b?.plats);
                 if (kvar.length < 3 || b.length < kvar.length) return null;
                 const topp = b.filter((x) => x.b.plats <= 3).sort((x, y) => x.b.plats - y.b.plats);
                 return (
                   <div className="topp3">
-                    <span className="topp3-etikett" title="Appens egen rangordning av loppet efter form, villkor, klass, årets facit och odds. Dina rekar räknas inte in.">Analysens topp 3</span>
+                    <span className="topp3-etikett" title="Appens egen rangordning av loppet efter form, villkor, klass, årets facit och odds. Dina rekar räknas inte in.">Statistisk vinnare</span>
                     {topp.map(({ h, b }) => (
                       <a key={h.nr} href={'/hast/' + encodeURIComponent(h.name)} className="topp3-h"><i className={'medalj m' + b.plats}>{b.plats}</i><b>{h.nr}</b> {h.name}</a>
                     ))}
@@ -426,7 +426,7 @@ export default function Omgang() {
                         </div>
                         <div className="hrad-chips">
                           {h.struken && <span className="hc hc-rod">Struken</span>}
-                          {bedMap[race.avd + ':' + h.nr]?.plats <= 3 && !h.struken && <span className={'hc hc-topp m' + bedMap[race.avd + ':' + h.nr].plats} title="Plats i analysens rangordning av loppet">Analysens {ordning(bedMap[race.avd + ':' + h.nr].plats)}</span>}
+                          {bedMap[race.avd + ':' + h.nr]?.plats <= 3 && !h.struken && <span className={'hc hc-topp m' + bedMap[race.avd + ':' + h.nr].plats} title="Plats i den statistiska rangordningen av loppet">{bedMap[race.avd + ':' + h.nr].plats === 1 ? 'Statistisk vinnare' : 'Statistisk ' + ordning(bedMap[race.avd + ':' + h.nr].plats)}</span>}
                           {bedMap[race.avd + ':' + h.nr]?.skrall && !h.resultat && <span className="hc hc-skrall" title={`Spelad ${fmtProcent(h.spelprocent)} men appens bedömning är ${bedMap[race.avd + ':' + h.nr].ord.toLowerCase()}`}>Skrällarm</span>}
                           {h.resultat && !h.struken && <span className="hc hc-gron">Resultat: {h.resultat}</span>}
                           {f && <span className={'hc ' + (f.in ? 'hc-gron' : 'hc-rod')} title={'Jämfört med ' + klock(f.sedan) + ': ' + [f.odds && `odds ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}`, f.procent && `${atgSpel?.typ || ''} ${fmtProcent(f.procent.fran)} → ${fmtProcent(f.procent.nu)}`].filter(Boolean).join(' · ')}>{f.in ? '▲ Pengar in' : '▼ Pengar ut'}{f.odds ? ` ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}` : ''}</span>}
