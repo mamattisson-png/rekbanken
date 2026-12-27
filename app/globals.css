@@ -624,3 +624,6 @@ html[data-tema="mork"] .hrad-pl{background:#202723;color:#8d9993}html[data-tema=
 [data-tema="mork"] .ts-rad:hover, .mork .ts-rad:hover { background: #1a201d; }
 [data-tema="mork"] .tips-vaxel, .mork .tips-vaxel { background: #1e2522; }
 [data-tema="mork"] .tips-vaxel button, .mork .tips-vaxel button { color: #e6ece9; }
+
+.r-var { margin-left: auto; font-size: 11.5px; font-weight: 700; color: #8a6d3b; background: #f4ecdc; border-radius: 999px; padding: 2px 8px; }
+html[data-tema="mork"] .r-var { background: #2a2620; color: #d2b98a; }

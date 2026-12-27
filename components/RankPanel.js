@@ -11,6 +11,18 @@ import { useDragRank } from '@/lib/dragRank';
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a' };
 const lika = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
 
+// Procent efter grupp: A väger tre gånger så tungt som C, B dubbelt. Summan blir 100.
+function fordela(ny, pre) {
+  const vikt = { A: 3, B: 2, C: 1 };
+  const tot = ny.reduce((t, x) => t + (vikt[x.g] || 0), 0);
+  const ut = ny.map((x) => ({ nr: x.nr, p: tot ? Math.floor(((vikt[x.g] || 0) / tot) * 100) : 0 }));
+  let rest = tot ? 100 - ut.reduce((t, x) => t + x.p, 0) : 0;
+  for (let i = 0; rest > 0 && ut.length; i = (i + 1) % ut.length, rest--) ut[i].p++;
+  const u = {}; ut.forEach((y) => { if (y.p) u[pre + y.nr] = y.p; });
+  return u;
+}
+const utanStrukna = (o) => o.filter((x) => !x.h.struken);
+
 export default function RankPanel({ spel, avd, date, bana, mobil }) {
   const [text, setText] = useState(null);
   const [rank, setRank] = useState({});
@@ -54,7 +66,9 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
   useEffect(() => { setVisa(avd); }, [avd, spel?.id]);
   const lopp = spel?.lopp?.[visa] || spel?.lopp?.[avd];
   const st = useMemo(() => (spel && text !== null ? tillState(text, spel) : null), [spel, text]);
-  const ordning = useMemo(() => rankOrdning(lopp, st, rank), [lopp, st, rank]);
+  // Strukna hästar lyfts ur rankningen och visas längst ner som strukna, även om de var rankade
+  const ordning = useMemo(() => utanStrukna(rankOrdning(lopp, st, rank)), [lopp, st, rank]);
+  const varGrupp = useMemo(() => Object.fromEntries(rankOrdning(lopp, st, rank).filter((o) => o.h.struken).map((o) => [o.h.nr, o.g])), [lopp, st, rank]);
   const panelRef = useRef(null);
   const placeraRef = useRef(null);
   const drag = useDragRank({ rot: panelRef, onSlapp: (...a) => placeraRef.current?.(...a), nyckel: ordning.map((o) => o.g + o.h.nr).join(',') });
@@ -63,7 +77,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
   useEffect(() => {
     if (mobil || !spel?.lopp || !st) return;
     const grupper = {};
-    spel.lopp.forEach((l) => rankOrdning(l, st, rank).forEach((o) => { grupper[l.avd + ':' + o.h.nr] = o.g; }));
+    spel.lopp.forEach((l) => utanStrukna(rankOrdning(l, st, rank)).forEach((o) => { grupper[l.avd + ':' + o.h.nr] = o.g; }));
     window.dispatchEvent(new CustomEvent('rank-lage', { detail: { spelId: spel.id, grupper, last: !!last } }));
   }, [mobil, spel, st, rank, last]);
   useEffect(() => {
@@ -73,16 +87,31 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
       if (!spel || spelId !== spel.id) return;
       const l = spel.lopp.find((x) => x.avd === a);
       if (!l || !st) return;
-      const o = rankOrdning(l, st, rank);
+      const o = utanStrukna(rankOrdning(l, st, rank));
       const nu = o.find((x) => x.h.nr === nr)?.g || null;
       placeraRef.current?.(nr, nu === g ? null : g, null, l, o);
     };
     window.addEventListener('rank-satt', ta);
     return () => window.removeEventListener('rank-satt', ta);
   }, [mobil, spel, st, rank]);
+  useEffect(() => {
+    if (mobil || last || !spel?.lopp || !st) return;
+    const nyP = { ...procent }; let andr = false;
+    for (const l of spel.lopp) {
+      const pre = l.avd + ':';
+      const strukna = l.hastar.filter((h) => h.struken && nyP[pre + h.nr]);
+      if (!strukna.length) continue;
+      andr = true;
+      if (egenPct.current.has(l.avd)) { strukna.forEach((h) => delete nyP[pre + h.nr]); continue; }
+      Object.keys(nyP).filter((k) => k.startsWith(pre)).forEach((k) => delete nyP[k]);
+      Object.assign(nyP, fordela(utanStrukna(rankOrdning(l, st, rank)).map((o) => ({ nr: o.h.nr, g: o.g })), pre));
+    }
+    if (andr) { andrad.current = true; setProcent(nyP); }
+  }, [mobil, last, spel, st, rank, procent]);
   if (!lopp || text === null) return <aside className="card pad muted">Hämtar rankningen…</aside>;
 
-  const ejRankade = lopp.hastar.filter((h) => !ordning.some((o) => o.h.nr === h.nr)).sort((a, b) => (a.struken - b.struken) || (a.nr - b.nr));
+  const ejRankade = lopp.hastar.filter((h) => !h.struken && !ordning.some((o) => o.h.nr === h.nr)).sort((a, b) => a.nr - b.nr);
+  const strukna = lopp.hastar.filter((h) => h.struken).sort((a, b) => a.nr - b.nr);
   const pct = (nr) => procent[lopp.avd + ':' + nr] || 0;
   const summa = ordning.reduce((t, o) => t + pct(o.h.nr), 0);
   const andra = (fn) => { if (last) return; andrad.current = true; fn(); };
@@ -98,12 +127,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
         if (!g) setProcent((x) => { const u = { ...x }; delete u[pre + nr]; return u; });
       } else {
         // Procenten fylls i av sig själv när han rankar på Omgång: A väger tre gånger så tungt som C, B dubbelt
-        const vikt = { A: 3, B: 2, C: 1 };
-        const tot = ny.reduce((t, x) => t + (vikt[x.g] || 0), 0);
-        const ut = ny.map((x) => ({ nr: x.nr, p: tot ? Math.floor(((vikt[x.g] || 0) / tot) * 100) : 0 }));
-        let rest = tot ? 100 - ut.reduce((t, x) => t + x.p, 0) : 0;
-        for (let i = 0; rest > 0 && ut.length; i = (i + 1) % ut.length, rest--) ut[i].p++;
-        setProcent((x) => { const u = Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(pre))); ut.forEach((y) => { if (y.p) u[pre + y.nr] = y.p; }); return u; });
+        setProcent((x) => ({ ...Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(pre))), ...fordela(ny, pre) }));
       }
     });
     setMeny(null);
@@ -212,12 +236,24 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
           <div style={{ marginTop: 10 }} data-zon="ej">
             <div className="muted" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', padding: '0 4px 4px' }}>Ej rankade</div>
             {ejRankade.map((h) => (
-              <div key={h.nr} data-rad={h.nr} {...(h.struken || last ? {} : drag.rad(h.nr))} className="rankrad rank-rad" style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : h.struken ? 0.45 : 1 }}>
-                {!h.struken && !last && <span aria-hidden="true" className="r-grepp">⋮⋮</span>}
+              <div key={h.nr} data-rad={h.nr} {...(last ? {} : drag.rad(h.nr))} className="rankrad rank-rad" style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : 1 }}>
+                {!last && <span aria-hidden="true" className="r-grepp">⋮⋮</span>}
                 <span className="r-nr">{h.nr}</span>
-                <span className="r-namn" style={{ textDecoration: h.struken ? 'line-through' : 'none' }}>{h.name}</span>
+                <span className="r-namn">{h.name}</span>
                 <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>
-                {!h.struken && ['A', 'B', 'C'].map((g) => <button key={g} className="rankgrupp" onClick={() => placera(h.nr, g, null)} disabled={!!last} aria-label={`Lägg ${h.name} i ${g}`}>{g}</button>)}
+                {['A', 'B', 'C'].map((g) => <button key={g} className="rankgrupp" onClick={() => placera(h.nr, g, null)} disabled={!!last} aria-label={`Lägg ${h.name} i ${g}`}>{g}</button>)}
+              </div>
+            ))}
+          </div>
+        )}
+        {strukna.length > 0 && (
+          <div style={{ marginTop: 10 }}>
+            <div className="muted" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', padding: '0 4px 4px' }}>Strukna</div>
+            {strukna.map((h) => (
+              <div key={h.nr} className="rankrad rank-rad" style={{ borderTop: '1px solid #f1efe8' }}>
+                <span className="r-nr" style={{ opacity: 0.45 }}>{h.nr}</span>
+                <span className="r-namn" style={{ textDecoration: 'line-through', opacity: 0.45 }}>{h.name}</span>
+                {varGrupp[h.nr] && <span className="r-var" title="Hästen var rankad innan den ströks">var {varGrupp[h.nr]}</span>}
               </div>
             ))}
           </div>
