@@ -5,7 +5,7 @@ import { underlagText } from '@/lib/travstat';
 import { ResultatUppdelat } from '@/components/HastStatistik';
 import Link from 'next/link';
 import { nedrakningText } from '@/components/Nedrakning';
-import { bedom, hamtaILoppet } from '@/lib/bedomning';
+import { bedom, hamtaILoppet, ordning } from '@/lib/bedomning';
 import { horseKey } from '@/lib/rek';
 
 const kr = (n) => Number(n).toLocaleString('sv-SE') + ' kr';
@@ -247,6 +247,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
                 <div className="hk2-ord-etikett">Bedömning<Info t="Räknas fram av appen från formen, villkoren idag, klassen, årets facit och oddset. Dina egna rekar räknas inte in. Ingen garanti, men samma regler för alla hästar." /></div>
                 <div className="hk2-ord">{b.ord}</div>
                 {b.skrall && <div className="hk2-skrall" title="Låg spelprocent men hög bedömning">Skrällarm</div>}
+                {b.plats && b.antal >= 3 && <div className={'hk2-topp' + (b.plats <= 3 ? ' m' + b.plats : '')}>{b.plats <= 3 && <i className={'medalj m' + b.plats}>{b.plats}</i>}Analysens {ordning(b.plats)} av {b.antal} i loppet</div>}
                 <div className="hk2-skala">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= b.niva ? 'p' : ''} />)}</div>
                 <div className="hk2-skala-t"><span>liten chans</span><span>stor chans</span></div>
                 {b.spelprocent != null && (

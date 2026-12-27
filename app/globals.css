@@ -638,3 +638,22 @@ html[data-tema="mork"] .r-var { background: #2a2620; color: #d2b98a; }
   .rank-rad .r-pilar, .rank-rad .r-grepp, .r-rubrik-spel, .r-rubrik-pil { display: none; }
   .rank-rad .r-rank { width: 28px; height: 28px; }
 }
+
+/* Analysens topp 3 i loppet */
+.topp3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 9px 16px; border-bottom: 1px solid #efece4; background: #fcfbf8; font-size: 13.5px; }
+.topp3-etikett { font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #5b6b63; cursor: help; }
+.topp3-h { display: inline-flex; align-items: center; gap: 6px; color: #16352a; text-decoration: none; white-space: nowrap; }
+.topp3-h:hover { text-decoration: underline; }
+.topp3-h b { color: #5b6b63; font-weight: 800; }
+.medalj { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 800; color: #fff; flex: none; }
+.medalj.m1 { background: #c9a227; } .medalj.m2 { background: #9aa3a7; } .medalj.m3 { background: #b0703c; }
+.hc-topp { background: #f3efe1; color: #6b5512; }
+.hc-topp.m2 { background: #eef0f1; color: #4b5458; } .hc-topp.m3 { background: #f5e9df; color: #7a4a22; }
+.hk2-topp { display: flex; align-items: center; gap: 7px; margin: 6px 0 10px; font-size: 13px; font-weight: 600; color: #5b6b63; }
+.hk2-topp.m1, .hk2-topp.m2, .hk2-topp.m3 { color: #16352a; }
+html[data-tema="mork"] .topp3 { background: #151a18; border-bottom-color: #232a27; }
+html[data-tema="mork"] .topp3-h { color: #e6ece9; }
+html[data-tema="mork"] .hc-topp { background: #2a2618; color: #d9c27a; }
+html[data-tema="mork"] .hc-topp.m2 { background: #23282a; color: #c3cbcf; }
+html[data-tema="mork"] .hc-topp.m3 { background: #2b2119; color: #d6a57d; }
+html[data-tema="mork"] .hk2-topp.m1, html[data-tema="mork"] .hk2-topp.m2, html[data-tema="mork"] .hk2-topp.m3 { color: #e6ece9; }
