@@ -103,8 +103,11 @@ export default function Omgang() {
   useEffect(() => {
     if (mode !== 'atg' || !atgSpel?.lopp) return;
     let av = false;
-    bedomOmgang(atgSpel, date).then((m) => { if (av) return; setBedMap(m); sparaBedomningar(atgSpel, date, m).catch(() => {}); }).catch(() => {});
-    return () => { av = true; };
+    // Väntar tills rekar och rankning har laddats, så bedömningen inte gör sidan långsam
+    const t = setTimeout(() => {
+      bedomOmgang(atgSpel, date).then((m) => { if (av) return; setBedMap(m); sparaBedomningar(atgSpel, date, m).catch(() => {}); }).catch(() => {});
+    }, Object.keys(bedMap).length ? 0 : 2500);
+    return () => { av = true; clearTimeout(t); };
   }, [mode, atgSpel, date]);
   // Bevakade hästar, för stjärnan på varje häst
   const [bevakadeSet, setBevakadeSet] = useState(new Set());
