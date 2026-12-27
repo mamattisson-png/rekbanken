@@ -20,9 +20,32 @@ const nar = (iso) => {
   return new Date(iso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
 };
 
+const MAN = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+// Sajter som inte kan hämtas in: länkar direkt till tipssidan, i två grupper
+function FlerSajter() {
+  return [
+    ['fragat', 'Vi har frågat om att få visa tipsen', 'Väntar på svar.'],
+    ['ingetflode', 'Kan inte hämtas hit', 'Inget öppet flöde, tipsen finns bara hos dem.']
+  ].map(([g, rubrik, under]) => (
+    <section key={g} className="ts-grupp">
+      <h2>{rubrik}</h2>
+      <p>{under}</p>
+      <div className="card ts-lista">
+        {FLER_SAJTER.filter((x) => x.grupp === g).map((x) => (
+          <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="ts-rad">
+            <span><b>{x.namn}</b><small>{x.text}{x.fragat ? ` · frågade ${+x.fragat.slice(8)} ${MAN[+x.fragat.slice(5, 7) - 1]}` : ''}</small></span>
+            <span className="ts-pil">↗</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  ));
+}
+
 export default function Tips() {
   const [data, setData] = useState(null);
   const [spel, setSpel] = useState('alla');
+  const [vy, setVy] = useState('tips'); // bara mobil: tips eller fler sajter
   useEffect(() => { fetch('/api/tips').then((r) => r.json()).then(setData).catch(() => setData({ tips: [], kallor: [] })); }, []);
 
   // En grupp per dag de kommande sju dagarna: dagens omgångar från ATG och tipsen för dem
@@ -44,29 +67,19 @@ export default function Tips() {
   const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }) : '');
 
   return (
-    <main style={{ maxWidth: 900 }}><Tillbaka />
+    <main style={{ maxWidth: 1180 }}><Tillbaka />
       <div className="eyebrow">Gratis tips</div>
       <h1>Tips från nätet</h1>
       <p className="muted" style={{ marginTop: 6 }}>Veckans omgångar med länkar till gratis tips från andra sajter. Tryck på ett tips för att läsa det hos källan.</p>
 
-      {[
-        ['fragat', 'Vi har frågat om att få visa deras tips', 'Vi väntar på svar. Tills dess når du tipsen via länken.'],
-        ['ingetflode', 'Kan inte hämtas hit', 'Sajterna har inget öppet flöde, så tipsen visas bara hos dem.']
-      ].map(([g, rubrik, under]) => (
-        <section key={g} style={{ marginTop: 20 }}>
-          <h2 style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: 18, color: '#5b6b63', margin: 0 }}>{rubrik}</h2>
-          <p className="muted" style={{ fontSize: 13, margin: '2px 0 8px' }}>{under}</p>
-          <div className="card" style={{ padding: '4px 0' }}>
-            {FLER_SAJTER.filter((x) => x.grupp === g).map((x) => (
-              <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="tips-rad">
-                <span className="tips-spel tom">↗</span>
-                <span><span className="tips-titel">{x.namn}</span><span className="tips-meta">{x.text}{x.fragat ? ` · frågade ${+x.fragat.slice(8)} ${['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'][+x.fragat.slice(5,7)-1]}` : ''}</span></span>
-                <span className="tips-pil">↗</span>
-              </a>
-            ))}
-          </div>
-        </section>
-      ))}
+      <div className="tips-vaxel">
+        {[['tips', 'Tips'], ['sajter', 'Fler sajter']].map(([k, t]) => (
+          <button key={k} className={vy === k ? 'on' : ''} onClick={() => setVy(k)}>{t}</button>
+        ))}
+      </div>
+
+      <div className="tips-yta">
+      <div className={'tips-hu' + (vy === 'sajter' ? ' dold-mob' : '')}>
 
       {spelformer.length > 1 && (
         <div className="omg-knappar" style={{ display: 'flex', gap: 8, margin: '16px 0 4px', overflowX: 'auto' }}>
@@ -115,6 +128,10 @@ export default function Tips() {
         </details>
       )}
 
+
+      </div>
+      <aside className={'tips-sida' + (vy === 'tips' ? ' dold-mob' : '')}><FlerSajter /></aside>
+      </div>
 
       {data?.kallor?.length > 0 && (
         <p className="muted" style={{ fontSize: 12.5, marginTop: 24 }}>

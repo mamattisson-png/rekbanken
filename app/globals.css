@@ -595,3 +595,32 @@ html[data-tema="mork"] .hrad-pl{background:#202723;color:#8d9993}html[data-tema=
 .hrad-ut-tab td:nth-child(5){width:40px}
 .hrad-ut-tab td:nth-child(6){width:38px}
 .hrad-ut-tab td.m{max-width:none}
+
+/* Tips: fler sajter i en kolumn bredvid tipsen, växlare på mobil */
+.tips-vaxel { display: none; }
+.tips-yta { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+.tips-sida { position: sticky; top: 76px; margin-top: 16px; }
+.ts-grupp + .ts-grupp { margin-top: 18px; }
+.ts-grupp h2 { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 15px; color: #5b6b63; margin: 0; }
+.ts-grupp p { font-size: 12px; color: #7a8a82; margin: 2px 0 6px; }
+.ts-lista { padding: 2px 0; }
+.ts-rad { display: flex; align-items: center; gap: 10px; padding: 9px 14px; text-decoration: none; color: inherit; border-top: 1px solid #f0ece4; }
+.ts-rad:first-child { border-top: 0; }
+.ts-rad:hover { background: #faf8f3; }
+.ts-rad > span:first-child { flex: 1; min-width: 0; }
+.ts-rad b { display: block; font-size: 14px; color: #16352a; }
+.ts-rad small { display: block; font-size: 12px; color: #7a8a82; line-height: 1.35; }
+.ts-pil { color: #c2621b; font-size: 13px; }
+@media (max-width: 860px) {
+  .tips-yta { display: block; }
+  .tips-sida { position: static; }
+  .tips-vaxel { display: inline-flex; margin-top: 14px; background: #e9e5dc; border-radius: 999px; padding: 3px; }
+  .tips-vaxel button { border: 0; background: transparent; padding: 7px 16px; border-radius: 999px; font-weight: 700; color: #16352a; cursor: pointer; }
+  .tips-vaxel button.on { background: #16352a; color: #fff; }
+  .dold-mob { display: none; }
+}
+[data-tema="mork"] .ts-rad, .mork .ts-rad { border-top-color: #232a27; }
+[data-tema="mork"] .ts-rad b, .mork .ts-rad b { color: #e6ece9; }
+[data-tema="mork"] .ts-rad:hover, .mork .ts-rad:hover { background: #1a201d; }
+[data-tema="mork"] .tips-vaxel, .mork .tips-vaxel { background: #1e2522; }
+[data-tema="mork"] .tips-vaxel button, .mork .tips-vaxel button { color: #e6ece9; }
