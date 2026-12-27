@@ -20,6 +20,8 @@ import RankPanel from '@/components/RankPanel';
 import SnabbRek from '@/components/SnabbRek';
 import { bevakade, bevaka, slutaBevaka } from '@/lib/bevakning';
 import { bedomOmgang, sparaBedomningar } from '@/lib/bedomningLogg';
+import { Brickor } from '@/components/DagensForutsattningar';
+import { LAGEN } from '@/lib/bedomning';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -87,6 +89,7 @@ export default function Omgang() {
   const [editing, setEditing] = useState(true);
   const [reks, setReks] = useState({});
   const [helaRek, setHelaRek] = useState(null);
+  const [utfalld, setUtfalld] = useState(null); // hästrad som är utfälld
   const [skriverFor, setSkriverFor] = useState(null);
   // Grupp (A, B, C) per häst, som rankningspanelen berättar
   const [rankLage, setRankLage] = useState({ grupper: {}, last: false });
@@ -392,7 +395,7 @@ export default function Omgang() {
                         ))}
                       </div>
                     )}
-                    <div className="hrad-kropp">
+                    <div className={'hrad-kropp klickbar' + (utfalld === h.key ? ' oppen' : '')} onClick={(e) => { if (e.target.closest('button,a,input,textarea,select,.hrad-rektext')) return; setUtfalld(utfalld === h.key ? null : h.key); }}>
                       <div className="nr">{h.nr}</div>
                       <div className="hrad-info">
                         <div className="hrad-namn">
@@ -432,7 +435,7 @@ export default function Omgang() {
                                 <span>{idagsLopp ? 'Idag' : 'Från ' + fmtDate(visa.race_date)}{visa.track ? ' · ' + visa.track : ''}{skrivenText(visa) ? ' · ' + skrivenText(visa) : ''}</span>
                                 {fler > 0 && <Link href={'/hast/' + encodeURIComponent(h.name)}>+{fler} äldre</Link>}
                               </div>
-                              <div className={'hrad-rektext' + (helaRek === h.key ? ' hel' : '')} onClick={() => setHelaRek(helaRek === h.key ? null : h.key)} title={helaRek === h.key ? 'Visa mindre' : 'Visa hela'}>”<FetText text={visa.comment} />”</div>
+                              <div className={'hrad-rektext' + (helaRek === h.key || utfalld === h.key ? ' hel' : '')} onClick={() => setHelaRek(helaRek === h.key ? null : h.key)} title={helaRek === h.key ? 'Visa mindre' : 'Visa hela'}>”<FetText text={visa.comment} />”</div>
                             </>
                           );
                         })()}
@@ -451,6 +454,44 @@ export default function Omgang() {
                         </button>
                       </div>
                     </div>
+                    {utfalld === h.key && (() => {
+                      const bd = bedMap[race.avd + ':' + h.nr];
+                      const pl = (x) => (x.plats ? x.plats + ':a' : x.galopp || x.res === 'galopp' ? 'gal' : x.res === 'disk' ? 'disk' : '0');
+                      const ok = (x) => x.plats && x.plats <= 3;
+                      return (
+                        <div className="hrad-ut">
+                          {bd?.ord ? (
+                            <div className="hrad-ut-bed">
+                              <div className="hk2-ord-etikett">Bedömning</div>
+                              <div className="hrad-ut-ord">{bd.ord}{bd.skrall && <span className="hk2-skrall" style={{ margin: '0 0 0 8px', verticalAlign: 3 }}>Skrällarm</span>}</div>
+                              <div className="hk2-skala">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= bd.niva ? 'p' : ''} />)}</div>
+                              <p className="hrad-ut-text">{bd.text}</p>
+                              <div className="hrad-ut-skal">
+                                {bd.forL?.slice(0, 2).map((x, i) => <div key={'f' + i} title={x.d}><span className="hk2-sl f">För</span><b>{x.t}</b><Brickor lista={x.br} max={5} /></div>)}
+                                {bd.emotL?.slice(0, 2).map((x, i) => <div key={'e' + i} title={x.d}><span className="hk2-sl e">Emot</span><b>{x.t}</b><Brickor lista={x.br} max={5} /></div>)}
+                              </div>
+                            </div>
+                          ) : <div className="hrad-ut-bed muted" style={{ fontSize: 13.5 }}>För få starter i travdatabasen för en bedömning.</div>}
+                          <div className="hrad-ut-starter">
+                            <div className="hk2-ord-etikett" style={{ marginBottom: 6 }}>Senaste starterna</div>
+                            {bd?.senaste?.length ? (
+                              <table className="hrad-ut-tab"><tbody>
+                                {bd.senaste.map((x, i) => (
+                                  <tr key={i}>
+                                    <td>{fmtDate(x.datum).replace(/ 20\d\d$/, '')}</td><td>{x.bana}</td>
+                                    <td className="m">{x.distans ? `${x.distans}${x.startmetod === 'Volt' ? 'v' : 'a'}` : ''}{x.spar ? ` · ${x.spar}` : ''}</td>
+                                    <td className="m">{x.kusk}</td>
+                                    <td className="r"><span className={'hrad-pl' + (ok(x) ? ' ok' : pl(x) === 'gal' || pl(x) === 'disk' ? ' gal' : '')}>{pl(x)}</span></td>
+                                    <td className="r m">{x.odds ? fmtOdds(x.odds) : ''}</td>
+                                  </tr>
+                                ))}
+                              </tbody></table>
+                            ) : <div className="muted" style={{ fontSize: 13.5 }}>Inga starter i travdatabasen.</div>}
+                            <Link href={'/hast/' + encodeURIComponent(h.name)} className="hk2-pill" style={{ marginTop: 10 }}>Hela hästkortet<svg className="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5L10.5 8 6 12.5" /></svg></Link>
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {skriverFor === h.key && (
                       <div className="hrad-snabbrek">
                         <SnabbRek hast={h.name} nasta={mode === 'atg' ? { datum: date, avd: race.title, bana: race.bana, nr: h.nr, spar: h.spar, distans: race.distans || null, startmetod: race.startmetod, gameId: spelId } : null}
