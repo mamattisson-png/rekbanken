@@ -585,3 +585,13 @@ html[data-tema="mork"] .hk2-br .g{background:#1f3329;color:#7cc39a}html[data-tem
 html[data-tema="mork"] .hrad-ut-ord{color:#e3e8e5}html[data-tema="mork"] .hrad-ut-text{color:#c4cdc8}
 html[data-tema="mork"] .hrad-ut-tab td{border-color:#2a322e}html[data-tema="mork"] .hrad-ut-tab td.m{color:#8d9993}
 html[data-tema="mork"] .hrad-pl{background:#202723;color:#8d9993}html[data-tema="mork"] .hrad-pl.ok{background:#1f3329;color:#7cc39a}html[data-tema="mork"] .hrad-pl.gal{background:#3a2522;color:#e08a7a}
+/* Senaste starterna i utfälld rad: fasta kolumner så långa namn kortas med … i stället för att gå utanför */
+.hrad-ut-starter{min-width:0}
+.hrad-ut-tab{table-layout:fixed}
+.hrad-ut-tab td{overflow:hidden;text-overflow:ellipsis}
+.hrad-ut-tab td:nth-child(1){width:58px}
+.hrad-ut-tab td:nth-child(2){width:22%}
+.hrad-ut-tab td:nth-child(3){width:74px}
+.hrad-ut-tab td:nth-child(5){width:40px}
+.hrad-ut-tab td:nth-child(6){width:38px}
+.hrad-ut-tab td.m{max-width:none}
