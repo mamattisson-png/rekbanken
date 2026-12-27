@@ -6,6 +6,14 @@ export const preferredRegion = 'arn1';
 export const dynamic = 'force-dynamic';
 
 // GET /api/tips -> länkar till gratis tips från öppna RSS-flöden, nyast först. Sparas 15 minuter.
+// När omgången är över: klar enligt ATG, annars en uppskattning (ungefär 30 minuter per avdelning efter första start)
+const AVD = { V75: 7, V86: 8, V85: 8, V65: 6, V64: 6, GS75: 7, V5: 5, V4: 4, V3: 3, DD: 2 };
+function slutTid(x) {
+  if (/result|final|closed|done/i.test(x.status || '')) return '1970-01-01T00:00:00Z';
+  if (!x.start) return null;
+  return new Date(new Date(x.start).getTime() + ((AVD[x.typ] || 7) * 30 + 15) * 6e4).toISOString();
+}
+
 export async function GET() {
   const hamta = async (url) => {
     const r = await fetch(url, { signal: AbortSignal.timeout(5000), headers: { 'user-agent': 'Rekbanken/0.1 (+https://rekbanken.vercel.app)' }, next: { revalidate: 900 } });
@@ -64,7 +72,7 @@ export async function GET() {
   if (ytNyckel) svar.push(ytSok);
   // Veckans omgångar från ATG, så att varje dag syns även innan någon har lagt ut tips
   const dagar = Array.from({ length: 7 }, (_, d) => new Date(Date.now() + d * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' }));
-  const omgangar = (await Promise.all(dagar.map((datum) => spelForDatum(datum, 3600).then((l) => l.filter((x) => x.typ !== 'LD').map((x) => ({ datum, typ: x.typ, bana: x.bana, start: x.start }))).catch(() => [])))).flat();
+  const omgangar = (await Promise.all(dagar.map((datum) => spelForDatum(datum, 3600).then((l) => l.filter((x) => x.typ !== 'LD').map((x) => ({ datum, typ: x.typ, bana: x.bana, start: x.start, status: x.status, slut: slutTid(x) }))).catch(() => [])))).flat();
   const tips = svar.flatMap((x) => x.tips).sort((a, b) => String(b.pub).localeCompare(String(a.pub)));
   return Response.json({ tips, omgangar, kallor: svar.map((x) => ({ namn: x.kalla, antal: x.tips.length, fel: x.fel || null, ...(x.url ? { url: x.url } : {}) })) }, { headers: { 'Cache-Control': 's-maxage=900' } });
 }

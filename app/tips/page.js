@@ -46,27 +46,38 @@ export default function Tips() {
   const [data, setData] = useState(null);
   const [spel, setSpel] = useState('alla');
   const [vy, setVy] = useState('tips'); // bara mobil: tips eller fler sajter
+  const [tick, setTick] = useState(0); // räknar om varje minut så att omgångar som tar slut flyttar ner
+  useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 60000); return () => clearInterval(t); }, []);
   useEffect(() => { fetch('/api/tips').then((r) => r.json()).then(setData).catch(() => setData({ tips: [], kallor: [] })); }, []);
 
   // En grupp per dag de kommande sju dagarna: dagens omgångar från ATG och tipsen för dem
   const { grupper, spelformer, ovrigt, videor, harVideor } = useMemo(() => {
     const allaTips = data?.tips || [];
     const passar = (x) => spel === 'alla' || (spel === 'video' ? x.typ === 'video' : x.spel === spel);
+    // En omgång som är över flyttar ner direkt, utan att vänta på att dygnet slår över.
+    // Ett tips är klart när alla dagens omgångar med dess spelform är över.
+    const nu = Date.now();
+    const over = (o) => o.slut && new Date(o.slut).getTime() < nu;
+    const klar = (x) => {
+      if (!x.datum || !x.spel) return false;
+      const m = (data?.omgangar || []).filter((o) => o.datum === x.datum && o.typ === x.spel);
+      return m.length > 0 && m.every(over);
+    };
     const datumSet = new Set([...(data?.omgangar || []).map((o) => o.datum), ...allaTips.filter((x) => x.datum && x.datum >= idag()).map((x) => x.datum)]);
     const g = [...datumSet].sort().map((d) => ({
       datum: d,
       rubrik: dagText(d),
-      omg: (data?.omgangar || []).filter((o) => o.datum === d && passar({ spel: o.typ })),
-      lista: allaTips.filter((x) => x.datum === d && passar(x)).sort(forst)
+      omg: (data?.omgangar || []).filter((o) => o.datum === d && !over(o) && passar({ spel: o.typ })),
+      lista: allaTips.filter((x) => x.datum === d && !klar(x) && passar(x)).sort(forst)
     })).filter((x) => x.omg.length || x.lista.length);
-    const ov = allaTips.filter((x) => (!x.datum || x.datum < idag()) && passar(x)).sort((a, b) => (b.datum || '').localeCompare(a.datum || '') || forst(a, b)).slice(0, 40);
-    const former = [...new Set([...(data?.omgangar || []).map((o) => o.typ), ...allaTips.filter((x) => x.datum && x.datum >= idag()).map((x) => x.spel)].filter(Boolean))]
+    const ov = allaTips.filter((x) => (!x.datum || x.datum < idag() || klar(x)) && passar(x)).sort((a, b) => (b.datum || '').localeCompare(a.datum || '') || forst(a, b)).slice(0, 40);
+    const former = [...new Set([...(data?.omgangar || []).filter((o) => !over(o)).map((o) => o.typ), ...allaTips.filter((x) => x.datum && x.datum >= idag() && !klar(x)).map((x) => x.spel)].filter(Boolean))]
       .sort((a, b) => ['V75', 'V86', 'V85', 'V65', 'V64', 'GS75', 'V5', 'V4', 'DD'].indexOf(a) - ['V75', 'V86', 'V85', 'V65', 'V64', 'GS75', 'V5', 'V4', 'DD'].indexOf(b));
     // Videor: alla, även till körda omgångar, nyast först
     const videor = allaTips.filter((x) => x.typ === 'video').sort((a, b) => (b.pub || '').localeCompare(a.pub || ''));
     const vid = spel === 'video';
     return { grupper: vid ? [] : g, spelformer: former, ovrigt: vid ? [] : ov, videor: vid ? videor : [], harVideor: videor.length > 0 };
-  }, [data, spel]);
+  }, [data, spel, tick]);
   const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }) : '');
 
   return (
@@ -133,7 +144,7 @@ export default function Tips() {
 
       {ovrigt.length > 0 && (
         <details style={{ marginTop: 22 }}>
-          <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#5b6b63' }}>Äldre tips och tips utan datum ({ovrigt.length})</summary>
+          <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#5b6b63' }}>Körda omgångar och tips utan datum ({ovrigt.length})</summary>
           <div className="card" style={{ padding: '4px 0', marginTop: 8 }}>
             {ovrigt.map((x) => (
               <a key={x.lank} href={x.lank} target="_blank" rel="noopener noreferrer" className="tips-rad">
