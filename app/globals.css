@@ -666,3 +666,8 @@ html[data-tema="mork"] .hk2-topp.m1, html[data-tema="mork"] .hk2-topp.m2, html[d
   .hrad-ut-starter{border-top:1px solid #efece4;padding-top:12px}
   html[data-tema="mork"] .hrad-ut-starter{border-color:#2a322e}
 }
+/* Ingen blå markering när man trycker på en hästrad, bara en diskret ton medan fingret är kvar */
+.hrad-kropp.klickbar{-webkit-tap-highlight-color:transparent;transition:background .12s}
+.hrad-kropp.klickbar:active{background:#f6f4ee}
+html[data-tema="mork"] .hrad-kropp.klickbar:active{background:#1a201d}
+@media (hover:none){.hrad-kropp.klickbar{-webkit-user-select:none;user-select:none}}
