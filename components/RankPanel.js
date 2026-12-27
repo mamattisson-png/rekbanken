@@ -19,7 +19,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
   const [status, setStatus] = useState('');
   const [meny, setMeny] = useState(null);
   const andrad = useRef(false);
-  const autoAvd = useRef(new Set()); // avdelningar där procenten räknas ut av sig själv tills man skriver en egen
+  const egenPct = useRef(new Set()); // avdelningar där han har skrivit egna procent; där räknas de inte om
 
   useEffect(() => {
     if (!spel?.id) return;
@@ -75,24 +75,11 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
       if (!l || !st) return;
       const o = rankOrdning(l, st, rank);
       const nu = o.find((x) => x.h.nr === nr)?.g || null;
-      const ny = nu === g ? null : g;
-      placeraRef.current?.(nr, ny, null, l, o);
-      // Procenten fylls i av sig själv (A väger tyngst) så länge man inte har skrivit egna siffror i avdelningen
-      const pre = l.avd + ':';
-      const egna = Object.keys(procent).some((k) => k.startsWith(pre) && procent[k]);
-      if (egna && !autoAvd.current.has(l.avd)) return;
-      autoAvd.current.add(l.avd);
-      const lista = placeraIOrdning(o, nr, ny, null);
-      const vikt = { A: 3, B: 2, C: 1 };
-      const tot = lista.reduce((t, x) => t + vikt[x.g], 0);
-      const ut = lista.map((x) => ({ nr: x.nr, p: tot ? Math.floor((vikt[x.g] / tot) * 100) : 0 }));
-      let rest = 100 - ut.reduce((t, x) => t + x.p, 0);
-      for (let i = 0; rest > 0 && ut.length; i = (i + 1) % ut.length, rest--) ut[i].p++;
-      setProcent((x) => { const u = Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(pre))); ut.forEach((y) => { if (y.p) u[pre + y.nr] = y.p; }); return u; });
+      placeraRef.current?.(nr, nu === g ? null : g, null, l, o);
     };
     window.addEventListener('rank-satt', ta);
     return () => window.removeEventListener('rank-satt', ta);
-  }, [mobil, spel, st, rank, procent]);
+  }, [mobil, spel, st, rank]);
   if (!lopp || text === null) return <aside className="card pad muted">Hämtar rankningen…</aside>;
 
   const ejRankade = lopp.hastar.filter((h) => !ordning.some((o) => o.h.nr === h.nr)).sort((a, b) => (a.struken - b.struken) || (a.nr - b.nr));
@@ -107,14 +94,24 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
       setRank((x) => { const ut = Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(pre))); ny.forEach((o, i) => { ut[pre + o.nr] = i + 1; }); return ut; });
       const gammal = iOrdning.find((o) => o.h.nr === nr)?.g || null;
       if (gammal !== g) setText((t) => andraIText(t, a, nr, 'betyg', g ? betygFor(g) : null));
-      if (!g) setProcent((x) => { const u = { ...x }; delete u[pre + nr]; return u; });
+      if (egenPct.current.has(a)) {
+        if (!g) setProcent((x) => { const u = { ...x }; delete u[pre + nr]; return u; });
+      } else {
+        // Procenten fylls i av sig själv när han rankar på Omgång: A väger tre gånger så tungt som C, B dubbelt
+        const vikt = { A: 3, B: 2, C: 1 };
+        const tot = ny.reduce((t, x) => t + (vikt[x.g] || 0), 0);
+        const ut = ny.map((x) => ({ nr: x.nr, p: tot ? Math.floor(((vikt[x.g] || 0) / tot) * 100) : 0 }));
+        let rest = tot ? 100 - ut.reduce((t, x) => t + x.p, 0) : 0;
+        for (let i = 0; rest > 0 && ut.length; i = (i + 1) % ut.length, rest--) ut[i].p++;
+        setProcent((x) => { const u = Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(pre))); ut.forEach((y) => { if (y.p) u[pre + y.nr] = y.p; }); return u; });
+      }
     });
     setMeny(null);
   }
   placeraRef.current = placera;
   const upp = (i) => { const o = ordning[i], f = ordning[i - 1]; if (!f) return; if (f.g === o.g) placera(o.h.nr, o.g, f.h.nr); else placera(o.h.nr, f.g, null); };
   const ner = (i) => { const o = ordning[i], n = ordning[i + 1]; if (!n) return; if (n.g !== o.g) return placera(o.h.nr, n.g, n.h.nr); const e = ordning[i + 2]; placera(o.h.nr, o.g, e && e.g === o.g ? e.h.nr : null); };
-  const sattPct = (nr, v) => andra(() => { autoAvd.current.delete(lopp.avd); setProcent((x) => ({ ...x, [lopp.avd + ":" + nr]: Math.max(0, Math.min(100, Math.round(Number(v) || 0))) })); });
+  const sattPct = (nr, v) => andra(() => { egenPct.current.add(lopp.avd); setProcent((x) => ({ ...x, [lopp.avd + ":" + nr]: Math.max(0, Math.min(100, Math.round(Number(v) || 0))) })); });
 
   return (
     <aside ref={panelRef} className="card" style={{ overflow: 'visible', position: mobil ? 'static' : 'sticky', top: 76, borderRadius: mobil ? '0 0 14px 14px' : undefined }}>
