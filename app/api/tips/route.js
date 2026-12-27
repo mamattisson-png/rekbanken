@@ -34,17 +34,29 @@ export async function GET() {
   const ytNyckel = process.env.YOUTUBE_API_KEY;
   let ytSok = { kalla: 'YouTube-sökning', tips: [], fel: ytNyckel ? null : 'ingen nyckel' };
   if (ytNyckel) {
-    const efter = new Date(Date.now() - 7 * 864e5).toISOString();
-    const q = YT_SOK.map((x) => '"' + x + '"').join('|');
-    try {
-      const r = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&maxResults=50&regionCode=SE&relevanceLanguage=sv&publishedAfter=${efter}&q=${encodeURIComponent(q)}&key=${ytNyckel}`, { signal: AbortSignal.timeout(6000), next: { revalidate: 3600 } });
+    // Datumet avrundas till dagen så att samma sökning kan sparas i cachen (annars blir varje anrop en ny sökning)
+    const efter = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10) + 'T00:00:00Z';
+    const sok = async (q) => {
+      const r = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&maxResults=50&regionCode=SE&relevanceLanguage=sv&publishedAfter=${efter}&q=${encodeURIComponent(q)}&key=${ytNyckel}`, { signal: AbortSignal.timeout(6000), next: { revalidate: 10800 } });
       const d = await r.json();
       if (!r.ok) throw new Error(d?.error?.message || 'svarade ' + r.status);
-      ytSok.tips = (d.items || []).map((it) => {
+      return d.items || [];
+    };
+    // En sökning per sökord ger många fler träffar än en sökning med alla ord på en gång
+    const res = await Promise.allSettled(YT_SOK.map(sok));
+    const settId = new Set();
+    for (const x of res) {
+      if (x.status === 'rejected') { ytSok.fel = x.reason?.message; continue; }
+      for (const it of x.value) {
+        const id = it.id?.videoId;
+        if (!id || settId.has(id)) continue;
+        settId.add(id);
         const titel = avkodaText(it.snippet.title), pub = it.snippet.publishedAt;
-        return { kalla: avkodaText(it.snippet.channelTitle) + ' (YouTube)', kallaId: 'yt-sok', typ: 'video', titel, lank: 'https://www.youtube.com/watch?v=' + it.id.videoId, pub, ...tolkaRubrik(titel, pub) };
-      }).filter((x) => YT_FILTER.test(x.titel) && x.spel);
-    } catch (e) { ytSok.fel = e.message; }
+        const t = { kalla: avkodaText(it.snippet.channelTitle) + ' (YouTube)', kallaId: 'yt-sok', typ: 'video', titel, lank: 'https://www.youtube.com/watch?v=' + id, pub, ...tolkaRubrik(titel, pub) };
+        if (YT_FILTER.test(titel) && (t.spel || /trav/i.test(titel))) ytSok.tips.push(t);
+      }
+    }
+    if (ytSok.tips.length) ytSok.fel = null;
     // Samma video kan komma både från kanalflödet och sökningen
     const sett = new Set(svar.flatMap((x) => x.tips.map((t) => (t.lank.match(/v=([\w-]{11})/) || [])[1]).filter(Boolean)));
     ytSok.tips = ytSok.tips.filter((t) => !sett.has(t.lank.slice(-11)));

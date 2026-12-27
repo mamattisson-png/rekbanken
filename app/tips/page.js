@@ -49,9 +49,9 @@ export default function Tips() {
   useEffect(() => { fetch('/api/tips').then((r) => r.json()).then(setData).catch(() => setData({ tips: [], kallor: [] })); }, []);
 
   // En grupp per dag de kommande sju dagarna: dagens omgångar från ATG och tipsen för dem
-  const { grupper, spelformer, ovrigt } = useMemo(() => {
+  const { grupper, spelformer, ovrigt, videor, harVideor } = useMemo(() => {
     const allaTips = data?.tips || [];
-    const passar = (x) => spel === 'alla' || x.spel === spel;
+    const passar = (x) => spel === 'alla' || (spel === 'video' ? x.typ === 'video' : x.spel === spel);
     const datumSet = new Set([...(data?.omgangar || []).map((o) => o.datum), ...allaTips.filter((x) => x.datum && x.datum >= idag()).map((x) => x.datum)]);
     const g = [...datumSet].sort().map((d) => ({
       datum: d,
@@ -62,7 +62,10 @@ export default function Tips() {
     const ov = allaTips.filter((x) => (!x.datum || x.datum < idag()) && passar(x)).sort((a, b) => (b.datum || '').localeCompare(a.datum || '') || forst(a, b)).slice(0, 40);
     const former = [...new Set([...(data?.omgangar || []).map((o) => o.typ), ...allaTips.filter((x) => x.datum && x.datum >= idag()).map((x) => x.spel)].filter(Boolean))]
       .sort((a, b) => ['V75', 'V86', 'V85', 'V65', 'V64', 'GS75', 'V5', 'V4', 'DD'].indexOf(a) - ['V75', 'V86', 'V85', 'V65', 'V64', 'GS75', 'V5', 'V4', 'DD'].indexOf(b));
-    return { grupper: g, spelformer: former, ovrigt: ov };
+    // Videor: alla, även till körda omgångar, nyast först
+    const videor = allaTips.filter((x) => x.typ === 'video').sort((a, b) => (b.pub || '').localeCompare(a.pub || ''));
+    const vid = spel === 'video';
+    return { grupper: vid ? [] : g, spelformer: former, ovrigt: vid ? [] : ov, videor: vid ? videor : [], harVideor: videor.length > 0 };
   }, [data, spel]);
   const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }) : '');
 
@@ -81,16 +84,16 @@ export default function Tips() {
       <div className="tips-yta">
       <div className={'tips-hu' + (vy === 'sajter' ? ' dold-mob' : '')}>
 
-      {spelformer.length > 1 && (
+      {(spelformer.length > 1 || harVideor) && (
         <div className="omg-knappar" style={{ display: 'flex', gap: 8, margin: '16px 0 4px', overflowX: 'auto' }}>
-          {['alla', ...spelformer].map((s) => (
-            <button key={s} onClick={() => setSpel(s)} className={'chip' + (spel === s ? ' on' : '')} style={{ border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, cursor: 'pointer', background: spel === s ? '#16352a' : '#fff', color: spel === s ? '#fff' : '#16352a' }}>{s === 'alla' ? 'Alla' : s}</button>
+          {['alla', ...spelformer, ...(harVideor ? ['video'] : [])].map((s) => (
+            <button key={s} onClick={() => setSpel(s)} className={'chip' + (spel === s ? ' on' : '')} style={{ border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, cursor: 'pointer', background: spel === s ? '#16352a' : '#fff', color: spel === s ? '#fff' : '#16352a' }}>{s === 'alla' ? 'Alla' : s === 'video' ? '▶ Videor' : s}</button>
           ))}
         </div>
       )}
 
       {!data && <section className="card pad" style={{ marginTop: 16 }}><span className="muted">Hämtar tips…</span></section>}
-      {data && !grupper.length && <section className="card pad" style={{ marginTop: 16 }}><span className="muted">Inga tips hittades just nu.</span></section>}
+      {data && !grupper.length && spel !== 'video' && <section className="card pad" style={{ marginTop: 16 }}><span className="muted">Inga tips hittades just nu.</span></section>}
 
       {grupper.map((g) => (
         <section key={g.datum} style={{ marginTop: 22 }}>
@@ -112,6 +115,21 @@ export default function Tips() {
           </div>
         </section>
       ))}
+
+      {videor.length > 0 && (
+        <section style={{ marginTop: 22 }}>
+          <h2 style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: 20, color: '#16352a', margin: '0 0 8px' }}>Videor från YouTube ({videor.length})</h2>
+          <div className="card" style={{ padding: '4px 0' }}>
+            {videor.map((x) => (
+              <a key={x.lank} href={x.lank} target="_blank" rel="noopener noreferrer" className="tips-rad">
+                <span className="tips-spel">▶</span>
+                <span style={{ minWidth: 0 }}><span className="tips-titel">{x.titel}</span><span className="tips-meta">{x.kalla.replace(' (YouTube)', '')} · {nar(x.pub)}</span></span>
+                <span className="tips-pil">↗</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       {ovrigt.length > 0 && (
         <details style={{ marginTop: 22 }}>

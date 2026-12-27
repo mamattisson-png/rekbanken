@@ -196,7 +196,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
         </div>
       )}
       <div className="rankrad rubrikrad" style={{ padding: '8px 16px 4px' }}>
-        <span style={{ width: 24 }}>Rank</span><span style={{ width: 18 }} /><span style={{ flex: 1 }}>Häst</span><span style={{ width: 44, textAlign: 'right' }}>Spelad</span><span style={{ width: 52, textAlign: 'center' }}>Din %</span><span style={{ width: 34, textAlign: 'center' }}>Värde</span><span style={{ width: 22 }} />
+        <span style={{ width: 24 }}>Rank</span><span style={{ width: 18 }} /><span style={{ flex: 1 }}>Häst</span><span className="r-rubrik-spel" style={{ width: 44, textAlign: 'right' }}>Spelad</span><span style={{ width: 52, textAlign: 'center' }}>Din %</span><span style={{ width: 34, textAlign: 'center' }}>Värde</span><span className="r-rubrik-pil" style={{ width: 22 }} />
       </div>
       <div style={{ padding: '0 10px 10px' }}>
         {['A', 'B', 'C'].map((g) => {
@@ -218,8 +218,10 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
                       </div>
                     )}
                     <span className="r-nr">{o.h.nr}</span>
-                    <Link draggable={false} href={'/hast/' + encodeURIComponent(o.h.name)} className="r-namn" style={{ textDecoration: 'none', color: '#1c1f1d' }}>{o.h.name}</Link>
-                    <span className="r-spel">{o.h.spelprocent != null ? fmtProcent(o.h.spelprocent) : ''}</span>
+                    <span className="r-hast">
+                      <Link draggable={false} href={'/hast/' + encodeURIComponent(o.h.name)} className="r-namn" style={{ textDecoration: 'none', color: '#1c1f1d' }}>{o.h.name}</Link>
+                      <span className="r-spel">{o.h.spelprocent != null ? fmtProcent(o.h.spelprocent) : ''}</span>
+                    </span>
                     <span className="r-pct"><input type="number" inputMode="numeric" min={0} max={100} value={p || ''} disabled={!!last} onChange={(e) => sattPct(o.h.nr, e.target.value)} aria-label={'Din procent för ' + o.h.name} /></span>
                     <span className="r-varde" style={{ background: kant == null ? 'transparent' : kant >= 0 ? '#dcefe3' : '#f6dddd', color: kant == null ? '#8a8576' : kant >= 0 ? '#14532d' : '#8b1d1d' }}>{kant == null ? '' : (kant > 0 ? '+' : '') + kant}</span>
                     <span className="r-pilar">
@@ -239,8 +241,10 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
               <div key={h.nr} data-rad={h.nr} {...(last ? {} : drag.rad(h.nr))} className="rankrad rank-rad" style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : 1 }}>
                 {!last && <span aria-hidden="true" className="r-grepp">⋮⋮</span>}
                 <span className="r-nr">{h.nr}</span>
-                <span className="r-namn">{h.name}</span>
-                <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>
+                <span className="r-hast">
+                  <span className="r-namn">{h.name}</span>
+                  <span className="r-spel">{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>
+                </span>
                 {['A', 'B', 'C'].map((g) => <button key={g} className="rankgrupp" onClick={() => placera(h.nr, g, null)} disabled={!!last} aria-label={`Lägg ${h.name} i ${g}`}>{g}</button>)}
               </div>
             ))}
