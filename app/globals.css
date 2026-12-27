@@ -554,3 +554,13 @@ html[data-tema="mork"] .hc.hc-skrall,html[data-tema="mork"] .hk2-skrall{backgrou
 .bf-skrall{margin-top:14px;background:#fdf0e6;border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.5;color:#5b3a1f}
 html[data-tema="mork"] .bf-rad>div{border-color:#2a322e}html[data-tema="mork"] .bf-skala i{background:#2a322e}html[data-tema="mork"] .bf-skala i.p{background:#7cc39a}
 html[data-tema="mork"] .bf-skrall{background:#33261b;color:#e8c9ad}
+
+/* Placeringar som små brickor: grön = topp 3, röd = galopp */
+.hk2-br{display:inline-flex;gap:3px;vertical-align:middle;margin-left:8px}
+.hk2-tr .fac .hk2-br{margin-left:0;margin-right:10px}
+.hk2-br span{min-width:20px;height:20px;padding:0 3px;border-radius:5px;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:#f1efe8;color:#6b7871}
+.hk2-br .g{background:#e3f1e8;color:#14532d}.hk2-br .x{background:#f8e3e1;color:#8b1d1d}
+.hk2-skal .svag{color:#8b958f}
+.hk2-tr .fac{display:flex;align-items:center;flex-wrap:wrap;gap:4px 0}
+html[data-tema="mork"] .hk2-br span{background:#202723;color:#8d9993}
+html[data-tema="mork"] .hk2-br .g{background:#1f3329;color:#7cc39a}html[data-tema="mork"] .hk2-br .x{background:#3a2522;color:#e08a7a}

@@ -110,6 +110,10 @@ function Lista({ titel, klass, rader, tom }) {
 }
 
 const CHEV = <svg className="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" /></svg>;
+export function Brickor({ lista, max = 8 }) {
+  if (!lista?.length) return null;
+  return <span className="hk2-br">{lista.slice(0, max).map((p, i) => <span key={i} className={p === 'g' || p === 'd' ? 'x' : typeof p === 'number' && p >= 1 && p <= 3 ? 'g' : ''}>{p === 0 ? '0' : p}</span>)}</span>;
+}
 const Info = ({ t }) => <span className="hk2-info" title={t} aria-label={t}>i</span>;
 
 // Dagens lopp mot hästens facit: en rad per villkor med vad som gäller idag och hur det har gått förut
@@ -120,17 +124,19 @@ function facitRader(a, idag, idagVader) {
     return d.includes('gynnar') && !d.includes('missgynnar') ? 'p' : d.includes('missgynnar') ? 'm' : 'n';
   };
   const stat = (k) => { const x = r.get(k); return x ? x.stat.replace(' · samma starter', '') : null; };
+  const chips = (...ks) => { for (const k of ks) { const x = r.get(k); if (x?.chips?.length) return x.chips; } return null; };
+  const fa = (...ks) => ks.some((k) => /för få starter/.test(r.get(k)?.stat || '')) ? 'få starter' : null;
   const ny = (...ks) => ks.some((k) => r.get(k)?.ny);
   const ut = [];
-  if (idag.startmetod) ut.push({ n: 'Start', idag: `${idag.startmetod}start${idag.spar ? ', spår ' + idag.spar : ''}${idag.tillagg ? ` · +${idag.tillagg} m` : ''}`, fac: stat('spar') || stat('metod'), sm: r.get('spar') ? r.get('spar').v.toLowerCase() : null, pil: pil('spar', 'metod', 'tillagg'), tag: ny('metod', 'spar', 'tillagg') && 'ny' });
-  if (idag.distans) ut.push({ n: 'Distans', idag: `${idag.distans.toLocaleString('sv-SE')} m`, fac: stat('dist'), sm: r.get('dist')?.v.toLowerCase(), pil: pil('dist'), tag: ny('dist') && 'ny' });
-  if (idag.klass_max) ut.push({ n: 'Klass', idag: `upp till ${kr(idag.klass_max)}`, fac: a?.klass ? a.klass.text.replace(/^Idag upp till [^.]+\. /, '') : 'samma som senast', pil: a?.klass ? (a.klass.riktning === 'plus' ? 'p' : a.klass.riktning === 'minus' ? 'm' : 'n') : 'n', tag: a?.klass && (a.klass.rubrik === 'Upp i klass' ? 'upp' : 'ner') });
-  if (idag.kusk) ut.push({ n: 'Kusk', idag: idag.kusk, fac: r.get('kusk')?.med.length ? stat('kusk') : 'första gången', sm: r.get('kusk')?.ny && r.get('kusk')?.senast ? `${r.get('kusk').senast} senast` : null, pil: pil('kusk'), tag: ny('kusk') && 'ny' });
-  if (idag.bana) ut.push({ n: 'Bana', idag: idag.bana, fac: r.get('bana')?.med.length ? stat('bana') : 'har inte startat här', pil: pil('bana') });
+  if (idag.startmetod) ut.push({ n: 'Start', idag: `${idag.startmetod}start${idag.spar ? ', spår ' + idag.spar : ''}${idag.tillagg ? ` · +${idag.tillagg} m` : ''}`, fac: stat('spar') || stat('metod'), br: chips('spar', 'metod'), note: fa('spar', 'metod'), sm: r.get('spar') ? r.get('spar').v.toLowerCase() : null, pil: pil('spar', 'metod', 'tillagg'), tag: ny('metod', 'spar', 'tillagg') && 'ny' });
+  if (idag.distans) ut.push({ n: 'Distans', idag: `${idag.distans.toLocaleString('sv-SE')} m`, fac: stat('dist'), br: chips('dist'), note: fa('dist'), sm: r.get('dist')?.v.toLowerCase(), pil: pil('dist'), tag: ny('dist') && 'ny' });
+  if (idag.klass_max) ut.push({ n: 'Klass', idag: `upp till ${kr(idag.klass_max)}`, br: a?.klass?.chips?.length ? a.klass.chips : null, note: a?.klass && !a.klass.chips?.length ? (a.klass.rubrik === 'Upp i klass' ? 'har inte startat så högt förut' : 'har inte startat så lågt förut') : !a?.klass ? 'samma klass som senast' : null, fac: a?.klass ? a.klass.text.replace(/^Idag upp till [^.]+\. /, '') : 'samma som senast', pil: a?.klass ? (a.klass.riktning === 'plus' ? 'p' : a.klass.riktning === 'minus' ? 'm' : 'n') : 'n', tag: a?.klass && (a.klass.rubrik === 'Upp i klass' ? 'upp' : 'ner') });
+  if (idag.kusk) ut.push({ n: 'Kusk', idag: idag.kusk, fac: r.get('kusk')?.med.length ? stat('kusk') : 'första gången', br: chips('kusk'), note: r.get('kusk')?.med.length ? fa('kusk') : 'första gången', sm: r.get('kusk')?.ny && r.get('kusk')?.senast ? `${r.get('kusk').senast} senast` : null, pil: pil('kusk'), tag: ny('kusk') && 'ny' });
+  if (idag.bana) ut.push({ n: 'Bana', idag: idag.bana, fac: r.get('bana')?.med.length ? stat('bana') : 'har inte startat här', br: chips('bana'), note: r.get('bana')?.med.length ? fa('bana') : 'har inte startat här', pil: pil('bana') });
   const utr = [skorText(idag.skor), idag.vagn && (/vagn/i.test(idag.vagn) ? idag.vagn : idag.vagn + ' vagn')].filter(Boolean);
-  if (utr.length) ut.push({ n: 'Utrustning', idag: utr.join(' · '), fac: [stat('skor'), stat('vagn')].filter(Boolean).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || null, pil: pil('skor', 'vagn'), tag: ny('skor', 'vagn') && 'ny' });
-  if (underlagText(idag.underlag)) ut.push({ n: 'Underlag', idag: underlagText(idag.underlag), fac: stat('underlag'), pil: pil('underlag'), tag: ny('underlag') && 'ny' });
-  if (idagVader) ut.push({ n: 'Väder', idag: `${idagVader.regn >= 1 ? 'Regn' : 'Uppehåll'}, ${grad(idagVader.temp)}`, fac: stat('regn'), pil: pil('regn', 'kyla') });
+  if (utr.length) ut.push({ n: 'Utrustning', idag: utr.join(' · '), fac: [stat('skor'), stat('vagn')].filter(Boolean).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || null, br: chips('skor', 'vagn'), note: fa('skor', 'vagn'), pil: pil('skor', 'vagn'), tag: ny('skor', 'vagn') && 'ny' });
+  if (underlagText(idag.underlag)) ut.push({ n: 'Underlag', idag: underlagText(idag.underlag), fac: stat('underlag'), br: chips('underlag'), note: fa('underlag'), pil: pil('underlag'), tag: ny('underlag') && 'ny' });
+  if (idagVader) ut.push({ n: 'Väder', idag: `${idagVader.regn >= 1 ? 'Regn' : 'Uppehåll'}, ${grad(idagVader.temp)}`, fac: stat('regn'), br: chips('regn'), note: fa('regn') || (r.get('regn') && !r.get('regn').med.length ? 'har inte startat så förut' : null), pil: pil('regn', 'kyla') });
   return ut;
 }
 
@@ -244,8 +250,8 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
                 <p className="hk2-text">{b.text}</p>
                 {(b.forL.length > 0 || b.emotL.length > 0) && (
                   <div className="hk2-skal">
-                    <div><div className="hk2-sl f">Talar för</div>{b.forL.length ? b.forL.map((x, i) => <p key={i}><b>{x.t}</b> – {x.d}</p>) : <p>Inget tydligt</p>}</div>
-                    <div><div className="hk2-sl e">Talar emot</div>{b.emotL.length ? b.emotL.map((x, i) => <p key={i}><b>{x.t}</b> – {x.d}</p>) : <p>Inget tydligt</p>}</div>
+                    <div><div className="hk2-sl f">Talar för</div>{b.forL.length ? b.forL.map((x, i) => <p key={i} title={x.d}><b>{x.t}</b>{x.br?.length ? <Brickor lista={x.br} max={6} /> : <span className="svag"> – {x.d}</span>}</p>) : <p>Inget tydligt</p>}</div>
+                    <div><div className="hk2-sl e">Talar emot</div>{b.emotL.length ? b.emotL.map((x, i) => <p key={i} title={x.d}><b>{x.t}</b>{x.br?.length ? <Brickor lista={x.br} max={6} /> : <span className="svag"> – {x.d}</span>}</p>) : <p>Inget tydligt</p>}</div>
                   </div>
                 )}
                 {b.neutral.length > 0 && <div className="hk2-neu">Spelar ingen tydlig roll: {b.neutral.join(', ')}.</div>}
@@ -271,14 +277,14 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
 
       {idag && a && (
         <section className="card pad hk2-facit">
-          <div className="hk2-kh"><h3>Dagens lopp mot hästens facit</h3><span>{a.antal} starter senaste året<Info t="▲ brukar gå bättre så · ▼ brukar gå sämre så · – ingen tydlig skillnad. Orange = nytt idag." /></span></div>
+          <div className="hk2-kh"><h3>Dagens lopp mot hästens facit</h3><span>{a.antal} starter senaste året<Info t="Brickorna är hästens placeringar när villkoret gällde, senaste först: grön = topp 3, röd = galopp. ▲ brukar gå bättre så · ▼ brukar gå sämre så · – ingen tydlig skillnad. Peka på en rad för siffrorna. Orange = nytt idag." /></span></div>
           <div className="hk2-tab">
             <div className="h">Villkor</div><div className="h">Idag</div><div className="h">Så har det gått</div><div className="h" />
             {facitRader(a, idag, idagVader).map((r) => (
               <div key={r.n} className="hk2-tr">
                 <div className="v">{r.n}</div>
                 <div className="idag">{r.idag}{r.tag && <em>{r.tag}</em>}</div>
-                <div className="fac">{r.fac || <span className="svag">inget att jämföra med</span>}{r.sm && <small> · {r.sm}</small>}</div>
+                <div className="fac" title={r.fac ? `${r.sm ? r.sm.charAt(0).toUpperCase() + r.sm.slice(1) + ': ' : ''}${r.fac}` : undefined}>{r.br ? <Brickor lista={r.br} /> : null}{r.note ? <span className="svag">{r.note}</span> : !r.br && <span className="svag">inget att jämföra med</span>}</div>
                 <div className={'pil ' + r.pil}>{r.pil === 'p' ? '▲' : r.pil === 'm' ? '▼' : '–'}</div>
               </div>
             ))}
