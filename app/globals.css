@@ -657,3 +657,12 @@ html[data-tema="mork"] .hc-topp { background: #2a2618; color: #d9c27a; }
 html[data-tema="mork"] .hc-topp.m2 { background: #23282a; color: #c3cbcf; }
 html[data-tema="mork"] .hc-topp.m3 { background: #2b2119; color: #d6a57d; }
 html[data-tema="mork"] .hk2-topp.m1, html[data-tema="mork"] .hk2-topp.m2, html[data-tema="mork"] .hk2-topp.m3 { color: #e6ece9; }
+/* Mobil: utfälld häst tar hela bredden under raden, ABC-knapparna stannar direkt under hästen */
+@media (max-width:700px){
+  .hrad.med-abc .hrad-ut{grid-column:1 / -1;order:3}
+  .hrad.med-abc .hrad-snabbrek{order:4}
+  .hrad:hover .hrad-abc{background:none}
+  .hrad-ut{padding:6px 16px 16px;gap:16px}
+  .hrad-ut-starter{border-top:1px solid #efece4;padding-top:12px}
+  html[data-tema="mork"] .hrad-ut-starter{border-color:#2a322e}
+}
