@@ -1,4 +1,4 @@
-import { KALLOR, lasFlode } from '@/lib/tipskallor';
+import { KALLOR, lasFlode, YT_SOK, YT_FILTER, tolkaRubrik, avkodaText } from '@/lib/tipskallor';
 import { spelForDatum } from '@/lib/atg';
 
 export const preferredRegion = 'arn1';
@@ -30,6 +30,26 @@ export async function GET() {
     const tips = sidor.filter((x) => x.t).flatMap((x) => lasFlode(x.t, k)).filter((x) => !sett.has(x.lank) && sett.add(x.lank));
     return { kalla: k.namn, tips, url: k.kanal ? k.url : undefined };
   }));
+  // Hela YouTube: Googles sök-API, om en nyckel finns. Varje sökning kostar kvot, så svaret sparas en timme.
+  const ytNyckel = process.env.YOUTUBE_API_KEY;
+  let ytSok = { kalla: 'YouTube-sökning', tips: [], fel: ytNyckel ? null : 'ingen nyckel' };
+  if (ytNyckel) {
+    const efter = new Date(Date.now() - 7 * 864e5).toISOString();
+    const q = YT_SOK.map((x) => '"' + x + '"').join('|');
+    try {
+      const r = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&maxResults=50&regionCode=SE&relevanceLanguage=sv&publishedAfter=${efter}&q=${encodeURIComponent(q)}&key=${ytNyckel}`, { signal: AbortSignal.timeout(6000), next: { revalidate: 3600 } });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d?.error?.message || 'svarade ' + r.status);
+      ytSok.tips = (d.items || []).map((it) => {
+        const titel = avkodaText(it.snippet.title), pub = it.snippet.publishedAt;
+        return { kalla: avkodaText(it.snippet.channelTitle) + ' (YouTube)', kallaId: 'yt-sok', typ: 'video', titel, lank: 'https://www.youtube.com/watch?v=' + it.id.videoId, pub, ...tolkaRubrik(titel, pub) };
+      }).filter((x) => YT_FILTER.test(x.titel) && x.spel);
+    } catch (e) { ytSok.fel = e.message; }
+    // Samma video kan komma både från kanalflödet och sökningen
+    const sett = new Set(svar.flatMap((x) => x.tips.map((t) => (t.lank.match(/v=([\w-]{11})/) || [])[1]).filter(Boolean)));
+    ytSok.tips = ytSok.tips.filter((t) => !sett.has(t.lank.slice(-11)));
+  }
+  if (ytNyckel) svar.push(ytSok);
   // Veckans omgångar från ATG, så att varje dag syns även innan någon har lagt ut tips
   const dagar = Array.from({ length: 7 }, (_, d) => new Date(Date.now() + d * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' }));
   const omgangar = (await Promise.all(dagar.map((datum) => spelForDatum(datum, 3600).then((l) => l.filter((x) => x.typ !== 'LD').map((x) => ({ datum, typ: x.typ, bana: x.bana, start: x.start }))).catch(() => [])))).flat();
