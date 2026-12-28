@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Tillbaka from '@/components/Tillbaka';
-import { koraTest, DELAR } from '@/lib/analysTest';
+import { koraTest, DELAR, exporteraTestdata } from '@/lib/analysTest';
 import { vikter, VIKTER_STANDARD } from '@/lib/bedomning';
 
 const NAMN = { form: 'Formen', villkor: 'Villkoren idag', klass: 'Klassen', facit: 'Årets facit', odds: 'Oddset' };
@@ -23,6 +23,19 @@ export default function AnalysTest() {
   async function starta() {
     setKor(true); setFel(''); setRes(null); setSparad('');
     try { setRes(await koraTest(dagar, nu, setSteg)); } catch (e) { setFel(e.message || 'Något gick fel'); }
+    setKor(false); setSteg('');
+  }
+  async function laddaNer() {
+    setKor(true); setFel('');
+    try {
+      const { csv, rader } = await exporteraTestdata(dagar, setSteg);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rekbanken-testdata-${dagar}d-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setSparad(`Filen är nedladdad med ${rader.toLocaleString('sv-SE')} rader. Skicka den i chatten så tränar jag modellen.`);
+    } catch (e) { setFel(e.message || 'Något gick fel'); }
     setKor(false); setSteg('');
   }
   function anvand(v) {
@@ -50,9 +63,11 @@ export default function AnalysTest() {
       <section className="card pad" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <span style={{ fontWeight: 600 }}>Lopp från de senaste</span>
         {[60, 120, 240].map((d) => <button key={d} className={'chip' + (dagar === d ? ' on' : '')} onClick={() => setDagar(d)} disabled={kor}>{d} dagarna</button>)}
-        <button className="btn" onClick={starta} disabled={kor} style={{ marginLeft: 'auto' }}>{kor ? 'Testar …' : 'Starta testet'}</button>
+        <button className="btn" onClick={starta} disabled={kor} style={{ marginLeft: 'auto' }}>{kor ? 'Arbetar …' : 'Starta testet'}</button>
+        <button className="btn alt" onClick={laddaNer} disabled={kor}>Ladda ner testdata</button>
         {kor && <div className="muted" style={{ flexBasis: '100%', fontSize: 14 }}>{steg || 'Startar …'} Det kan ta någon minut.</div>}
         {fel && <div style={{ flexBasis: '100%', color: '#8b1d1d', fontSize: 14 }}>{fel}</div>}
+        {!res && sparad && <div style={{ flexBasis: '100%', color: '#14532d', fontSize: 14 }}>{sparad}</div>}
       </section>
 
       {res?.forFa && (
