@@ -41,6 +41,12 @@ export default function Shell({ children }) {
     try { sessionStorage.setItem('rekbanken-djup', String(Number(sessionStorage.getItem('rekbanken-djup') || 0) + 1)); } catch {}
   }, [path]);
 
+  // Mobil: menyraden kan svepas i sidled, så den valda fliken rullas fram så att den syns
+  useEffect(() => {
+    const a = document.querySelector('.top nav a.on');
+    if (a && a.parentElement.scrollWidth > a.parentElement.clientWidth) a.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [path]);
+
   // Vad är nytt: antal ändringar sedan man senast tittade på listan
   const [nytt, setNytt] = useState(0);
   useEffect(() => {

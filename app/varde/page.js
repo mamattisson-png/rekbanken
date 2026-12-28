@@ -72,8 +72,8 @@ export default function Vardespel() {
   return (
     <main style={{ maxWidth: 820 }}>
       <h1>Värdespel</h1>
-      <p style={{ maxWidth: 640, fontSize: 16, margin: '6px 0 14px' }}>
-        Hästar där analysens vinstchans är minst 20 % större än oddset säger, idag och de kommande dagarna. Mer än en timme före start är oddset tidigt och ändras ofta mycket, så de loppen är märkta Tidigt odds. Listan räknas om varje gång sidan öppnas.
+      <p className="muted" style={{ maxWidth: 640, fontSize: 15, margin: '6px 0 14px' }}>
+        Hästar där analysen ger minst 20 % högre vinstchans än oddset. <b>Tidigt odds</b> betyder mer än en timme kvar till start, då oddset ofta ändras mycket.
       </p>
       {!klar && <div className="muted" style={{ fontSize: 14, marginBottom: 12 }}>{steg}</div>}
       {klar && antal === 0 && <div className="card pad muted">Inga värdespel just nu. Titta igen närmare start, när oddsen har satt sig.</div>}
