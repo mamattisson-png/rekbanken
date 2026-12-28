@@ -714,3 +714,9 @@ html[data-tema="mork"] .tf-rad>div{border-color:#2a322e}
 html[data-tema="mork"] .tf-namn,html[data-tema="mork"] .tf-c b{color:#e3e8e5}
 html[data-tema="mork"] .tf-rad.ny>div{background:#16201b}
 html[data-tema="mork"] .tf-rad.ny .tf-c b,html[data-tema="mork"] .tf-rad.ny .tf-namn{color:#7cc39a}
+
+/* Uppföljning: först allt, sedan en omgång */
+.upp-del{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5b6b63;margin:22px 0 10px}
+.upp-omg{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:34px;padding-top:22px;border-top:2px solid #e6e1d6}
+html[data-tema="mork"] .upp-del{color:#9aa8a1}
+html[data-tema="mork"] .upp-omg{border-color:#2a322e}

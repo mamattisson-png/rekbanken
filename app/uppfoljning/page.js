@@ -65,9 +65,17 @@ export default function Uppfoljning() {
 
   return (
     <main style={{ maxWidth: 1216 }}><Tillbaka />
-      <div className="eyebrow">Uppföljning</div>
-      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
-        <h1>{spel && ant ? `${spel.typ} ${ant.track || spel.lopp[0]?.bana || ''} · ${datumText(ant.race_date)}` : 'Uppföljning'}</h1>
+      <h1 style={{ marginTop: 4 }}>Uppföljning</h1>
+      <p className="muted" style={{ margin: "6px 0 0" }}>Först hur analysen och tipsarna har träffat över alla omgångar. Längre ner kan du välja en omgång och se hur dina rekar gick.</p>
+
+      <h2 className="upp-del">Över alla omgångar</h2>
+      <BedomningFacit /><TipsFacit />
+
+      <div className="upp-omg">
+        <div>
+          <h2 className="upp-del" style={{ margin: 0 }}>Dina rekar omgång för omgång</h2>
+          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, fontWeight: 700, color: '#16352a', marginTop: 4 }}>{spel && ant ? `${spel.typ} ${ant.track || spel.lopp[0]?.bana || ''} · ${datumText(ant.race_date)}` : ''}</div>
+        </div>
         <div className="flex">
           <select value={valt || ''} onChange={(e) => setValt(e.target.value)} aria-label="Omgång" style={{ width: 'auto', minWidth: 230 }}>
             {(omgangar || []).map((a) => <option key={a.game_id} value={a.game_id}>{a.game_id.split('_')[0]} {a.track || ''} · {a.race_date}</option>)}
@@ -75,8 +83,6 @@ export default function Uppfoljning() {
           {valt && <a className="btn orange" href={`/stream?game=${encodeURIComponent(valt)}&vy=upp`} target="_blank" rel="noreferrer">Visa i stream-läget</a>}
         </div>
       </div>
-
-      <div style={{ marginTop: 16 }}><BedomningFacit /><TipsFacit /></div>
       {fel && <div className="msg err" style={{ marginTop: 16 }}>{fel}</div>}
       {!u && !fel && <div className="muted" style={{ marginTop: 20 }}>Hämtar resultat…</div>}
 
