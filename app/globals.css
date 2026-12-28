@@ -671,3 +671,17 @@ html[data-tema="mork"] .hk2-topp.m1, html[data-tema="mork"] .hk2-topp.m2, html[d
 .hrad-kropp.klickbar:active{background:#f6f4ee}
 html[data-tema="mork"] .hrad-kropp.klickbar:active{background:#1a201d}
 @media (hover:none){.hrad-kropp.klickbar{-webkit-user-select:none;user-select:none}}
+
+/* Testa analysen */
+.at-tab{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));font-size:14px;margin-top:6px}
+.at-tab.v{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));max-width:460px}
+.at-tab .h{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7a8a82;padding:0 0 8px}
+.at-tab .r{text-align:right}
+.at-rad{display:contents}
+.at-rad>div{padding:10px 0;border-top:1px solid #efece4}
+.at-rad.ny>div{font-weight:700;color:#14532d}
+.at-not{margin-top:12px;font-size:13.5px;line-height:1.5;background:#f6f4ee;border-radius:12px;padding:10px 14px;color:#3d4a44}
+@media (max-width:600px){.at-tab{font-size:13px}.at-tab .h{font-size:10px}}
+html[data-tema="mork"] .at-rad>div{border-color:#2a322e}
+html[data-tema="mork"] .at-rad.ny>div{color:#7cc39a}
+html[data-tema="mork"] .at-not{background:#1a201d;color:#c4cdc8}

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { bedomningFacit } from '@/lib/bedomningLogg';
 import { LAGEN } from '@/lib/bedomning';
+import Link from 'next/link';
 
 const pr = (a, b) => (b ? Math.round((a / b) * 100) + ' %' : '–');
 
@@ -13,6 +14,7 @@ export default function BedomningFacit() {
   return (
     <section className="card pad bf">
       <div className="hk2-kh"><h3>Bedömningens facit</h3><span>{f.fel ? '' : `${f.antal} hästar med resultat`}</span></div>
+      <Link href="/uppfoljning/analys" className="hk2-pill" style={{ marginBottom: 12, display: 'inline-flex' }}>Testa analysen bakåt på körda lopp ›</Link>
       {f.fel ? (
         <div className="muted" style={{ fontSize: 14 }}>Tabellen för bedömningar finns inte ännu. Kör supabase/bedomningar.sql i Supabase så börjar appen spara.</div>
       ) : f.antal === 0 ? (
