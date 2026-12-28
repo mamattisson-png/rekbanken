@@ -859,3 +859,7 @@ html[data-tema="mork"] .spel-kort.on .spel-bana,html[data-tema="mork"] .spel-kor
 .spel-kort .spel-typ.typ-v65{background:#c8102e}
 .spel-kort .spel-typ.typ-gs75{background:#1f8a3c}
 .spel-kort.on .spel-typ{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+
+/* ATG-fil på systemsidan */
+.atgfil{display:flex;flex-direction:column;align-items:center;gap:4px}
+.atgfil-lank{font-size:12px;color:#56625c;text-decoration:underline}

@@ -9,6 +9,7 @@ import Nedrakning from '@/components/Nedrakning';
 
 // Färdigt system från din rankning (A, B, C) och procent i Ny rek
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a', '': '#9aa59f' };
+import { byggAtgFil, kanFil, laddaNer } from '../../lib/atgFil';
 const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 1, GS75: 1, DD: 5, LD: 5 };
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const kr = (n) => n.toLocaleString('sv-SE', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
@@ -23,6 +24,7 @@ export default function System() {
   const [budget, setBudget] = useState(300);
   const [manuellt, setManuellt] = useState({}); // avd:nr -> true/false
   const [kopierat, setKopierat] = useState(false);
+  const [filFel, setFilFel] = useState('');
 
   useEffect(() => { const q = new URLSearchParams(location.search); setDate(q.get('date') || idag()); if (q.get('game')) setSpelId(q.get('game')); }, []);
   useEffect(() => { if (!date) return; fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => { setSpelLista(d.spel || []); setSpelId((x) => x || d.spel?.[0]?.id); }); }, [date]);
@@ -172,8 +174,20 @@ export default function System() {
           <div className="muted" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>Systemet</div>
           <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 15, marginTop: 4 }}>{systemText}</div>
           <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{rader.toLocaleString('sv-SE')} rader à {kr(pris)} = {kr(kostnad)}. Radpris för {typ}: {kr(pris)}.{traff == null ? ' Chansen räknas när du satt procent i alla avdelningar.' : ''}</div>
+          {kanFil(typ) && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Ladda ner filen och släpp den under Filinlämning på ATG. ATG visar rader och kostnad innan du trycker Spela.</div>}
+          {filFel && <div style={{ fontSize: 12, marginTop: 6, color: '#b42318' }}>{filFel}</div>}
         </div>
-        <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(`${typ} ${spel?.lopp?.[0]?.bana || ''}\n` + avd.map((a, i) => `${a.l.titel}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ')}`).join('\n') + `\n${rader} rader, ${kr(kostnad)}`); setKopierat(true); setTimeout(() => setKopierat(false), 2000); } catch {} }}>{kopierat ? 'Kopierat ✓' : 'Kopiera systemet'}</button>
+        <button className="btn alt" onClick={async () => { try { await navigator.clipboard.writeText(`${typ} ${spel?.lopp?.[0]?.bana || ''}\n` + avd.map((a, i) => `${a.l.titel}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ')}`).join('\n') + `\n${rader} rader, ${kr(kostnad)}`); setKopierat(true); setTimeout(() => setKopierat(false), 2000); } catch {} }}>{kopierat ? 'Kopierat ✓' : 'Kopiera systemet'}</button>
+        {kanFil(typ) && (
+          <div className="atgfil">
+            <button className="btn" disabled={tomma.length > 0} onClick={() => {
+              const f = byggAtgFil(spelId, per.map((x) => x.map((y) => y.h.nr)), pris);
+              if (f.fel) { setFilFel(f.fel); return; }
+              setFilFel(''); laddaNer(f);
+            }}>Ladda ner ATG-fil</button>
+            <a className="atgfil-lank" href="https://www.atg.se/spel/reducerat" target="_blank" rel="noreferrer">Lämna in på ATG ↗</a>
+          </div>
+        )}
       </section>
     </main>
   );
