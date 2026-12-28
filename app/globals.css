@@ -1113,3 +1113,12 @@ html[data-tema="mork"] .omg-kort .abc-k{border-color:#2f3a34}
 .logo{display:inline-flex;align-items:center;gap:9px}
 .logo-r{height:28px;width:auto;display:block}
 @media (max-width:760px){.logo-r{height:24px}}
+
+/* Mobilens systemrader: menyraden längst ner hamnar ovanför telefonens knappar/gestfält,
+   och toppen under statusraden när appen ligger på hemskärmen */
+.top.hm{padding-top:env(safe-area-inset-top)}
+@media (max-width: 760px){
+  .top.hm{min-height:calc(52px + env(safe-area-inset-top));padding-left:max(12px, env(safe-area-inset-left));padding-right:max(12px, env(safe-area-inset-right))}
+  .hm-tabbar{bottom:0;padding:6px max(0px, env(safe-area-inset-right)) max(10px, calc(env(safe-area-inset-bottom) + 4px)) max(0px, env(safe-area-inset-left));transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform}
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+}

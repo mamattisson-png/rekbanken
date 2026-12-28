@@ -9,7 +9,7 @@ export const metadata = {
   appleWebApp: { capable: true, title: 'Rekbanken', statusBarStyle: 'default' }
 };
 
-export const viewport = { themeColor: '#16352a', width: 'device-width', initialScale: 1 };
+export const viewport = { themeColor: '#16352a', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default function RootLayout({ children }) {
   return (
