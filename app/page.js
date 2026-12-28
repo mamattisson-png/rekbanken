@@ -381,25 +381,6 @@ export default function Omgang() {
               </div>
             );
           })()}
-          {mode === 'atg' && atgSpel && (
-            <div className="spel-huvud">
-              <h2>{atgSpel.typ} {(spelLista || []).find((x) => x.id === spelId)?.bana || race?.bana || ''}</h2>
-              <span className="muted">{races.length} {races.length === 1 ? 'lopp' : 'avdelningar'}{withRek ? ` · ${withRek} hästar med rekar` : ''}</span>
-              <span className="spel-huvud-stopp"><Nedrakning start={(spelLista || []).find((x) => x.id === spelId)?.start || atgSpel?.lopp?.[0]?.start} /></span>
-            </div>
-          )}
-          <div ref={avdRadRef} className={'flex avdrad avd-fast' + (mode === 'atg' && atgSpel ? ' avd-flikar' : '')} style={{ margin: mode === 'atg' && atgSpel ? '0 0 16px' : '24px 0 16px' }}>
-            {races.map((r, i) => {
-              const n = r.horses.filter((h) => reks[h.key]?.length).length;
-              const lg = mode === 'atg' ? lagen[i] : null;
-              return (
-                <button key={i} className={'chip' + (i === sel ? ' on' : '') + (lg?.lage === 'pagar' ? ' chip-live' : '')} onClick={() => bytAvd(i)}>
-                  {lg?.lage === 'pagar' && <span className="live-prick" />}
-                  {r.title}{lg?.lage === 'kord' ? ` ✓${lg.vinnare ? ' ' + lg.vinnare.nr + ' vann' : ''}` : lg?.lage === 'pagar' ? ' · pågår' : ''}{n ? <span className="avd-rek"> · {n} med rekar</span> : ''}
-                </button>
-              );
-            })}
-          </div>
           {race && (
             <>
             <style>{`.rp-sida{display:block} .rp-mobil{display:none} @media (max-width: 960px){.rp-sida{display:none} .rp-mobil{display:block}}`}</style>
@@ -416,24 +397,44 @@ export default function Omgang() {
               </div>
             )}
             <div ref={listaRef} style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-            <section className="card" style={{ overflow: 'hidden', flex: '1 1 620px', minWidth: 0 }}>
-              {race.info && <div className="row" style={{ fontWeight: 600, background: '#faf9f6', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}><span>{race.title} · {race.info}</span>{race.bana && race.start && <Vader bana={race.bana} start={race.start} />}{mode === 'atg' && atgLopp(date, race.bana, race.loppNr) && <a href={atgLopp(date, race.bana, race.loppNr)} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>Loppet på ATG ↗</a>}</div>}
+            <section className="card omg-kort" style={{ flex: '1 1 620px', minWidth: 0 }}>
+          {mode === 'atg' && atgSpel && (
+            <div className="spel-huvud">
+              <h2>{atgSpel.typ} {(spelLista || []).find((x) => x.id === spelId)?.bana || race?.bana || ''}</h2>
+              <span className="muted">{races.length} {races.length === 1 ? 'lopp' : 'avdelningar'}</span>
+              <span className="spel-huvud-stopp"><Nedrakning start={(spelLista || []).find((x) => x.id === spelId)?.start || atgSpel?.lopp?.[0]?.start} style={{ padding: '5px 12px', fontSize: 13 }} /></span>
+            </div>
+          )}
+          <div ref={avdRadRef} className={'flex avdrad avd-fast' + (mode === 'atg' && atgSpel ? ' avd-flikar' : '')} style={{ margin: mode === 'atg' && atgSpel ? '0 0 16px' : '24px 0 16px' }}>
+            {races.map((r, i) => {
+              const n = r.horses.filter((h) => reks[h.key]?.length).length;
+              const lg = mode === 'atg' ? lagen[i] : null;
+              return (
+                <button key={i} className={'chip' + (i === sel ? ' on' : '') + (lg?.lage === 'pagar' ? ' chip-live' : '')} onClick={() => bytAvd(i)}>
+                  {lg?.lage === 'pagar' && <span className="live-prick" />}
+                  {mode === 'atg' && atgSpel ? 'Avd ' + (i + 1) : r.title}{lg?.lage === 'kord' ? ` ✓${lg.vinnare ? ' ' + lg.vinnare.nr + ' vann' : ''}` : lg?.lage === 'pagar' ? ' · pågår' : ''}{n ? <span className="avd-rek"> {n} {n === 1 ? 'rek' : 'rekar'}</span> : ''}
+                </button>
+              );
+            })}
+          </div>
+
               {loading && <div className="row muted">Hämtar rekar…</div>}
               {(() => {
-                // Statistisk vinnare: analysens topp 3 i loppet: visas först när alla hästar som startar är analyserade
+                // Loppet på en rad: villkor, väder, statistisk vinnare och länk till ATG
                 const kvar = race.horses.filter((h) => !h.struken);
-                const b = kvar.map((h) => ({ h, b: bedMap[race.avd + ':' + h.nr] })).filter((x) => x.b?.plats);
-                if (kvar.length < 3 || b.length < kvar.length) return null;
-                const topp = b.filter((x) => x.b.plats <= 3).sort((x, y) => x.b.plats - y.b.plats);
+                const bb = kvar.map((h) => ({ h, b: bedMap[race.avd + ':' + h.nr] })).filter((x) => x.b?.plats);
+                const topp = kvar.length >= 3 && bb.length === kvar.length ? bb.filter((x) => x.b.plats <= 3).sort((x, y) => x.b.plats - y.b.plats) : [];
+                const info = String(race.info || '').replace(/^[^·]*·\s*(?=Lopp)/, '');
                 return (
-                  <div className="topp3">
-                    <span className="topp3-etikett" title="Appens egen rangordning av loppet efter form, villkor, klass, årets facit och odds. Dina rekar räknas inte in.">Statistisk vinnare</span>
-                    {topp.map(({ h, b }) => (
-                      <a key={h.nr} href={'/hast/' + encodeURIComponent(h.name)} className="topp3-h"><i className={'medalj m' + b.plats}>{b.plats}</i><b>{h.nr}</b> {h.name}</a>
-                    ))}
+                  <div className="lopp-rad">
+                    {mode === 'atg' ? <span><b>{info.split(' · ')[0]}</b>{info.includes(' · ') ? ' · ' + info.split(' · ').slice(1).join(' · ') : ''}</span> : <span><b>{race.title}</b>{race.info ? ' · ' + race.info : ''}</span>}
+                    {race.bana && race.start && <Vader bana={race.bana} start={race.start} />}
+                    {topp.length > 0 && <span className="lopp-topp" title="Appens egen rangordning av loppet efter form, villkor, klass, årets facit och odds. Dina rekar räknas inte in.">Statistisk vinnare: {topp.map(({ h }, k) => <span key={h.nr}>{k ? ', ' : ''}<a href={'/hast/' + encodeURIComponent(h.name)} className={k ? '' : 'etta'}>{h.nr} {h.name}</a></span>)}</span>}
+                    {mode === 'atg' && atgLopp(date, race.bana, race.loppNr) && <a className="lopp-atg" href={atgLopp(date, race.bana, race.loppNr)} target="_blank" rel="noopener noreferrer">ATG ↗</a>}
                   </div>
                 );
               })()}
+              {mode === 'atg' && atgSpel && <div className="hrad-th"><span /><span>Häst</span><span>Odds</span><span>{atgSpel.typ} %</span><span>Din rank</span></div>}
               {[...race.horses].sort((a, b) => (a.struken ? 1 : 0) - (b.struken ? 1 : 0)).filter((h) => !h.struken || visaStrukna).map((h) => {
                 const alla = reks[h.key] || [];
                 const list = alla.filter((r) => !r.forfattare);
@@ -465,16 +466,15 @@ export default function Omgang() {
                         <div className="hrad-rad2">
                           {h.info && <span>{h.info}</span>}
 
-                        </div>
                         <div className="hrad-chips">
                           {h.struken && <span className="hc hc-rod">Struken</span>}
-                          {bedMap[race.avd + ':' + h.nr]?.plats <= 3 && !h.struken && <span className={'hc hc-topp m' + bedMap[race.avd + ':' + h.nr].plats} title="Plats i den statistiska rangordningen av loppet">{bedMap[race.avd + ':' + h.nr].plats === 1 ? 'Statistisk vinnare' : 'Statistisk ' + ordning(bedMap[race.avd + ':' + h.nr].plats)}</span>}
                           {bedMap[race.avd + ':' + h.nr]?.vardespel && !h.resultat && !h.struken && <span className={'hc hc-skrall' + (bedMap[race.avd + ':' + h.nr].tidigt ? ' tidigt' : '')} title={`Analysen ger ${Math.round(bedMap[race.avd + ':' + h.nr].chans * 100)} % vinstchans. Oddset ${String(h.odds).replace('.', ',')} motsvarar ${Math.round(100 / h.odds)} %.${bedMap[race.avd + ':' + h.nr].tidigt ? ' Tidigt odds: ändras ofta mycket före start.' : ''}`}>Värdespel</span>}
                           {h.resultat && !h.struken && <span className="hc hc-gron">Resultat: {h.resultat}</span>}
                           {f && <span className={'hc ' + (f.in ? 'hc-gron' : 'hc-rod')} title={'Jämfört med ' + klock(f.sedan) + ': ' + [f.odds && `odds ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}`, f.procent && `${atgSpel?.typ || ''} ${fmtProcent(f.procent.fran)} → ${fmtProcent(f.procent.nu)}`].filter(Boolean).join(' · ')}>{f.in ? '▲ Pengar in' : '▼ Pengar ut'}{f.odds ? ` ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}` : ''}</span>}
-                          {nyKusk && <span className="hc hc-orange" title={`Förra starten ${forra.get(h.key).datum} på ${forra.get(h.key).bana}`}>⇄ Ny kusk (förut {forra.get(h.key).kusk})</span>}
+                          {nyKusk && <span className="hc hc-orange" title={`Ny kusk. Förut ${forra.get(h.key).kusk}, förra starten ${forra.get(h.key).datum} på ${forra.get(h.key).bana}`}>⇄ ny kusk</span>}
                           {(spEtiketter.get(h.key) || []).map((n) => <span key={n} className="hc hc-mork">⚡ {n}</span>)}
                           {sp && sp.starter >= MIN_SPAR && !h.struken && <span className="hc" title={`${sp.segrar} segrar på ${sp.starter} starter från spår ${h.spar} på ${race.bana} med ${String(race.startmetod).toLowerCase()}start senaste året`}>Spår {h.spar} vinner {procent(sp.segrar, sp.starter)} %</span>}
+                        </div>
                         </div>
                       </div>
                       <div className="hrad-rek">

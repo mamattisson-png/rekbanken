@@ -1038,3 +1038,73 @@ html[data-tema="mork"] .rk-tror-h{color:#cfe8d8}
 /* Utfälld häst och snabbrek tar hela bredden under raden */
 .hrad.med-abc > :not(.hrad-abc):not(.hrad-kropp){grid-column:1 / -1}
 .hrad.med-abc .hrad-abc{align-self:stretch}
+
+/* ---------- Omgång v2: ett kort som i skissen ---------- */
+.omg-kort{overflow:clip}
+.omg-kort .spel-huvud{margin:0;border:0;border-radius:0;padding:18px 22px 2px;background:transparent}
+.omg-kort .avdrad.avd-flikar{border:0;border-radius:0;margin:0 !important;padding:6px 22px 0;border-bottom:1px solid #ecece6;background:#fff;top:0}
+.omg-kort .avdrad.avd-flikar .chip{padding:10px 14px}
+.lopp-rad{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:11px 22px;background:#fafaf7;border-bottom:1px solid #ecece6;font-size:13px;color:#6b7771}
+.lopp-rad b{color:#1c1f1d;font-weight:600}
+.lopp-topp a{color:#6b7771;text-decoration:none}.lopp-topp a.etta{color:#1c1f1d;font-weight:700}
+.lopp-topp a:hover{text-decoration:underline}
+.lopp-atg{margin-left:auto;color:#6b7771;text-decoration:none;font-weight:500}
+.lopp-atg:hover{color:#16352a}
+.hrad-th{display:grid;grid-template-columns:46px 1fr 74px 62px 124px;gap:0 10px;padding:12px 22px 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9aa49e;font-weight:600}
+.hrad-th span:nth-child(3),.hrad-th span:nth-child(4){text-align:right}
+.hrad-th span:nth-child(5){text-align:right;padding-right:6px}
+.omg-kort .hrad{border-bottom:0;border-top:1px solid #f0f0ea}
+.omg-kort .hrad.med-abc{grid-template-columns:1fr 134px}
+.omg-kort .hrad.med-abc .hrad-abc{background:transparent !important;border:0;justify-content:flex-end;padding-right:22px;align-self:center}
+.omg-kort .hrad.none{background:transparent}
+.omg-kort .hrad-kropp{display:grid;grid-template-columns:36px 1fr 74px 62px;column-gap:10px;row-gap:0;align-items:center;padding:12px 30px 12px 22px}
+.omg-kort .hrad-kropp .nr{grid-column:1;grid-row:1 / span 2;align-self:center;margin:0;border-radius:8px;width:30px;height:30px}
+.omg-kort .hrad-info{grid-column:2;grid-row:1;flex:none;min-width:0}
+.omg-kort .hrad-rek{grid-column:2;grid-row:2;flex:none}
+.omg-kort .hrad-rek:empty{display:none}
+.omg-kort .hrad-tal{grid-column:3 / span 2;grid-row:1 / span 2;display:grid;grid-template-columns:74px 62px;column-gap:10px;width:auto;margin:0;align-items:center;padding:0}
+.omg-kort .hrad-tal b,.omg-kort .hrad-tal span{text-align:right}
+.omg-kort .hrad-tal b{font-weight:650;font-size:15px}
+.omg-kort .hrad-tal span{font-size:14px;color:#6b7771}
+.omg-kort .hrad-namn a{font-size:15px}
+.omg-kort .hrad-rad2{align-items:baseline;gap:4px 10px}
+.omg-kort .hrad-chips{display:inline-flex;margin:0;gap:10px}
+.omg-kort .hrad-rekhuvud{margin-top:6px;font-size:11.5px}
+.omg-kort .hrad-rektext{margin-top:2px;background:#fbf6ee;border-left:3px solid #e8833a;border-radius:0 6px 6px 0;padding:5px 10px;font-size:13.5px;color:#33453c;max-width:560px}
+.omg-kort .hrad-andra{margin-top:4px}
+.omg-kort .hrad-ikoner{top:50%;transform:translateY(-50%);right:4px;flex-direction:column;opacity:0;transition:opacity .15s}
+.omg-kort .hrad:hover .hrad-ikoner,.omg-kort .hrad-ikoner:focus-within,.omg-kort .hi-stj.on,.omg-kort .hi-rek.oppen{opacity:1}
+.omg-kort .hrad:has(.hi-stj.on) .hrad-ikoner{opacity:1}
+.omg-kort .hrad-kropp.klickbar::after{display:none}
+.omg-kort .abc-k{width:28px;height:26px;border-radius:7px;background:transparent !important;border:1px solid #e3e3dc;color:#b3bab5 !important;font-size:12px}
+.omg-kort .abc-k:hover:not(:disabled){border-color:#c9cec9;color:#56625c !important}
+.omg-kort .abc-k.on.A{background:#1f6b45 !important;border-color:#1f6b45;color:#fff !important}
+.omg-kort .abc-k.on.B{background:#d18a3a !important;border-color:#d18a3a;color:#fff !important}
+.omg-kort .abc-k.on.C{background:#8b2a24 !important;border-color:#8b2a24;color:#fff !important}
+.omg-kort .abc-k.av{opacity:1}
+.omg-kort .hrad-strukna{background:transparent;padding:12px 22px;color:#6b7771}
+.omg-kort .row.muted{padding:10px 22px}
+html[data-tema="mork"] .omg-kort .avdrad.avd-flikar{background:#1a201d;border-color:#2a322e}
+html[data-tema="mork"] .lopp-rad{background:#151a18;border-color:#2a322e}
+html[data-tema="mork"] .lopp-rad b,html[data-tema="mork"] .lopp-topp a.etta{color:#e3e8e5}
+html[data-tema="mork"] .omg-kort .hrad{border-color:#262e2a}
+html[data-tema="mork"] .omg-kort .hrad-rektext{background:#232019;color:#d9d4c7}
+html[data-tema="mork"] .omg-kort .abc-k{border-color:#2f3a34}
+@media (max-width: 900px){
+  .hrad-th{display:none}
+  .omg-kort .hrad.med-abc{grid-template-columns:1fr}
+  .omg-kort .hrad.med-abc .hrad-abc{grid-column:1;grid-row:2;justify-content:flex-start;padding:0 16px 12px 62px}
+  .omg-kort .hrad-kropp{grid-template-columns:32px 1fr auto;padding:12px 16px}
+  .omg-kort .hrad-tal{grid-column:3;grid-template-columns:auto;row-gap:0}
+  .omg-kort .hrad-ikoner{opacity:1;position:static;transform:none;flex-direction:row;grid-column:2;grid-row:3}
+  .omg-kort .spel-huvud{padding:14px 16px 2px}
+  .omg-kort .avdrad.avd-flikar{padding:4px 8px 0}
+  .lopp-rad{padding:10px 16px}
+}
+@media (max-width: 900px){
+  .omg-kort .hrad-rek{padding-left:0;grid-column:2 / span 2;flex-basis:auto}
+  .omg-kort .hrad-kropp .nr{grid-row:1}
+  .omg-kort .hrad-tal{grid-row:1}
+  .omg-kort .hrad-ikoner{grid-column:2 / span 2;margin-top:4px}
+  .omg-kort .hrad.med-abc .hrad-abc{padding-left:58px}
+}
