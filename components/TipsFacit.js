@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { tipsFacit } from '@/lib/tipsFacit';
+import { hamtaArkiv } from '@/lib/tipsLogg';
 import { bedomningFacit } from '@/lib/bedomningLogg';
 
 const pr = (a, b) => (b ? Math.round((a / b) * 100) + ' %' : '–');
@@ -22,6 +23,17 @@ export default function TipsFacit() {
   const [f, setF] = useState(null);
   const [a, setA] = useState(null);
   const [alla, setAlla] = useState(false);
+  const [arkiv, setArkiv] = useState('');
+  const [kor, setKor] = useState(false);
+  async function hamtaAldre() {
+    setKor(true);
+    try {
+      const n = await hamtaArkiv(setArkiv);
+      setArkiv(`Klart: ${n.toLocaleString('sv-SE')} tippade hästar hämtade ur arkiven.`);
+      setF(await tipsFacit());
+    } catch (e) { setArkiv('Det gick inte att spara: ' + (e.message || 'okänt fel')); }
+    setKor(false);
+  }
   useEffect(() => {
     tipsFacit().then(setF).catch(() => setF({ fel: true }));
     bedomningFacit().then(setA).catch(() => {});
@@ -34,7 +46,13 @@ export default function TipsFacit() {
       {f.fel ? (
         <div className="muted" style={{ fontSize: 14 }}>Tabellen tips_hastar finns inte ännu. Kör supabase/tips_hastar.sql i Supabase.</div>
       ) : !f.rader.length ? (
-        <div className="muted" style={{ fontSize: 14 }}>Appen läser tipsen och noterar vilka hästar som tippas. Facit visas här när de första loppen är körda och resultaten finns i travdatabasen.</div>
+        <>
+          <div className="muted" style={{ fontSize: 14 }}>Appen läser tipsen och noterar vilka hästar som tippas. Facit visas här när de första loppen är körda och resultaten finns i travdatabasen.</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
+            <button className="btn alt" onClick={hamtaAldre} disabled={kor}>{kor ? 'Hämtar …' : 'Hämta äldre tips ur arkiven'}</button>
+            {arkiv && <span className="muted" style={{ fontSize: 13 }}>{arkiv}</span>}
+          </div>
+        </>
       ) : (
         <>
           <div className="tf-tab">
@@ -53,6 +71,10 @@ export default function TipsFacit() {
             ))}
           </div>
           {f.rader.length > 8 && <button className="chip" style={{ marginTop: 10 }} onClick={() => setAlla(!alla)}>{alla ? 'Visa färre' : `Visa alla ${f.rader.length} tipsare`}</button>}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
+            <button className="btn alt" onClick={hamtaAldre} disabled={kor}>{kor ? 'Hämtar …' : 'Hämta äldre tips ur arkiven'}</button>
+            {arkiv && <span className="muted" style={{ fontSize: 13 }}>{arkiv}</span>}
+          </div>
           <div className="muted" style={{ fontSize: 12, marginTop: 10, lineHeight: 1.5 }}>
             Den stora siffran är hur ofta hästen vann. Under står antal hästar och vad 1 kr på var och en hade gett (på slutoddset).
             Alla tippade = alla hästar tipsaren lyfte fram, även de som inte kallades spik eller skräll. Rollen läses ut från orden runt hästnamnet och kan ibland bli fel.
