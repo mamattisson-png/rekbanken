@@ -114,15 +114,17 @@ const RikText = forwardRef(function RikText({ value, onChange, onMarkor, onKeyDo
       onClick={() => onMarkor?.(synligPos(el.current))}
       onKeyDown={(e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); document.execCommand('bold'); skicka(); return; }
-        // Shift+Tab: hoppa till slutet av nästa hästrad ("3. Namn - "), annars nästa rad
+        // Shift+Tab: hoppa alltid till slutet av nästa rad (sista raden: ny rad)
         if (e.key === 'Tab' && e.shiftKey) {
           e.preventDefault();
           const rot = el.current, m = hamtaMarkor(rot);
           const rader = [...rot.childNodes];
-          const fran = m ? m.idx + 1 : 0;
-          let mal = rader.findIndex((r, i) => i >= fran && /^\s*\d{1,2}\s*[.)]/.test(r.textContent || ''));
-          if (mal < 0) mal = Math.min(fran, rader.length - 1);
-          if (mal >= 0) {
+          const mal = m ? m.idx + 1 : 0;
+          if (mal >= rader.length) {
+            if (m) sattMarkor(rot, { idx: m.idx, pos: (rader[m.idx]?.textContent || '').length });
+            document.execCommand('insertParagraph');
+            skicka();
+          } else {
             sattMarkor(rot, { idx: mal, pos: (rader[mal].textContent || '').replace(/\u00a0/g, ' ').length });
             rader[mal].scrollIntoView?.({ block: 'nearest' });
             onMarkor?.(synligPos(rot));
