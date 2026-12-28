@@ -327,7 +327,7 @@ export default function Omgang() {
               </button>
             );
           })}
-          <button type="button" className="spel-klistra" onClick={() => setMode('paste')}>Klistra in startlista</button>
+          {(fel || (spelLista && spelLista.length === 0)) && <button type="button" className="spel-klistra" onClick={() => setMode('paste')}>Klistra in startlista</button>}
           {fel && <div className="msg err" style={{ width: '100%' }}>{fel}</div>}
         </section>
       )}
