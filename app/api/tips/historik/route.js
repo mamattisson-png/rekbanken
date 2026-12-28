@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 // Källor med arkiv (WordPress-flöden där man kan bläddra bakåt med ?paged=N)
-const ARKIV = ['hurbra', 'travpuls', 'travcash'];
+const ARKIV = ['hurbra', 'travpuls', 'travcash', 'travtillsammans', 'veckanstravsport'];
 
 // GET /api/tips/historik?kalla=hurbra&sida=12 -> en sida ur källans arkiv: vilka hästar tipsen nämnde och i vilken roll.
 // Texten läses bara här och skickas aldrig vidare.
