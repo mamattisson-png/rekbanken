@@ -148,7 +148,7 @@ textarea { line-height:1.5; resize:vertical; }
   .top { flex-wrap: wrap; row-gap: 0; padding-top: 4px; }
   .top .ikoner { margin-left: auto; }
   /* Sju flikar får inte plats på smala telefoner: raden går att svepa i sidled, med luft mellan orden */
-  .top nav { order: 10; flex: 1 1 100%; justify-content: flex-start; gap: 20px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid rgba(255,255,255,.10); -webkit-mask-image: linear-gradient(to right, #000 90%, transparent); mask-image: linear-gradient(to right, #000 90%, transparent); padding-right: 24px; }
+  .top nav { position: relative; order: 10; flex: 1 1 100%; justify-content: flex-start; gap: 20px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid rgba(255,255,255,.10); -webkit-mask-image: linear-gradient(to right, #000 90%, transparent); mask-image: linear-gradient(to right, #000 90%, transparent); padding-right: 24px; }
   .top nav::-webkit-scrollbar { display: none; }
   .top nav a { padding: 10px 0 11px; font-size: 14.5px; flex: 0 0 auto; white-space: nowrap; }
 }

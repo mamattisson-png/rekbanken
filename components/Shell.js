@@ -44,8 +44,9 @@ export default function Shell({ children }) {
   // Mobil: menyraden kan svepas i sidled, så den valda fliken rullas fram så att den syns
   useEffect(() => {
     const a = document.querySelector('.top nav a.on');
-    if (a && a.parentElement.scrollWidth > a.parentElement.clientWidth) a.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [path]);
+    const nav = a?.parentElement;
+    if (nav && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+  }, [path, !!session]);
 
   // Vad är nytt: antal ändringar sedan man senast tittade på listan
   const [nytt, setNytt] = useState(0);
