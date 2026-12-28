@@ -542,8 +542,13 @@ export default function Omgang() {
                                 </div>
                               ) : <p className="hrad-ut-text">{bd.text}</p>}
                               <div className="hrad-ut-skal">
-                                {bd.forL?.slice(0, 2).map((x, i) => <div key={'f' + i}><span className="hk2-sl f">För</span><b>{x.t}</b><span className="hrad-d">{x.d}</span><Brickor lista={x.br} max={5} /></div>)}
-                                {bd.emotL?.slice(0, 2).map((x, i) => <div key={'e' + i}><span className="hk2-sl e">Emot</span><b>{x.t}</b><span className="hrad-d">{x.d}</span><Brickor lista={x.br} max={5} /></div>)}
+                                {bd.skal?.rader?.length ? (<>
+                                  {bd.chans != null && <div className="vf-sum-kort">Analysen {Math.round(bd.chans * 100)} % · oddset {Math.round(bd.skal.oddsChans * 100)} %</div>}
+                                  {bd.skal.rader.slice(0, 4).map((r) => <div key={r.g} className={'vf-rad ' + (r.f > 1 ? 'upp' : 'ner')}><span className="vf-f">{r.f > 1 ? '▲' : '▼'} {Math.round(Math.abs(r.f - 1) * 100)} %</span><span className="vf-t"><b>{r.t}</b><span>{r.d}</span></span></div>)}
+                                </>) : (<>
+                                  {bd.forL?.slice(0, 2).map((x, i) => <div key={'f' + i}><span className="hk2-sl f">För</span><b>{x.t}</b><span className="hrad-d">{x.d}</span><Brickor lista={x.br} max={5} /></div>)}
+                                  {bd.emotL?.slice(0, 2).map((x, i) => <div key={'e' + i}><span className="hk2-sl e">Emot</span><b>{x.t}</b><span className="hrad-d">{x.d}</span><Brickor lista={x.br} max={5} /></div>)}
+                                </>)}
                               </div>
                             </div>
                           ) : <div className="hrad-ut-bed muted" style={{ fontSize: 13.5 }}>För få starter i travdatabasen för en bedömning.</div>}

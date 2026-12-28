@@ -265,7 +265,8 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
                     {b.nyckel.senast.length > 0 && <div><span>Senaste tre, nyast först</span><b>{b.nyckel.senast.join(' · ')}</b></div>}
                   </div>
                 ) : <p className="hk2-text">{b.text}</p>}
-                {(b.forL.length > 0 || b.emotL.length > 0) && (
+                {b.skal?.rader?.length > 0 && <Varfor skal={b.skal} chans={b.chans} />}
+                {!(b.skal?.rader?.length > 0) && (b.forL.length > 0 || b.emotL.length > 0) && (
                   <div className="hk2-skal">
                     <div><div className="hk2-sl f">Talar för</div>{b.forL.length ? b.forL.map((x, i) => <p key={i}><b>{x.t}</b><span className="hk2-d">{x.d}</span>{x.br?.length ? <Brickor lista={x.br} max={6} /> : null}</p>) : <p>Inget tydligt</p>}</div>
                     <div><div className="hk2-sl e">Talar emot</div>{b.emotL.length ? b.emotL.map((x, i) => <p key={i}><b>{x.t}</b><span className="hk2-d">{x.d}</span>{x.br?.length ? <Brickor lista={x.br} max={6} /> : null}</p>) : <p>Inget tydligt</p>}</div>
@@ -318,6 +319,29 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
           </details>
         </section>
       )}
+    </div>
+  );
+}
+
+// Varför analysen skiljer sig från oddset: de faktorer som flyttar chansen mest, med hur mycket
+function Varfor({ skal, chans }) {
+  const upp = skal.rader.filter((r) => r.f > 1), ner = skal.rader.filter((r) => r.f < 1);
+  const namn = (l) => l.slice(0, 2).map((r) => r.t.toLowerCase()).join(' och ');
+  const diff = chans != null ? chans - skal.oddsChans : 0;
+  const sammanfattning = chans == null ? null
+    : Math.abs(diff) < 0.01 ? <>Analysen och oddset är överens, ungefär <b>{Math.round(chans * 100)} %</b>.{upp.length && ner.length ? <> Det som talar för ({namn(upp)}) väger upp det som talar emot ({namn(ner)}).</> : null}</>
+    : diff > 0 ? <>Analysen ger <b>{Math.round(chans * 100)} %</b> mot oddsets {Math.round(skal.oddsChans * 100)} %. Mest beror det på {namn(upp.length ? upp : skal.rader)}.</>
+    : <>Analysen ger <b>{Math.round(chans * 100)} %</b> mot oddsets {Math.round(skal.oddsChans * 100)} %. Mest drar {namn(ner.length ? ner : skal.rader)} ner.</>;
+  return (
+    <div className="vf">
+      <div className="vf-h">Därför skiljer sig analysen från oddset</div>
+      {sammanfattning && <p className="vf-sum">{sammanfattning}</p>}
+      {skal.rader.map((r) => (
+        <div key={r.g} className={'vf-rad ' + (r.f > 1 ? 'upp' : 'ner')}>
+          <span className="vf-f" title={`Chansen ${r.f > 1 ? 'ökar' : 'minskar'} med ${Math.round(Math.abs(r.f - 1) * 100)} % jämfört med snittet i loppet`}>{r.f > 1 ? '▲' : '▼'} {Math.round(Math.abs(r.f - 1) * 100)} %</span>
+          <span className="vf-t"><b>{r.t}</b><span>{r.d}</span></span>
+        </div>
+      ))}
     </div>
   );
 }
