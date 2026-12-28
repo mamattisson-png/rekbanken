@@ -54,7 +54,9 @@ export default function Vardespel() {
             if (l.start && new Date(l.start).getTime() <= nu) continue;
             dag.lopp++;
             const kvar = l.hastar.filter((h) => !h.struken);
-            if (!kvar.length || kvar.some((h) => !(Number(h.odds) > 1))) { dag.utanOdds++; continue; }
+            // ATG visar 99,99 på alla hästar innan spelet har fått några insatser. Det är inget riktigt odds.
+            const platshallare = kvar.filter((h) => Number(h.odds) >= 99.99).length;
+            if (!kvar.length || kvar.some((h) => !(Number(h.odds) > 1)) || platshallare * 2 >= kvar.length) { dag.utanOdds++; continue; }
             for (const h of kvar) {
               const b = bed[l.avd + ':' + h.nr];
               if (b?.vardespel) rad.hastar.push({ nr: h.nr, namn: h.name, odds: Number(h.odds), chans: b.chans, kort: b.kort });
