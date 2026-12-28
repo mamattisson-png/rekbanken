@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { lasStreamInst, sparaStreamInst, STANDARD } from '@/lib/streamInst';
 import { TEMAN, lasTema, sattTema } from '@/lib/tema';
-import Stod from '@/components/Stod';
 
 export default function Installningar() {
   const [inst, setInst] = useState(null);
@@ -65,7 +64,6 @@ export default function Installningar() {
           <li><b>F</b> helskärm</li>
         </ul>
       </section>
-      <div style={{ marginTop: 16 }}><Stod /></div>
     </main>
   );
 }

@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { autoResultat } from '@/lib/results';
 import { gaTillbaka } from '@/components/Tillbaka';
 import { senastSett, nyaSedan } from '@/lib/nyheter';
+import StodRuta, { arMobil, swishLank } from '@/components/Stod';
 
 export default function Shell({ children }) {
   const path = usePathname();
@@ -46,6 +47,7 @@ export default function Shell({ children }) {
   const [sokText, setSokText] = useState('');
   const sokRef = useRef(null);
   const [konto, setKonto] = useState(false);
+  const [kaffe, setKaffe] = useState(false);
   useEffect(() => { setKonto(false); }, [path]);
   useEffect(() => {
     if (!konto) return;
@@ -121,7 +123,7 @@ export default function Shell({ children }) {
                 <Link href="/importera" role="menuitem"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>Importera rekar</Link>
                 <Link href="/resultat#travdatabasen" role="menuitem"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6M4.5 11.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg>Travdatabasen</Link>
                 <Link href="/installningar" role="menuitem"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>Inställningar</Link>
-                <Link href="/installningar#stod" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M11 3.5v2.5"/></svg>Bjud på kaffe</Link>
+                <button type="button" role="menuitem" onClick={() => { setKonto(false); if (arMobil()) window.location.href = swishLank(); else setKaffe(true); }}><svg viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M11 3.5v2.5"/></svg>Bjud på kaffe</button>
                 <hr />
                 <button type="button" role="menuitem" onClick={() => supabase.auth.signOut()}><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Logga ut</button>
               </div>
@@ -129,6 +131,7 @@ export default function Shell({ children }) {
           </div>
         </div>
       </header>
+      {kaffe && <StodRuta onStang={() => setKaffe(false)} />}
       <nav className="hm-tabbar" aria-label="Huvudmeny">
         <Link href={omgangUrl} className={path === '/' ? 'on' : ''}><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Omgång</Link>
         <Link href="/varde" className={on('/varde')}><svg viewBox="0 0 24 24"><path d="M5 17l4-4 3 3 7-7"/><path d="M15 9h4v4"/></svg>Värde</Link>
