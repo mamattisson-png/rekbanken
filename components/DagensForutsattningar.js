@@ -257,11 +257,18 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
                 )}
               </div>
               <div style={{ minWidth: 0 }}>
-                <p className="hk2-text">{b.text}</p>
+                {b.nyckel ? (
+                  <div className="hk2-nyckel">
+                    <div><span>Starter senaste året</span><b>{b.nyckel.starter}</b></div>
+                    <div><span>Topp 3</span><b>{b.nyckel.topp3}{b.nyckel.starter ? <i> ({Math.round((b.nyckel.topp3 / b.nyckel.starter) * 100)} %)</i> : null}</b></div>
+                    <div><span>Segrar</span><b>{b.nyckel.segrar}</b></div>
+                    {b.nyckel.senast.length > 0 && <div><span>Senaste tre, nyast först</span><b>{b.nyckel.senast.join(' · ')}</b></div>}
+                  </div>
+                ) : <p className="hk2-text">{b.text}</p>}
                 {(b.forL.length > 0 || b.emotL.length > 0) && (
                   <div className="hk2-skal">
-                    <div><div className="hk2-sl f">Talar för</div>{b.forL.length ? b.forL.map((x, i) => <p key={i} title={x.d}><b>{x.t}</b>{x.br?.length ? <Brickor lista={x.br} max={6} /> : <span className="svag"> – {x.d}</span>}</p>) : <p>Inget tydligt</p>}</div>
-                    <div><div className="hk2-sl e">Talar emot</div>{b.emotL.length ? b.emotL.map((x, i) => <p key={i} title={x.d}><b>{x.t}</b>{x.br?.length ? <Brickor lista={x.br} max={6} /> : <span className="svag"> – {x.d}</span>}</p>) : <p>Inget tydligt</p>}</div>
+                    <div><div className="hk2-sl f">Talar för</div>{b.forL.length ? b.forL.map((x, i) => <p key={i}><b>{x.t}</b><span className="hk2-d">{x.d}</span>{x.br?.length ? <Brickor lista={x.br} max={6} /> : null}</p>) : <p>Inget tydligt</p>}</div>
+                    <div><div className="hk2-sl e">Talar emot</div>{b.emotL.length ? b.emotL.map((x, i) => <p key={i}><b>{x.t}</b><span className="hk2-d">{x.d}</span>{x.br?.length ? <Brickor lista={x.br} max={6} /> : null}</p>) : <p>Inget tydligt</p>}</div>
                   </div>
                 )}
                 {b.neutral.length > 0 && <div className="hk2-neu">Spelar ingen tydlig roll: {b.neutral.join(', ')}.</div>}
