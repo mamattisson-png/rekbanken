@@ -8,7 +8,7 @@ const datumText = (d) => new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', {
 
 // Så fungerar analysen: hur modellen är tränad, hur bra den var i testet, och nedladdning av data för att träna om den
 export default function OmAnalysen() {
-  const [dagar, setDagar] = useState(240);
+  const [dagar, setDagar] = useState(365);
   const [steg, setSteg] = useState('');
   const [kor, setKor] = useState(false);
   const [fel, setFel] = useState('');
@@ -98,7 +98,7 @@ export default function OmAnalysen() {
         <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>När travdatabasen har fått fler lopp kan analysen tränas om. Ladda ner testdata och skicka filen vidare för träning.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           <span style={{ fontWeight: 600 }}>Lopp från de senaste</span>
-          {[120, 240, 365].map((d) => <button key={d} className={'chip' + (dagar === d ? ' on' : '')} onClick={() => setDagar(d)} disabled={kor}>{d} dagarna</button>)}
+          {[120, 365, 730].map((d) => <button key={d} className={'chip' + (dagar === d ? ' on' : '')} onClick={() => setDagar(d)} disabled={kor}>{d === 730 ? '2 år' : d + ' dagarna'}</button>)}
           <button className="btn alt" onClick={laddaNer} disabled={kor} style={{ marginLeft: 'auto' }}>{kor ? 'Arbetar …' : 'Ladda ner testdata'}</button>
         </div>
         {kor && <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>{steg || 'Startar …'} Det kan ta någon minut.</div>}

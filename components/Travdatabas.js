@@ -46,12 +46,12 @@ export default function Travdatabas() {
       <div style={{ fontWeight: 600 }}>Travdatabasen</div>
       <p className="muted" style={{ marginTop: 4, maxWidth: 680 }}>
         Alla travstarter från ATG i Sverige, Norge, Finland, Danmark och Frankrike: häst, kusk, tränare, placering, odds, tid, skor, vagn, stam, klass, spelprocent och galopp. Grunden för sök på kuskar och tränare,
-        bevakning och spaningar. Första gången hämtas det senaste året, ungefär {DAGAR_BAKAT} dagar. Det tar ungefär en kvart. Låt sidan vara öppen under tiden. Du kan pausa och fortsätta senare.
+        bevakning och spaningar. Den sparar de senaste tre åren, ungefär {DAGAR_BAKAT} dagar. Att hämta alltihop första gången tar ungefär 45 minuter. Låt sidan vara öppen under tiden. Du kan pausa och fortsätta senare.
         Därefter fylls nya dagar i automatiskt när du öppnar Omgång.
       </p>
       {st === null ? <div className="muted">Räknar…</div> : (
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '10px 0 14px' }}>
-          {[['Dagar', st.dagar >= DAGAR_BAKAT ? `${tal(st.dagar)} (hela året)` : `${tal(st.dagar)} av ${DAGAR_BAKAT}`], ...(st.medStam != null ? [['Med alla uppgifter', st.medStam >= Math.min(st.dagar, DAGAR_BAKAT) ? 'Klart ✓' : `${tal(st.medStam)} av ${tal(Math.min(st.dagar, DAGAR_BAKAT))}`]] : []), ['Starter', tal(st.starter)], ['Senaste dag', st.senast ? fmtDate(st.senast) : '–']].map(([a, b]) => (
+          {[['Dagar', st.dagar >= DAGAR_BAKAT ? `${tal(st.dagar)} (alla tre åren)` : `${tal(st.dagar)} av ${DAGAR_BAKAT}`], ...(st.medStam != null ? [['Med alla uppgifter', st.medStam >= Math.min(st.dagar, DAGAR_BAKAT) ? 'Klart ✓' : `${tal(st.medStam)} av ${tal(Math.min(st.dagar, DAGAR_BAKAT))}`]] : []), ['Starter', tal(st.starter)], ['Senaste dag', st.senast ? fmtDate(st.senast) : '–']].map(([a, b]) => (
             <div key={a} style={{ background: '#f4f2ec', borderRadius: 10, padding: '8px 14px' }}><div className="muted" style={{ fontSize: 12 }}>{a}</div><b style={{ fontSize: 18 }}>{b}</b></div>
           ))}
         </div>
@@ -65,7 +65,7 @@ export default function Travdatabas() {
         </div>
       )}
       <div className="flex">
-        <button className="btn" onClick={start} disabled={kor || st === null}>{kor ? 'Hämtar…' : st?.dagar ? 'Hämta saknade dagar' : 'Hämta det senaste året'}</button>
+        <button className="btn" onClick={start} disabled={kor || st === null}>{kor ? 'Hämtar…' : st?.dagar ? 'Hämta saknade dagar' : 'Hämta de senaste tre åren'}</button>
         {kor && <button className="btn alt" onClick={() => (stopp.current = true)}>Pausa</button>}
       </div>
       {!kor && prog?.av > 0 && <div className="msg" style={{ marginTop: 14 }}>{prog.i >= prog.av ? 'Klart.' : 'Pausat.'} {tal(prog.starter)} starter sparade.</div>}
