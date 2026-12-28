@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import Tillbaka from '@/components/Tillbaka';
 import { exporteraTestdata, testaNyaLopp } from '@/lib/analysTest';
@@ -95,7 +96,7 @@ export default function OmAnalysen() {
 
       <section className="card pad" style={{ marginTop: 16 }}>
         <div className="hk2-kh"><h3>Träna om analysen</h3></div>
-        <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>När travdatabasen har fått fler lopp kan analysen tränas om. Ladda ner testdata och skicka filen vidare för träning.</p>
+        <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>När travdatabasen har fått fler lopp kan analysen tränas om. Ladda ner testdata och skicka filen vidare för träning. För 2 år måste travdatabasen först ha hämtat de äldre dagarna: <Link href="/resultat#travdatabasen">Fyll på travdatabasen ›</Link></p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           <span style={{ fontWeight: 600 }}>Lopp från de senaste</span>
           {[120, 365, 730].map((d) => <button key={d} className={'chip' + (dagar === d ? ' on' : '')} onClick={() => setDagar(d)} disabled={kor}>{d === 730 ? '2 år' : d + ' dagarna'}</button>)}

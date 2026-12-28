@@ -42,7 +42,7 @@ export default function Travdatabas() {
 
   const procent = prog?.av ? Math.round((prog.i / prog.av) * 100) : 0;
   return (
-    <section className="card pad" style={{ marginTop: 24 }}>
+    <section id="travdatabasen" className="card pad" style={{ marginTop: 24, scrollMarginTop: 80 }}>
       <div style={{ fontWeight: 600 }}>Travdatabasen</div>
       <p className="muted" style={{ marginTop: 4, maxWidth: 680 }}>
         Alla travstarter från ATG i Sverige, Norge, Finland, Danmark och Frankrike: häst, kusk, tränare, placering, odds, tid, skor, vagn, stam, klass, spelprocent och galopp. Grunden för sök på kuskar och tränare,
