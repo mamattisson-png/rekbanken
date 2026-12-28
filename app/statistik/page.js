@@ -2,6 +2,7 @@
 import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useMemo, useState } from 'react';
 import { hamtaEgnaRekar, rakna, pct } from '@/lib/statistik';
+import AnalysFlikar from '@/components/AnalysFlikar';
 import SpelprocentStatistik from '@/components/SpelprocentStatistik';
 
 function Rad({ r, bas }) {
@@ -37,8 +38,7 @@ export default function Statistik() {
   const s = useMemo(() => (rader ? rakna(rader, { period, bana, spel }) : null), [rader, period, bana, spel]);
 
   return (
-    <main><Tillbaka />
-      <div className="eyebrow">Statistik</div>
+    <main><AnalysFlikar />
       <h1>Träffsäkerhet</h1>
       <p className="muted" style={{ maxWidth: 700 }}>
         Hur det gick för hästarna du rekat, per rank och bedömning. Bara dina egna rekar som har ett resultat räknas.

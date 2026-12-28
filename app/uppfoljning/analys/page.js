@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import Tillbaka from '@/components/Tillbaka';
 import { exporteraTestdata, testaNyaLopp } from '@/lib/analysTest';
+import AnalysFlikar from '@/components/AnalysFlikar';
 import { MODELL } from '@/lib/modell';
 
 const datumText = (d) => new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -41,9 +42,7 @@ export default function OmAnalysen() {
   }
 
   return (
-    <main style={{ maxWidth: 820 }}>
-      <Tillbaka />
-      <div className="muted" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>Uppföljning</div>
+    <main style={{ maxWidth: 820 }}><AnalysFlikar />
       <h1 style={{ marginTop: 4 }}>Så fungerar analysen</h1>
       <p style={{ maxWidth: 640, fontSize: 16, margin: '6px 0 14px' }}>
         Analysen ger varje häst en vinstchans i procent, och chanserna i ett lopp blir tillsammans 100 %. Grunden är oddset, som justeras med det oddset brukar missa: V-spelarnas streck, spåret, barfota, ålder, tillägg och formen. Dina egna rekar påverkar aldrig analysen.

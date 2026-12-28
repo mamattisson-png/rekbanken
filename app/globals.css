@@ -895,3 +895,76 @@ html[data-tema="mork"] .sys-fot{background:#1a201d;border-color:#2b332f}
 html[data-tema="mork"] .sys-summa b{color:#e6efe9}
 @media (max-width:600px){.sys-kassa{width:100%;flex-direction:column;align-items:stretch;gap:10px}.sys-summa{flex-direction:row;align-items:baseline;justify-content:space-between}.sys-kassa .atg-knapp{justify-content:center}}
 .sys-summa b{white-space:nowrap}
+
+/* ---------- Huvudmenyn (ny) ---------- */
+.top.hm { flex-wrap:nowrap; gap:18px; min-height:60px; padding:0 20px; position:relative; z-index:20; }
+.top.hm .hm-nav { display:flex; align-items:center; gap:2px; flex-wrap:nowrap; overflow:visible; border:0; padding:0; -webkit-mask-image:none; mask-image:none; order:0; flex:0 1 auto; }
+.top.hm .hm-nav a { padding:8px 12px; border-radius:9px; border:0; color:#c9d6cf; font-size:15px; white-space:nowrap; }
+.top.hm .hm-nav a:hover { color:#fff; background:rgba(255,255,255,.06); }
+.top.hm .hm-nav a.on { color:#fff; font-weight:600; background:rgba(255,255,255,.10); box-shadow: inset 0 -2px 0 var(--orange); }
+.hm-sep { width:1px; height:22px; background:rgba(255,255,255,.16); margin:0 10px; }
+.hm-hoger { margin-left:auto; display:flex; align-items:center; gap:8px; flex:none; }
+.hm-sok { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.08); border:1px solid transparent; border-radius:10px; padding:0 10px; height:38px; width:250px; transition:background .15s, border-color .15s; }
+.hm-sok:focus-within { background:#fff; border-color:#fff; }
+.hm-sok svg, .hm-knapp svg, .hm-ikon svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.hm-sok svg { color:#a9c4b5; }
+.hm-sok input { flex:1; min-width:0; background:none; border:0; outline:0; color:#fff; font:inherit; font-size:14px; }
+.hm-sok input::placeholder { color:#a9c4b5; }
+.hm-sok:focus-within input { color:#1c1f1d; }
+.hm-sok:focus-within svg { color:#5b6b63; }
+.hm-sok kbd { font-family:inherit; font-size:11px; color:#a9c4b5; border:1px solid rgba(255,255,255,.22); border-radius:5px; padding:0 6px; line-height:17px; }
+.hm-sok:focus-within kbd { display:none; }
+.hm-knapp { display:flex; align-items:center; gap:7px; height:38px; padding:0 12px; border-radius:10px; color:#e3ece7; text-decoration:none; font-size:14px; font-weight:500; white-space:nowrap; }
+.hm-knapp:hover, .hm-knapp.on { background:rgba(255,255,255,.10); color:#fff; }
+.hm-nytt { border:1px solid rgba(255,255,255,.18); font-weight:600; }
+.hm-nytt.har { background:var(--orange); border-color:var(--orange); color:#fff; }
+.hm-nytt.har:hover { background:#d9742c; }
+.hm-nytt i { font-style:normal; background:#fff; color:#c25f17; border-radius:999px; min-width:20px; height:18px; padding:0 6px; font-size:11.5px; font-weight:800; line-height:18px; text-align:center; }
+.hm-ikon { display:none; place-items:center; width:38px; height:38px; border-radius:10px; color:#e3ece7; }
+.hm-konto { position:relative; }
+.hm-avatar { width:36px; height:36px; border-radius:50%; border:0; background:#e6efe9; color:#16352a; font:inherit; font-weight:800; font-size:15px; cursor:pointer; box-shadow:0 0 0 2px rgba(255,255,255,.18); transition: box-shadow .15s; }
+.hm-avatar:hover, .hm-avatar.oppen { box-shadow:0 0 0 2px var(--orange); }
+.hm-drop { position:absolute; right:0; top:calc(100% + 10px); width:250px; background:#fff; color:#1c1f1d; border:1px solid #e3e3dc; border-radius:12px; box-shadow:0 14px 34px rgba(0,0,0,.16); padding:8px; z-index:50; }
+.hm-vem { padding:6px 10px 10px; border-bottom:1px solid #ecece6; margin-bottom:6px; }
+.hm-vem b { display:block; font-size:14.5px; } .hm-vem span { color:#7a857f; font-size:12.5px; }
+.hm-drop a, .hm-drop button { display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border-radius:8px; color:#1c1f1d; text-decoration:none; font:inherit; font-size:14px; background:none; border:0; cursor:pointer; text-align:left; }
+.hm-drop a:hover, .hm-drop button:hover { background:#f3f5f2; }
+.hm-drop svg { width:17px; height:17px; fill:none; stroke:#56625c; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.hm-drop hr { border:0; border-top:1px solid #ecece6; margin:6px 0; }
+.hm-bara-mobil { display:none !important; }
+.hm-tabbar { display:none; }
+html[data-tema="mork"] .hm-avatar { background:#26302b; color:#e3e8e5; }
+html[data-tema="mork"] .hm-drop { background:#1a201d; border-color:#2a322e; color:#e3e8e5; }
+html[data-tema="mork"] .hm-drop a, html[data-tema="mork"] .hm-drop button { color:#e3e8e5; }
+html[data-tema="mork"] .hm-drop a:hover, html[data-tema="mork"] .hm-drop button:hover { background:#232b27; }
+html[data-tema="mork"] .hm-vem, html[data-tema="mork"] .hm-drop hr { border-color:#2a322e; }
+html[data-tema="mork"] .top.hm .hm-nav a.on { box-shadow: inset 0 -2px 0 #7cc39a; }
+
+/* Mellanbredd: sökfältet blir en ikon, Bevakade bara stjärna */
+@media (max-width: 1180px) {
+  .hm-sok { display:none; }
+  .hm-ikon.hm-sokikon { display:grid; }
+  .hm-bev span { display:none; }
+  .hm-bev { padding:0 10px; }
+}
+/* Mobil: menyn flyttar längst ner, toppen visar bara loggan, sök, Nytt och kontot */
+@media (max-width: 760px) {
+  .top.hm { min-height:52px; gap:10px; padding:0 12px; flex-wrap:nowrap; }
+  .top.hm .hm-nav { display:none; }
+  .hm-bev { display:none; }
+  .hm-bara-mobil { display:flex !important; }
+  .hm-nytt { height:32px; padding:0 9px; font-size:13px; }
+  .hm-avatar { width:32px; height:32px; font-size:14px; }
+  .hm-tabbar { display:grid; grid-template-columns:repeat(5,1fr); position:fixed; left:0; right:0; bottom:0; z-index:30; background:#fff; border-top:1px solid #e3e3dc; padding:6px 0 calc(8px + env(safe-area-inset-bottom)); }
+  .hm-tabbar a { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:#7a857f; text-decoration:none; }
+  .hm-tabbar svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .hm-tabbar a.on { color:#16352a; font-weight:700; }
+  .hm-tabbar .hm-tab-ny svg { background:var(--orange); stroke:#fff; border-radius:9px; padding:3px; width:28px; height:28px; margin-top:-3px; }
+  body { padding-bottom: 70px; }
+  html[data-tema="mork"] .hm-tabbar { background:#0f1412; border-color:#26302b; }
+  html[data-tema="mork"] .hm-tabbar a.on { color:#e3e8e5; }
+}
+.analys-flikar{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 18px}
+.analys-flikar a{padding:10px 14px;color:var(--muted);font-weight:600;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.analys-flikar a.on{color:var(--green);border-color:var(--green)}
+.analys-flikar a:hover{color:var(--green)}

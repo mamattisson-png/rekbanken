@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -41,12 +41,29 @@ export default function Shell({ children }) {
     try { sessionStorage.setItem('rekbanken-djup', String(Number(sessionStorage.getItem('rekbanken-djup') || 0) + 1)); } catch {}
   }, [path]);
 
-  // Mobil: menyraden kan svepas i sidled, så den valda fliken rullas fram så att den syns
+
+  // Sökfältet i menyn, kontomenyn och vem som är inloggad
+  const [sokText, setSokText] = useState('');
+  const sokRef = useRef(null);
+  const [konto, setKonto] = useState(false);
+  useEffect(() => { setKonto(false); }, [path]);
   useEffect(() => {
-    const a = document.querySelector('.top nav a.on');
-    const nav = a?.parentElement;
-    if (nav && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
-  }, [path, !!session]);
+    if (!konto) return;
+    const stang = (e) => { if (!e.target.closest?.('.hm-konto')) setKonto(false); };
+    const esc = (e) => { if (e.key === 'Escape') setKonto(false); };
+    document.addEventListener('mousedown', stang); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', stang); document.removeEventListener('keydown', esc); };
+  }, [konto]);
+  // Snabbtangent: / hoppar till sökfältet (inte när man skriver i ett fält)
+  useEffect(() => {
+    const tangent = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (sokRef.current && sokRef.current.offsetParent) { e.preventDefault(); sokRef.current.focus(); }
+    };
+    window.addEventListener('keydown', tangent);
+    return () => window.removeEventListener('keydown', tangent);
+  }, []);
 
   // Vad är nytt: antal ändringar sedan man senast tittade på listan
   const [nytt, setNytt] = useState(0);
@@ -62,34 +79,62 @@ export default function Shell({ children }) {
   if (!session) return <main className="muted">Laddar…</main>;
   if (path === '/stream' || path === '/lordag') return children;
 
+  const epost = session?.user?.email || '';
+  const namn = session?.user?.user_metadata?.namn || session?.user?.user_metadata?.name || (epost.split('@')[0] || 'Konto');
+  const initial = (namn[0] || 'R').toUpperCase();
+  const arAnalys = path.startsWith('/uppfoljning') || path.startsWith('/statistik');
   const on = (p) => (path === p || (p !== '/' && path.startsWith(p + '/')) ? 'on' : '');
   return (
     <>
-      <header className="top">
+      <header className="top hm">
         {path !== '/' && (
           <button type="button" className="tillbaka" onClick={() => gaTillbaka(router)} aria-label="Tillbaka till föregående sida" title="Tillbaka">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
         )}
         <Link href="/" className="logo" onClick={() => { if (path === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Rekbanken</Link>
-        <nav>
+        <nav className="hm-nav">
           <Link href={omgangUrl} className={path === '/' ? 'on' : ''} onClick={() => { if (path === '/' && omgangUrl === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Omgång</Link>
           <Link href="/ny" className={on('/ny')}>Ny rek</Link>
-          <Link href="/sok" className={on('/sok')}>Sök</Link>
           <Link href="/varde" className={on('/varde')}>Värde</Link>
           <Link href="/tips" className={on('/tips')}>Tips</Link>
-          <Link href="/uppfoljning" className={on('/uppfoljning')}>Uppföljning</Link>
-          <Link href="/statistik" className={on('/statistik')}>Statistik</Link>
+          <span className="hm-sep" aria-hidden="true" />
+          <Link href="/resultat" className={on('/resultat')}>Resultat</Link>
+          <Link href="/uppfoljning" className={arAnalys ? 'on' : ''}>Analys</Link>
         </nav>
-        <div className="ikoner">
-          <Link href="/resultat" className={on('/resultat') + ' bara-dator'} title="Resultat och travdatabasen" aria-label="Resultat och travdatabasen"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6M4.5 11.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg></Link>
-          <Link href="/importera" className={on('/importera') + ' bara-dator'} title="Importera" aria-label="Importera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg></Link>
-          <Link href="/bevakning" className={on('/bevakning')} title="Bevakning" aria-label="Bevakning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></Link>
-          <Link href="/nytt" className={on('/nytt') + ' nytt-knapp' + (nytt ? ' har' : '')} title="Vad är nytt i Rekbanken?">Nytt{nytt > 0 && <i>{nytt > 9 ? '9+' : nytt}</i>}</Link>
-          <Link href="/installningar" className={on('/installningar')} title="Inställningar" aria-label="Inställningar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></Link>
-          <button type="button" className="ikon" onClick={() => supabase.auth.signOut()} title="Logga ut" aria-label="Logga ut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
+        <div className="hm-hoger">
+          <form className="hm-sok" role="search" onSubmit={(e) => { e.preventDefault(); const q = sokText.trim(); router.push(q ? `/sok?q=${encodeURIComponent(q)}` : '/sok'); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <input ref={sokRef} value={sokText} onChange={(e) => setSokText(e.target.value)} placeholder="Sök häst, kusk eller rek" aria-label="Sök" />
+            <kbd>/</kbd>
+          </form>
+          <Link href="/sok" className={'hm-ikon hm-sokikon ' + on('/sok')} aria-label="Sök"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></Link>
+          <Link href="/bevakning" className={'hm-knapp hm-bev ' + on('/bevakning')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Bevakade</span></Link>
+          <Link href="/nytt" className={'hm-knapp hm-nytt' + (nytt ? ' har' : '') + (on('/nytt') ? ' on' : '')} title="Vad är nytt i Rekbanken?">Nytt{nytt > 0 && <i>{nytt > 9 ? '9+' : nytt}</i>}</Link>
+          <div className="hm-konto">
+            <button type="button" className={'hm-avatar' + (konto ? ' oppen' : '')} onClick={() => setKonto((v) => !v)} aria-label="Konto och inställningar" aria-expanded={konto}>{initial}</button>
+            {konto && (
+              <div className="hm-drop" role="menu">
+                <div className="hm-vem"><b>{namn}</b><span>Inloggad</span></div>
+                <Link href="/bevakning" className="hm-bara-mobil" role="menuitem"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Bevakade</Link>
+                <Link href="/resultat" className="hm-bara-mobil" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Resultat</Link>
+                <Link href="/importera" role="menuitem"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>Importera rekar</Link>
+                <Link href="/resultat#travdatabasen" role="menuitem"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6M4.5 11.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg>Travdatabasen</Link>
+                <Link href="/installningar" role="menuitem"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>Inställningar</Link>
+                <hr />
+                <button type="button" role="menuitem" onClick={() => supabase.auth.signOut()}><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Logga ut</button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
+      <nav className="hm-tabbar" aria-label="Huvudmeny">
+        <Link href={omgangUrl} className={path === '/' ? 'on' : ''}><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Omgång</Link>
+        <Link href="/varde" className={on('/varde')}><svg viewBox="0 0 24 24"><path d="M5 17l4-4 3 3 7-7"/><path d="M15 9h4v4"/></svg>Värde</Link>
+        <Link href="/ny" className={'hm-tab-ny ' + on('/ny')}><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>Ny rek</Link>
+        <Link href="/tips" className={on('/tips')}><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg>Tips</Link>
+        <Link href="/uppfoljning" className={arAnalys ? 'on' : ''}><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Analys</Link>
+      </nav>
       {children}
     </>
   );
