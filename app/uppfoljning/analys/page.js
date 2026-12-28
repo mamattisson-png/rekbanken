@@ -46,31 +46,126 @@ export default function OmAnalysen() {
       <div className="muted" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>Uppföljning</div>
       <h1 style={{ marginTop: 4 }}>Så fungerar analysen</h1>
       <p style={{ maxWidth: 640, fontSize: 16, margin: '6px 0 14px' }}>
-        Analysen räknar fram varje hästs vinstchans i loppet. Chanserna i ett lopp blir tillsammans 100 %. Dina egna rekar påverkar aldrig analysen.
+        Analysen ger varje häst en vinstchans i procent, och chanserna i ett lopp blir tillsammans 100 %. Grunden är oddset, som justeras med det oddset brukar missa: V-spelarnas streck, barfota, ålder, tillägg och formen. Dina egna rekar påverkar aldrig analysen.
       </p>
 
-      <section className="card pad">
-        <div className="hk2-kh"><h3>Vad den tittar på</h3></div>
-        <ol className="muted" style={{ paddingLeft: 20, margin: 0, lineHeight: 1.6 }}>
-          <li><b style={{ color: '#16352a' }}>Oddset</b> väger tyngst. Spelarnas samlade bild är svår att slå. Analysen justerar för att storfavoriter och långskott ofta värderas lite fel.</li>
-          <li><b style={{ color: '#16352a' }}>V-spelarnas streck mot vinnaroddset.</b> När hästen är mer eller mindre streckad på V75 än vinnaroddset säger, tycker de två spelarkollektiven olika. Det säger mest av allt utöver oddset.</li>
-          <li>Sedan det som säger något <i>utöver</i> oddset: barfota idag, ålder, tillägg, dagar sedan senaste start, km-tid jämfört med de andra i loppet, prispengar per start, klassbyte och formen.</li>
-          <li>Vikterna är inte gissade. De är framräknade på {MODELL.lopp.toLocaleString('sv-SE')} körda lopp ({datumText(MODELL.fran)} – {datumText(MODELL.till)}).</li>
+      <section className="card pad an-del">
+        <h3>Hur analysen räknar</h3>
+        <p>Analysen är en statistisk modell som har lärt sig av {MODELL.lopp.toLocaleString('sv-SE')} körda lopp med {MODELL.starter.toLocaleString('sv-SE')} starter ({datumText(MODELL.fran)} – {datumText(MODELL.till)}). Den jämför hästarna i samma lopp med varandra, så en uppgift som är lika för alla, till exempel distansen, ändrar ingenting.</p>
+        <ol>
+          <li><b>Oddset blir en startchans.</b> Odds 4,00 motsvarar 25 %. Oddsen i loppet räknas om så att de blir 100 % tillsammans.</li>
+          <li><b>Varje uppgift flyttar chansen.</b> Barfota runt om ger högre chans, 20 meters tillägg lägre. Tabellen nedan visar hur mycket.</li>
+          <li><b>Chanserna räknas om till 100 %.</b> Får en häst högre chans får de andra tillsammans lika mycket lägre.</li>
         </ol>
+        <p>Vikterna är inte gissade. Modellen har räknat fram de vikter som stämde bäst med hur loppen faktiskt slutade.</p>
       </section>
 
-      <section className="card pad" style={{ marginTop: 16 }}>
-        <div className="hk2-kh"><h3>Så bra var den i testet</h3><span>7 021 lopp den inte tränats på</span></div>
+      <section className="card pad an-del">
+        <h3>Data som är med och vad den väger</h3>
+        <p>Oddset väger överlägset mest. Allt annat justerar chansen några procent. Exemplen visar ändringen <b>när allt annat är lika</b> och oddset redan är med. Att något väger lite betyder oftast att oddset redan har räknat in det.</p>
+        <div className="an-skrolla"><table className="an-tab">
+          <thead><tr><th>Uppgift</th><th>Vad den mäter</th><th>Så påverkar den chansen</th></tr></thead>
+          <tbody>
+            <tr><td>Vinnaroddset</td><td>Spelarnas samlade bild av hästen</td><td>Grunden för allt. Långskott får lite lägre chans än oddset säger, eftersom spelarna brukar övervärdera dem.</td></tr>
+            <tr><td>V-spelarnas streck mot oddset</td><td>Om hästen är mer eller mindre streckad i V-spelet än vinnaroddset säger</td><td>Dubbelt så streckad: × 1,14. Hälften så streckad: × 0,88. Begränsas till det spann som fanns i träningen.</td></tr>
+            <tr><td>Ålder</td><td>Hästens ålder</td><td>Varje år äldre: × 0,96. En 8-åring mot en 4-åring: × 0,86.</td></tr>
+            <tr><td>Barfota idag</td><td>Barfota fram, bak eller runt om</td><td>Runt om: × 1,18. Fram eller bak: × 1,09.</td></tr>
+            <tr><td>Tillägg</td><td>Meter tillägg i voltstart</td><td>Varje 20 meter: × 0,88.</td></tr>
+            <tr><td>Barfotabyte</td><td>Barfota idag men inte förra starten</td><td>Runt om för första gången: × 1,15 utöver barfota idag.</td></tr>
+            <tr><td>Dagar sedan senaste start</td><td>Vila sedan förra loppet</td><td>60 dagar mot 14 dagar: × 0,92.</td></tr>
+            <tr><td>Placering senaste fem</td><td>Snittplacering, oplacerad räknas som 9:a</td><td>Snitt 7:a mot snitt 3:a: × 1,09. Spelarna straffar dåliga placeringar lite för hårt.</td></tr>
+            <tr><td>Bästa km-tid senaste fem</td><td>Bästa km-tid med samma startsätt, mot loppets mitt</td><td>En sekund snabbare än mitten: × 1,03.</td></tr>
+            <tr><td>Galopp senaste fem</td><td>Andel starter med galopp</td><td>Två galopper på fem starter: × 1,05. Spelarna straffar galopp lite för hårt.</td></tr>
+            <tr><td>Senaste placering</td><td>Placering i förra starten</td><td>Oplacerad mot seger: × 1,08, av samma skäl.</td></tr>
+            <tr><td>Antal starter</td><td>Starter i travdatabasen senaste året</td><td>20 starter mot 5: × 0,91. Hästar med få starter undervärderas lite.</td></tr>
+            <tr><td>Prispengar per start</td><td>Snitt av intjänade pengar</td><td>100 000 kr mot 10 000 kr per start: × 1,02.</td></tr>
+            <tr><td>Ny kusk</td><td>Annan kusk än förra starten</td><td>× 0,97.</td></tr>
+            <tr><td>Klassbyte</td><td>Loppets klass mot hästens tidigare lopp</td><td>Nästan ingen effekt.</td></tr>
+            <tr><td>Segrar och topp 3</td><td>Andel av starterna senaste året</td><td>Ingen effekt utöver oddset.</td></tr>
+            <tr><td>Distans, startsätt, antal hästar</td><td>Loppets villkor</td><td>Ingen effekt, eftersom de är lika för alla i loppet.</td></tr>
+          </tbody>
+        </table></div>
+        <p className="an-liten">Saknas en uppgift, till exempel för en häst utan tidigare starter, används ett vanligt värde. Då bygger chansen främst på oddset.</p>
+      </section>
+
+      <section className="card pad an-del">
+        <h3>Data som inte är med</h3>
+        <p>En del uppgifter är testade och gjorde inte analysen bättre. Andra finns inte att få tag på.</p>
+        <div className="an-skrolla"><table className="an-tab">
+          <thead><tr><th>Uppgift</th><th>Varför den inte är med</th></tr></thead>
+          <tbody>
+            <tr><td>Dina egna rekar</td><td>Hålls helt separat med avsikt. Analysen och dina rekar ska vara två olika röster.</td></tr>
+            <tr><td>Kuskens och tränarens vinstprocent</td><td>Testad. Ingen förbättring, eftersom oddset redan väger in kusk och tränare.</td></tr>
+            <tr><td>Spår och spårstatistik per bana</td><td>Testad. Ingen förbättring, av samma skäl. Spårstatistiken visas ändå vid hästen.</td></tr>
+            <tr><td>Tipsarnas spikar och skrällar</td><td>Testad. Analysen blev sämre. Tipsen sparas varje dag och testas igen om ungefär sex månader.</td></tr>
+            <tr><td>Streck per spelform</td><td>Testad. Ingen skillnad mot att räkna strecket likadant i V75, V64, V5 och de andra.</td></tr>
+            <tr><td>Oddsrörelser före start</td><td>För lite data ännu. Den samlas in automatiskt och testas när det finns nog.</td></tr>
+            <tr><td>Loppkommentarer (dött spår, utan rygg)</td><td>Finns inte öppet att hämta. Det är just sådant som dina rekar fångar.</td></tr>
+            <tr><td>Stam (far och morfar)</td><td>Visas på hästkortet men är inte testad i analysen.</td></tr>
+            <tr><td>Väder och banans underlag</td><td>Inte testat.</td></tr>
+            <tr><td>Starter utanför travdatabasen</td><td>Analysen ser bara starter i Sverige, Norge, Finland, Danmark och Frankrike.</td></tr>
+          </tbody>
+        </table></div>
+        <p className="an-liten">En mer avancerad modelltyp (gradient boosting) testades också. Den var sämre och används inte.</p>
+      </section>
+
+      <section className="card pad an-del">
+        <h3>Värdespel</h3>
+        <p>En häst är ett värdespel när analysens vinstchans är minst 20 % större än chansen som oddset motsvarar, alltså när chansen gånger oddset blir mer än 1,2. Ett värdespel betyder att hästen är för högt i oddset enligt analysen, inte att den är den troligaste vinnaren.</p>
+        <div className="an-skrolla"><table className="an-tab">
+          <thead><tr><th>Exempel</th><th className="r">Odds</th><th className="r">Oddset motsvarar</th><th className="r">Analysens chans</th><th className="r">Chans × odds</th><th>Värdespel?</th></tr></thead>
+          <tbody>
+            <tr><td>Häst A</td><td className="r">10,00</td><td className="r">10 %</td><td className="r">13 %</td><td className="r">1,30</td><td>Ja</td></tr>
+            <tr><td>Häst B</td><td className="r">3,17</td><td className="r">32 %</td><td className="r">39 %</td><td className="r">1,24</td><td>Ja, men knappt</td></tr>
+            <tr><td>Häst C</td><td className="r">2,00</td><td className="r">50 %</td><td className="r">55 %</td><td className="r">1,10</td><td>Nej</td></tr>
+          </tbody>
+        </table></div>
+        <p>Häst B visar hur känsligt det är: faller oddset till 3,05 försvinner värdespelet. Därför ändras värdespelen fram till start.</p>
+        <p><b>Tidigt odds.</b> Mer än en timme före start finns lite pengar i vinnarspelet och oddset kan ändras mycket. Då står det ”tidigt odds” vid värdespelet, med en ljusare färg. Analysen är tränad på slutodds, så det är värdespelen nära start som räknas.</p>
+        <p><b>Var de syns.</b> Fliken <Link href="/varde">Värde</Link> samlar alla värdespel idag och de tre kommande dagarna. De märks också vid hästen på Omgång och på hästkortet. Ungefär 14 hästar i veckan blir värdespel med slutodds.</p>
+      </section>
+
+      <section className="card pad an-del">
+        <h3>Statistisk vinnare och bedömningen</h3>
+        <p><b>Statistisk vinnare</b> är hästen med högst vinstchans i loppet. Statistisk 2:a och 3:e har näst högst. De visas när alla hästar i loppet som inte är strukna har analyserats.</p>
+        <div className="an-skrolla"><table className="an-tab an-smal">
+          <thead><tr><th>Vinstchans</th><th>Bedömning</th></tr></thead>
+          <tbody>
+            <tr><td>35 % eller mer</td><td>Favorit</td></tr>
+            <tr><td>18–35 %</td><td>Vinstchans</td></tr>
+            <tr><td>8–18 %</td><td>Kan ta en pallplats</td></tr>
+            <tr><td>3–8 %</td><td>Outsider</td></tr>
+            <tr><td>Under 3 %</td><td>Liten chans</td></tr>
+          </tbody>
+        </table></div>
+        <p>Bara den statistiska vinnaren kan bli Favorit, 2:an och 3:an högst Vinstchans och resten högst Kan ta en pallplats. ”Talar för” och ”Talar emot” på hästkortet visar hästens egna siffror så att du kan läsa hästen. De påverkar inte vinstchansen.</p>
+      </section>
+
+      <section className="card pad an-del">
+        <div className="hk2-kh"><h3>Hur bra analysen är</h3><span>Lopp den inte tränats på</span></div>
+        <p>Analysen hittar vinnaren lite oftare än oddset, och värdespelen har gett över 1 kr per spelad krona i testerna. Osäkerheten är dock fortfarande stor.</p>
         <div className="at-tab v" style={{ gridTemplateColumns: 'minmax(0,1.6fr) repeat(2,minmax(0,1fr))', maxWidth: 'none' }}>
           <div className="h" /><div className="h r">Hittade vinnaren</div><div className="h r">1 kr gav</div>
           <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">38,6 %</div><div className="r">0,87 kr</div></div>
           <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">39,2 %</div><div className="r">0,90 kr</div></div>
-          <div className="at-rad ny"><div>Värdespel (cirka 14 i veckan)</div><div className="r">–</div><div className="r">1,32 kr</div></div>
+          <div className="at-rad ny"><div>Värdespel, första testet (429 spel)</div><div className="r">–</div><div className="r">1,32 kr</div></div>
+          <div className="at-rad ny"><div>Värdespel, andra testet (489–503 spel)</div><div className="r">–</div><div className="r">1,18–1,22 kr</div></div>
         </div>
         <div className="at-not">
-          <b>Värdespel</b> är hästar där analysens chans är minst 20 % större än oddset säger. I testet gav 1 kr på varje värdespel 1,32 kr tillbaka på 429 spel. Med 90 % säkerhet ligger det sanna värdet mellan 1,04 och 1,62 kr,
-          alltså troligen över 1 kr. Testet använder slutoddset; oddset före start ger troligen lite sämre utfall. Facit på Uppföljning räknar värdespelen från och med nu, så efter några månader vet vi mer.
+          Med 90 % säkerhet låg värdespelen mellan 1,04 och 1,62 kr i första testet och mellan 0,95 och 1,49 kr i det andra. Testerna delade upp loppen lite olika, och skillnaden visar hur osäkert det är med några hundra spel. Det är inte säkert att värdespelen går med vinst, och oddset före start ger troligen lite sämre utfall än slutoddset. När travdatabasen har två år tränas analysen om på dubbelt så många lopp.
         </div>
+      </section>
+
+      <section className="card pad an-del">
+        <h3>Bra att veta</h3>
+        <ul>
+          <li><b>Strukna hästar</b> tas bort, och chanserna räknas om på de hästar som är kvar.</li>
+          <li><b>Hästar med få eller inga starter</b> får en chans som främst bygger på oddset. Det står på hästkortet.</li>
+          <li><b>Utan odds finns ingen analys.</b> Innan ATG har öppnat spelet visas ingen vinstchans.</li>
+          <li><b>Chansen ändras fram till start</b>, eftersom oddset och strecket ändras. Titta igen nära start.</li>
+          <li><b>Dina rekar påverkar aldrig analysen.</b> Analysen är en statistisk röst, dina rekar är din egen bedömning.</li>
+          <li><b>Analysen är ett hjälpmedel, inte ett löfte.</b> Spela bara för pengar du har råd att förlora.</li>
+        </ul>
       </section>
 
       <section className="card pad" style={{ marginTop: 16 }}>

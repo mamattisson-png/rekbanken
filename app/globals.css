@@ -769,3 +769,23 @@ html[data-tema="mork"] html[data-tema="mork"] .nytt-dag{margin-top:16px}
 .top .ikoner a.nytt-knapp{width:auto;padding:0 10px;gap:6px;display:flex;align-items:center;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #2f5a4a;border-radius:10px;height:34px;margin-right:4px}
 .top .ikoner a.nytt-knapp.har{color:#fff;border-color:var(--orange)}
 .top .ikoner a.nytt-knapp i{font-style:normal;background:var(--orange);color:#fff;border-radius:9px;min-width:18px;height:18px;padding:0 5px;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+
+/* Så fungerar analysen: textavsnitt och tabeller */
+.an-del{margin-top:16px}
+.an-del h3{margin:0 0 8px}
+.an-del p,.an-del li{font-size:14.5px;line-height:1.55;color:#3d4a44}
+.an-del p{margin:0 0 10px}
+.an-del ol,.an-del ul{margin:0 0 10px;padding-left:20px}
+.an-del li{margin-bottom:4px}
+.an-del b{color:var(--ink)}
+.an-liten{font-size:13.5px !important;color:var(--muted) !important;margin-top:10px !important}
+.an-skrolla{overflow-x:auto;margin:4px 0 10px}
+.an-tab{width:100%;border-collapse:collapse;font-size:14px}
+.an-tab.an-smal{max-width:380px}
+.an-tab th{text-align:left;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7a8a82;padding:0 10px 8px 0;white-space:nowrap}
+.an-tab td{padding:9px 10px 9px 0;border-top:1px solid #efece4;vertical-align:top;line-height:1.45}
+.an-tab td:first-child{font-weight:700;color:var(--ink);min-width:120px}
+.an-tab .r{text-align:right}
+html[data-tema="mork"] .an-tab td{border-color:#2a322e}
+html[data-tema="mork"] .an-del p,html[data-tema="mork"] .an-del li{color:#c9d2cd}
+@media (max-width:600px){.an-tab{font-size:13px}.an-tab td:first-child{min-width:96px}}
