@@ -25,6 +25,16 @@ export default function System() {
   const [manuellt, setManuellt] = useState({}); // avd:nr -> true/false
   const [kopierat, setKopierat] = useState(false);
   const [filFel, setFilFel] = useState('');
+  const [filKlar, setFilKlar] = useState(false);
+  function spelaPaAtg(oppna) {
+    const f = byggAtgFil(spelId, per.map((x) => x.map((y) => y.h.nr)), pris);
+    if (f.fel) { setFilFel(f.fel); return; }
+    setFilFel('');
+    // Öppna fliken direkt i klicket, annars stoppar webbläsaren den
+    if (oppna) window.open('https://www.atg.se/spel/reducerat', '_blank', 'noopener');
+    laddaNer(f);
+    setFilKlar(true);
+  }
 
   useEffect(() => { const q = new URLSearchParams(location.search); setDate(q.get('date') || idag()); if (q.get('game')) setSpelId(q.get('game')); }, []);
   useEffect(() => { if (!date) return; fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => { setSpelLista(d.spel || []); setSpelId((x) => x || d.spel?.[0]?.id); }); }, [date]);
@@ -97,6 +107,7 @@ export default function System() {
   const allaHarProcent = avd.length > 0 && avd.every((a) => a.o.some((x) => x.p));
   const traff = allaHarProcent ? per.reduce((t, x) => t * x.reduce((s, y) => s + y.p, 0) / 100, 1) : null;
   const systemText = avd.map((a, i) => `${a.l.avd}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ') || '–'}`).join('  ·  ');
+  useEffect(() => { setFilKlar(false); }, [systemText]);
   const vaxla = (k) => setManuellt((m) => ({ ...m, [k]: !val[k] }));
 
   // Spara systemet i omgångens anteckning, så att stream-läget kan visa det (tangent Y)
@@ -174,18 +185,14 @@ export default function System() {
           <div className="muted" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>Systemet</div>
           <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 15, marginTop: 4 }}>{systemText}</div>
           <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{rader.toLocaleString('sv-SE')} rader à {kr(pris)} = {kr(kostnad)}. Radpris för {typ}: {kr(pris)}.{traff == null ? ' Chansen räknas när du satt procent i alla avdelningar.' : ''}</div>
-          {kanFil(typ) && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Ladda ner filen och släpp den under Filinlämning på ATG. ATG visar rader och kostnad innan du trycker Spela.</div>}
+          {kanFil(typ) && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{filKlar ? <><b>Filen är nedladdad.</b> Dra den från nedladdningarna till rutan "Släpp din fil här" på ATG, kontrollera rader och kostnad och tryck Spela.</> : 'Spela på ATG laddar ner systemet som fil och öppnar ATG:s filinlämning. Där drar du in filen och spelar.'}</div>}
           {filFel && <div style={{ fontSize: 12, marginTop: 6, color: '#b42318' }}>{filFel}</div>}
         </div>
         <button className="btn alt" onClick={async () => { try { await navigator.clipboard.writeText(`${typ} ${spel?.lopp?.[0]?.bana || ''}\n` + avd.map((a, i) => `${a.l.titel}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ')}`).join('\n') + `\n${rader} rader, ${kr(kostnad)}`); setKopierat(true); setTimeout(() => setKopierat(false), 2000); } catch {} }}>{kopierat ? 'Kopierat ✓' : 'Kopiera systemet'}</button>
         {kanFil(typ) && (
           <div className="atgfil">
-            <button className="btn" disabled={tomma.length > 0} onClick={() => {
-              const f = byggAtgFil(spelId, per.map((x) => x.map((y) => y.h.nr)), pris);
-              if (f.fel) { setFilFel(f.fel); return; }
-              setFilFel(''); laddaNer(f);
-            }}>Ladda ner ATG-fil</button>
-            <a className="atgfil-lank" href="https://www.atg.se/spel/reducerat" target="_blank" rel="noreferrer">Lämna in på ATG ↗</a>
+            <button className="btn" disabled={tomma.length > 0} onClick={() => spelaPaAtg(true)}>Spela på ATG ↗</button>
+            <button type="button" className="atgfil-lank" disabled={tomma.length > 0} onClick={() => spelaPaAtg(false)}>Bara ladda ner filen</button>
           </div>
         )}
       </section>
