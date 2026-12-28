@@ -1108,3 +1108,8 @@ html[data-tema="mork"] .omg-kort .abc-k{border-color:#2f3a34}
   .omg-kort .hrad-ikoner{grid-column:2 / span 2;margin-top:4px}
   .omg-kort .hrad.med-abc .hrad-abc{padding-left:58px}
 }
+
+/* Loggan: R:et med hästhuvudet före namnet */
+.logo{display:inline-flex;align-items:center;gap:9px}
+.logo-r{height:28px;width:auto;display:block}
+@media (max-width:760px){.logo-r{height:24px}}

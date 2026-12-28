@@ -62,6 +62,7 @@ export default function Login() {
 
   return (
     <main style={{ maxWidth: 440, paddingTop: 72 }}>
+      <img src="/logga-r-gron.svg" alt="" style={{ height: 64, display: "block", marginBottom: 10 }} />
       <h1>Rekbanken</h1>
       <p className="muted">Dina egna rekar, framme när hästen startar.</p>
       <div className="card" style={{ overflow: 'hidden' }}>

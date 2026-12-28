@@ -92,7 +92,7 @@ export default function Shell({ children }) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
         )}
-        <Link href="/" className="logo" onClick={() => { if (path === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Rekbanken</Link>
+        <Link href="/" className="logo" onClick={() => { if (path === '/') window.dispatchEvent(new Event('omgang-idag')); }}><img src="/logga-r-ljus.svg" alt="" className="logo-r" />Rekbanken</Link>
         <nav className="hm-nav">
           <Link href={omgangUrl} className={path === '/' ? 'on' : ''} onClick={() => { if (path === '/' && omgangUrl === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Omgång</Link>
           <Link href="/ny" className={on('/ny')}>Ny rek</Link>

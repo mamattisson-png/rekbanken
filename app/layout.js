@@ -5,7 +5,7 @@ export const metadata = {
   title: 'Rekbanken',
   description: 'Dina egna rekar, framme när hästen startar.',
   manifest: '/manifest.json',
-  icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
+  icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/icon-192.png', sizes: '192x192' }], apple: '/apple-touch-icon.png' },
   appleWebApp: { capable: true, title: 'Rekbanken', statusBarStyle: 'default' }
 };
 
