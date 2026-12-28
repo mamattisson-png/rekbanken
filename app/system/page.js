@@ -202,7 +202,7 @@ export default function System() {
             <div className="sys-summa"><b>{rader.toLocaleString('sv-SE')} {rader === 1 ? 'rad' : 'rader'} · {kr(kostnad)}</b><span>{kr(pris)} per rad</span></div>
             {kanFil(typ)
               ? <a className={'btn atg-knapp' + (tomma.length > 0 ? ' av' : '')} href="https://www.atg.se/spel/reducerat" target="_blank" rel="noopener noreferrer"
-                  onClick={(e) => { if (tomma.length > 0 || !spelaPaAtg()) e.preventDefault(); }}>Spela på ATG <span aria-hidden>↗</span></a>
+                  onClick={(e) => { if (tomma.length > 0 || !spelaPaAtg()) e.preventDefault(); }}>Ladda ner och gå till ATG <span aria-hidden>↗</span></a>
               : <button className="btn atg-knapp" onClick={kopiera}>{kopierat ? 'Kopierat ✓' : 'Kopiera systemet'}</button>}
           </div>
         </div>
