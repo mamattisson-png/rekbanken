@@ -39,10 +39,13 @@ export default function AnalysTest() {
       <Tillbaka />
       <div className="muted" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>Uppföljning</div>
       <h1 style={{ marginTop: 4 }}>Testa analysen</h1>
-      <p className="muted" style={{ maxWidth: 640 }}>
-        Analysen spelas upp på lopp som redan är körda. För varje lopp räknas den fram med bara de starter som fanns före loppet, och jämförs med hur det gick.
-        Sedan räknas de vikter fram som hade träffat bäst. De prövas på de senaste loppen, som vikterna aldrig har sett. Dina rekar räknas aldrig in.
-      </p>
+      <p style={{ maxWidth: 640, fontSize: 16, margin: '6px 0 10px' }}>Hur bra är analysen egentligen? Här testar vi den på lopp som redan är körda.</p>
+      <ol className="muted" style={{ maxWidth: 640, paddingLeft: 20, margin: '0 0 18px', lineHeight: 1.55 }}>
+        <li>Vi tar gamla lopp och låtsas att de inte har gått än. Analysen får bara se hästarnas starter fram till dagen före loppet.</li>
+        <li>Sedan jämför vi analysens tips med hur det faktiskt gick.</li>
+        <li>Till sist prövar appen om formen, villkoren, klassen, årets facit och oddset borde väga olika mycket, och om det hade gett fler rätt.</li>
+      </ol>
+      <p className="muted" style={{ maxWidth: 640, fontSize: 13, marginTop: -8 }}>Dina egna rekar påverkar aldrig testet.</p>
 
       <section className="card pad" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <span style={{ fontWeight: 600 }}>Lopp från de senaste</span>
