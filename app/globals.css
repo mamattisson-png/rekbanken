@@ -830,8 +830,8 @@ html[data-tema="mork"] .hrad-d{color:#8d9993}
 .spel-kort:hover{border-color:#b9c4bd}
 .spel-kort .spel-tid{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;grid-row:1}
 .spel-kort .spel-typ{font-size:12px;font-weight:800;letter-spacing:.04em;background:#eef3ef;color:#16352a;border-radius:6px;padding:2px 7px;grid-row:1;justify-self:start}
-.spel-kort .spel-bana{grid-column:1/3;grid-row:2;font-size:13.5px;color:#56625c}
-.spel-kort .spel-status{position:absolute;top:8px;right:10px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7a8a82}
+.spel-kort .spel-bana{grid-column:1;grid-row:2;font-size:13.5px;color:#56625c;white-space:nowrap}
+.spel-kort .spel-status{grid-column:2;grid-row:2;justify-self:end;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7a8a82}
 .spel-kort .spel-status.pagar{color:#c0392b}
 .spel-kort.klar{opacity:.62}
 .spel-kort.on{background:#16352a;border-color:#16352a;color:#fff;opacity:1}
