@@ -141,9 +141,10 @@ export default function Omgang() {
     setRedo(true);
     const saved = localStorage.getItem('startlista');
     if (saved) { setText(saved); setEditing(false); }
-    if (localStorage.getItem('omgang-mode') === 'paste') setMode('paste');
+    // Klistra in-läget minns bara under besöket: Omgång öppnar annars alltid med ATG
+    try { localStorage.removeItem('omgang-mode'); if (sessionStorage.getItem('omgang-mode') === 'paste') setMode('paste'); } catch (e) {}
   }, []);
-  useEffect(() => { localStorage.setItem('omgang-mode', mode); }, [mode]);
+  useEffect(() => { try { sessionStorage.setItem('omgang-mode', mode); } catch (e) {} }, [mode]);
 
   // Står appen öppen över midnatt: hoppa till dagens datum när den visas igen,
   // om du inte själv har valt en annan dag
@@ -157,7 +158,7 @@ export default function Omgang() {
       startdag = nu;
     };
     // Klick på Omgång eller loggan när du redan står på Omgång: tillbaka till idag
-    const tillIdag = () => { fran.current = { game: null, avd: null }; setDate(idag()); startdag = idag(); };
+    const tillIdag = () => { fran.current = { game: null, avd: null }; setMode('atg'); setDate(idag()); startdag = idag(); };
     window.addEventListener('omgang-idag', tillIdag);
     document.addEventListener('visibilitychange', kolla);
     window.addEventListener('focus', kolla);
