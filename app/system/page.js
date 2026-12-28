@@ -27,15 +27,16 @@ export default function System() {
   const [filFel, setFilFel] = useState('');
   const [filKlar, setFilKlar] = useState(false);
   async function kopiera() { try { await navigator.clipboard.writeText(`${typ} ${spel?.lopp?.[0]?.bana || ''}\n` + avd.map((a, i) => `${a.l.titel}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ')}`).join('\n') + `\n${rader} rader, ${kr(kostnad)}`); setKopierat(true); setTimeout(() => setKopierat(false), 2000); } catch {} }
-  function spelaPaAtg(oppna) {
+  // Laddar ner filen. Själva länken till ATG öppnas av webbläsaren som en vanlig länk, så att den inte blockeras.
+  function spelaPaAtg() {
     const f = byggAtgFil(spelId, per.map((x) => x.map((y) => y.h.nr)), pris);
-    if (f.fel) { setFilFel(f.fel); return; }
+    if (f.fel) { setFilFel(f.fel); return false; }
     setFilFel('');
-    // Öppna fliken direkt i klicket, annars stoppar webbläsaren den
-    if (oppna) window.open('https://www.atg.se/spel/reducerat', '_blank', 'noopener');
     laddaNer(f);
     setFilKlar(true);
+    return true;
   }
+
 
   useEffect(() => { const q = new URLSearchParams(location.search); setDate(q.get('date') || idag()); if (q.get('game')) setSpelId(q.get('game')); }, []);
   useEffect(() => { if (!date) return; fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => { setSpelLista(d.spel || []); setSpelId((x) => x || d.spel?.[0]?.id); }); }, [date]);
@@ -189,12 +190,13 @@ export default function System() {
           {kanFil(typ) && filKlar && <div className="atg-klar"><b>Filen är nedladdad.</b> Dra in den i rutan "Släpp din fil här" på ATG, kontrollera rader och kostnad och tryck Spela.</div>}
           {kanFil(typ) && <div className="sys-lankar">
             <button type="button" onClick={kopiera}>{kopierat ? 'Kopierat ✓' : 'Kopiera som text'}</button>
-            <button type="button" disabled={tomma.length > 0} onClick={() => spelaPaAtg(false)}>Bara ladda ner filen</button>
+            <button type="button" disabled={tomma.length > 0} onClick={() => spelaPaAtg()}>Bara ladda ner filen</button>
           </div>}
           {filFel && <div style={{ fontSize: 12, marginTop: 6, color: '#b42318' }}>{filFel}</div>}
         </div>
         {kanFil(typ)
-          ? <button className="btn atg-knapp" disabled={tomma.length > 0} onClick={() => spelaPaAtg(true)}>Spela på ATG <span aria-hidden>↗</span></button>
+          ? <a className={'btn atg-knapp' + (tomma.length > 0 ? ' av' : '')} href="https://www.atg.se/spel/reducerat" target="_blank" rel="noopener noreferrer"
+              onClick={(e) => { if (tomma.length > 0 || !spelaPaAtg()) e.preventDefault(); }}>Spela på ATG <span aria-hidden>↗</span></a>
           : <button className="btn atg-knapp" onClick={kopiera}>{kopierat ? 'Kopierat ✓' : 'Kopiera systemet'}</button>}
       </section>
     </main>
