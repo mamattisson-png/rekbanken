@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { bedomOmgang } from '@/lib/bedomningLogg';
+import { sparaOdds } from '@/lib/oddshistorik';
 
 const DAGAR = 4;
 const datumFor = (d) => new Date(Date.now() + d * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
@@ -37,6 +38,8 @@ export default function Vardespel() {
           let spel;
           try { spel = await hamtaJson('/api/atg/omgang?game=' + encodeURIComponent(s.id)); } catch (e) { continue; }
           if (!spel?.lopp?.length) continue;
+          // Spara en ögonblicksbild av oddsen (högst var tionde minut per spel), så att oddsrörelser kan testas i analysen senare
+          sparaOdds(spel).catch(() => {});
           const nu = Date.now();
           const nyaLopp = spel.lopp.filter((l) => !sett.has(l.bana + '|' + l.start));
           // Lopp som redan räknats i ett större spel: notera bara att de också finns här

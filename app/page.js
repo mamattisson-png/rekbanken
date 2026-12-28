@@ -488,10 +488,17 @@ export default function Omgang() {
                               <div className="hrad-ut-ord">{bd.ord}{bd.vardespel && <span className={'hk2-skrall' + (bd.tidigt ? ' tidigt' : '')} style={{ margin: '0 0 0 8px', verticalAlign: 3 }}>{bd.tidigt ? 'Värdespel · tidigt odds' : 'Värdespel'}</span>}</div>
                               {bd.chans != null && <div className="hrad-ut-chans">Vinstchans <b>{Math.round(bd.chans * 100)} %</b>{h.odds > 1 && <> · oddset motsvarar {Math.round(100 / h.odds)} %</>}</div>}
                               <div className="hk2-skala">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= bd.niva ? 'p' : ''} />)}</div>
-                              <p className="hrad-ut-text">{bd.text}</p>
+                              {bd.nyckel ? (
+                                <div className="hrad-nyckel">
+                                  <span><b>{bd.nyckel.starter}</b> starter senaste året</span>
+                                  <span><b>{bd.nyckel.topp3}</b> topp 3{bd.nyckel.starter ? ` (${Math.round((bd.nyckel.topp3 / bd.nyckel.starter) * 100)} %)` : ''}</span>
+                                  <span><b>{bd.nyckel.segrar}</b> {bd.nyckel.segrar === 1 ? 'seger' : 'segrar'}</span>
+                                  {bd.nyckel.senast.length > 0 && <span>Senast <b>{bd.nyckel.senast.join(' · ')}</b></span>}
+                                </div>
+                              ) : <p className="hrad-ut-text">{bd.text}</p>}
                               <div className="hrad-ut-skal">
-                                {bd.forL?.slice(0, 2).map((x, i) => <div key={'f' + i} title={x.d}><span className="hk2-sl f">För</span><b>{x.t}</b><Brickor lista={x.br} max={5} /></div>)}
-                                {bd.emotL?.slice(0, 2).map((x, i) => <div key={'e' + i} title={x.d}><span className="hk2-sl e">Emot</span><b>{x.t}</b><Brickor lista={x.br} max={5} /></div>)}
+                                {bd.forL?.slice(0, 2).map((x, i) => <div key={'f' + i}><span className="hk2-sl f">För</span><b>{x.t}</b><span className="hrad-d">{x.d}</span><Brickor lista={x.br} max={5} /></div>)}
+                                {bd.emotL?.slice(0, 2).map((x, i) => <div key={'e' + i}><span className="hk2-sl e">Emot</span><b>{x.t}</b><span className="hrad-d">{x.d}</span><Brickor lista={x.br} max={5} /></div>)}
                               </div>
                             </div>
                           ) : <div className="hrad-ut-bed muted" style={{ fontSize: 13.5 }}>För få starter i travdatabasen för en bedömning.</div>}

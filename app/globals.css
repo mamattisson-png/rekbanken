@@ -804,3 +804,9 @@ html[data-tema="mork"] .an-del p,html[data-tema="mork"] .an-del li{color:#c9d2cd
 html[data-tema="mork"] .hk2-nyckel>div{background:#1f2925}
 html[data-tema="mork"] .hk2-nyckel b{color:#e3e8e5}
 html[data-tema="mork"] .hk2-skal p .hk2-d{color:#a9b4ae}
+/* Omgång, utfälld häst: nyckeltal i stället för löptext */
+.hrad-nyckel{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:#56625c;margin:6px 0 10px}
+.hrad-nyckel b{color:var(--ink)}
+html[data-tema="mork"] .hrad-nyckel{color:#a9b4ae}
+.hrad-d{color:#6b7871;font-size:13px;margin:0 4px}
+html[data-tema="mork"] .hrad-d{color:#8d9993}
