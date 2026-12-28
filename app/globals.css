@@ -893,4 +893,5 @@ html[data-tema="mork"] .sys-avd{background:#232b27;color:#e6efe9}
 html[data-tema="mork"] .sys-avd span{background:#a9d9bb;color:#12201a}
 html[data-tema="mork"] .sys-fot{background:#1a201d;border-color:#2b332f}
 html[data-tema="mork"] .sys-summa b{color:#e6efe9}
-@media (max-width:600px){.sys-kassa{width:100%;justify-content:space-between}.sys-summa{align-items:flex-start}}
+@media (max-width:600px){.sys-kassa{width:100%;flex-direction:column;align-items:stretch;gap:10px}.sys-summa{flex-direction:row;align-items:baseline;justify-content:space-between}.sys-kassa .atg-knapp{justify-content:center}}
+.sys-summa b{white-space:nowrap}
