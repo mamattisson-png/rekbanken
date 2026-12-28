@@ -199,7 +199,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
   const villkor = idag ? [
     [idag.distans && `${idag.distans.toLocaleString('sv-SE')} m`, nyaK.has('dist'), nyTxt.get('dist')],
     [idag.startmetod && idag.startmetod + 'start', nyaK.has('metod'), nyTxt.get('metod')],
-    [idag.spar && `Spår ${idag.spar}${idag.tillagg ? ` · +${idag.tillagg} m` : ''}`, nyaK.has('spar') || nyaK.has('tillagg'), nyTxt.get('spar') || nyTxt.get('tillagg')],
+    [idag.spar && `Spår ${idag.spar}${idag.sparLottat ? ` (flyttat in från ${idag.sparLottat})` : ''}${idag.tillagg ? ` · +${idag.tillagg} m` : ''}`, nyaK.has('spar') || nyaK.has('tillagg'), nyTxt.get('spar') || nyTxt.get('tillagg')],
     [idag.kusk, nyaK.has('kusk'), nyTxt.get('kusk')],
     [underlagText(idag.underlag), nyaK.has('underlag'), nyTxt.get('underlag')],
     [skorText(idag.skor), nyaK.has('skor'), nyTxt.get('skor')],

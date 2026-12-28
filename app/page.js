@@ -55,7 +55,7 @@ function fromAtg(spel) {
       ...h,
       fakta: h.info,
       info: [
-        h.spar && `Spår ${h.spar}`,
+        h.spar && `Spår ${h.spar}${h.sparLottat ? ` (flyttat in från ${h.sparLottat})` : ''}`,
         h.distans && l.distans && h.distans !== l.distans && `${h.distans} m (+${h.distans - l.distans})`,
         h.kusk
       ].filter(Boolean).join(' · '),
