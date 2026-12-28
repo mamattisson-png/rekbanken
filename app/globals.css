@@ -789,3 +789,4 @@ html[data-tema="mork"] html[data-tema="mork"] .nytt-dag{margin-top:16px}
 html[data-tema="mork"] .an-tab td{border-color:#2a322e}
 html[data-tema="mork"] .an-del p,html[data-tema="mork"] .an-del li{color:#c9d2cd}
 @media (max-width:600px){.an-tab{font-size:13px}.an-tab td:first-child{min-width:96px}}
+@media (max-width:600px){.an-tab.an-tre th:nth-child(2),.an-tab.an-tre td:nth-child(2){display:none}}

@@ -63,7 +63,7 @@ export default function OmAnalysen() {
       <section className="card pad an-del">
         <h3>Data som är med och vad den väger</h3>
         <p>Oddset väger överlägset mest. Allt annat justerar chansen några procent. Exemplen visar ändringen <b>när allt annat är lika</b> och oddset redan är med. Att något väger lite betyder oftast att oddset redan har räknat in det.</p>
-        <div className="an-skrolla"><table className="an-tab">
+        <div className="an-skrolla"><table className="an-tab an-tre">
           <thead><tr><th>Uppgift</th><th>Vad den mäter</th><th>Så påverkar den chansen</th></tr></thead>
           <tbody>
             <tr><td>Vinnaroddset</td><td>Spelarnas samlade bild av hästen</td><td>Grunden för allt. Långskott får lite lägre chans än oddset säger, eftersom spelarna brukar övervärdera dem.</td></tr>
