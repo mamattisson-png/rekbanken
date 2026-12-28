@@ -27,6 +27,9 @@ export default function Installningar() {
         <Link href="/resultat" className="btn alt">Resultat och travdatabasen</Link>
         <Link href="/bevakning" className="btn alt">★ Bevakning</Link>
       </section>
+      <Link href="/nytt" className="card pad" style={{ display: 'flex', marginBottom: 12, textDecoration: 'none', color: 'inherit' }}>
+        <b>Vad är nytt?</b><span className="muted" style={{ marginLeft: 'auto' }}>Ändringar i Rekbanken ›</span>
+      </Link>
       <section className="card pad" style={{ marginBottom: 20 }}>
         <b>Utseende</b>
         <p className="muted" style={{ margin: '4px 0 12px' }}>Välj ljust eller mörkt. Mörkt använder Travpuls färger. Valet sparas på den här enheten.</p>

@@ -747,3 +747,20 @@ html[data-tema="mork"] .vs-nr{background:#e8954f;color:#1b130c}
 html[data-tema="mork"] .hk2-skrall.tidigt,html[data-tema="mork"] .hc.hc-skrall.tidigt{background:#4a3221;color:#f0b98a}
 .vs-tidigt{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:#f6dcc6;color:#8a4512;border-radius:6px;padding:2px 7px}
 html[data-tema="mork"] .vs-tidigt{background:#4a3221;color:#f0b98a}
+
+/* Vad är nytt */
+.nytt-rad{display:flex;align-items:center;gap:8px;max-width:1100px;margin:12px auto 0;padding:0 20px}
+.nytt-rad a{flex:1;display:flex;gap:8px;align-items:center;text-decoration:none;color:var(--ink);background:#fbeee2;border:1px solid #f1cfb2;border-radius:10px;padding:9px 14px;font-size:14.5px}
+.nytt-rad a span{margin-left:auto;color:#b75d1c;font-weight:700}
+.nytt-rad button{background:none;border:0;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:4px 6px}
+html[data-tema="mork"] .nytt-rad a{background:#2c2219;border-color:#4a3221}
+html[data-tema="mork"] .nytt-rad a span{color:#f0b98a}
+.nytt-dag{margin-top:16px}
+.nytt-dag h2{font-size:17px;margin:0 0 8px}
+.nytt-post{padding:12px 16px;border-top:1px solid var(--line)}
+.nytt-post:first-child{border-top:0}
+.nytt-post.ny{background:rgba(232,131,58,.06)}
+.nytt-titel{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:8px}
+.nytt-ny{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#e8833a;color:#fff;border-radius:6px;padding:2px 7px}
+.nytt-text{font-size:14.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.nytt-text a{color:#b75d1c;font-weight:600;text-decoration:none}

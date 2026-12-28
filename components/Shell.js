@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { autoResultat } from '@/lib/results';
 import { gaTillbaka } from '@/components/Tillbaka';
 import { FORSLAG } from '@/lib/forslag';
+import { senastSett, nyaSedan, markeraSett } from '@/lib/nyheter';
 
 export default function Shell({ children }) {
   const path = usePathname();
@@ -41,6 +42,15 @@ export default function Shell({ children }) {
     try { sessionStorage.setItem('rekbanken-djup', String(Number(sessionStorage.getItem('rekbanken-djup') || 0) + 1)); } catch {}
   }, [path]);
 
+  // Vad är nytt: antal ändringar sedan man senast tittade på listan
+  const [nytt, setNytt] = useState(0);
+  useEffect(() => {
+    const raknaOm = () => setNytt(nyaSedan(senastSett()).length);
+    raknaOm();
+    window.addEventListener('nytt-sett', raknaOm);
+    return () => window.removeEventListener('nytt-sett', raknaOm);
+  }, [path]);
+
   // Orange prick på glödlampan när det finns förslag som ingen har svarat på
   const [nyaForslag, setNyaForslag] = useState(false);
   useEffect(() => {
@@ -56,7 +66,7 @@ export default function Shell({ children }) {
   if (!session) return <main className="muted">Laddar…</main>;
   if (path === '/stream' || path === '/lordag') return children;
 
-  const on = (p) => (path === p || (p !== '/' && path.startsWith(p)) ? 'on' : '');
+  const on = (p) => (path === p || (p !== '/' && path.startsWith(p + '/')) ? 'on' : '');
   return (
     <>
       <header className="top">
@@ -84,6 +94,12 @@ export default function Shell({ children }) {
           <button type="button" className="ikon" onClick={() => supabase.auth.signOut()} title="Logga ut" aria-label="Logga ut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
         </div>
       </header>
+      {nytt > 0 && path !== '/nytt' && (
+        <div className="nytt-rad">
+          <Link href="/nytt"><b>Nytt sedan sist:</b> {nytt === 1 ? '1 ändring' : `${nytt} ändringar`} <span>Visa ›</span></Link>
+          <button type="button" onClick={markeraSett} aria-label="Dölj" title="Dölj">×</button>
+        </div>
+      )}
       {children}
     </>
   );
