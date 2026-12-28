@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { autoResultat } from '@/lib/results';
 import { gaTillbaka } from '@/components/Tillbaka';
-import { senastSett, nyaSedan, markeraSett } from '@/lib/nyheter';
+import { senastSett, nyaSedan } from '@/lib/nyheter';
 
 export default function Shell({ children }) {
   const path = usePathname();
@@ -83,12 +83,6 @@ export default function Shell({ children }) {
           <button type="button" className="ikon" onClick={() => supabase.auth.signOut()} title="Logga ut" aria-label="Logga ut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
         </div>
       </header>
-      {nytt > 0 && path !== '/nytt' && (
-        <div className="nytt-rad">
-          <Link href="/nytt"><b>Nytt sedan sist:</b> {nytt === 1 ? '1 ändring' : `${nytt} ändringar`} <span>Visa ›</span></Link>
-          <button type="button" onClick={markeraSett} aria-label="Dölj" title="Dölj">×</button>
-        </div>
-      )}
       {children}
     </>
   );
