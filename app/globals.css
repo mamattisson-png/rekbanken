@@ -1035,3 +1035,6 @@ html[data-tema="mork"] .rk-tror-h{color:#cfe8d8}
 .avdrad.avd-flikar .avd-rek{font-weight:500;color:#9aa49e}
 .avdrad.avd-flikar .chip.on .avd-rek{color:#6b7771}
 .omg-lage + .spel-huvud{margin-top:14px}
+/* Utfälld häst och snabbrek tar hela bredden under raden */
+.hrad.med-abc > :not(.hrad-abc):not(.hrad-kropp){grid-column:1 / -1}
+.hrad.med-abc .hrad-abc{align-self:stretch}
