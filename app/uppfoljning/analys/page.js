@@ -112,7 +112,7 @@ export default function OmAnalysen() {
       <section className="card pad an-del">
         <h3>Värdespel</h3>
         <p>En häst är ett värdespel när analysens vinstchans är minst 20 % större än chansen som oddset motsvarar, alltså när chansen gånger oddset blir mer än 1,2. Ett värdespel betyder att hästen är för högt i oddset enligt analysen, inte att den är den troligaste vinnaren.</p>
-        <div className="an-skrolla"><table className="an-tab">
+        <div className="an-skrolla"><table className="an-tab an-varde">
           <thead><tr><th>Exempel</th><th className="r">Odds</th><th className="r">Oddset motsvarar</th><th className="r">Analysens chans</th><th className="r">Chans × odds</th><th>Värdespel?</th></tr></thead>
           <tbody>
             <tr><td>Häst A</td><td className="r">10,00</td><td className="r">10 %</td><td className="r">13 %</td><td className="r">1,30</td><td>Ja</td></tr>

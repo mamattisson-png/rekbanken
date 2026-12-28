@@ -790,3 +790,4 @@ html[data-tema="mork"] .an-tab td{border-color:#2a322e}
 html[data-tema="mork"] .an-del p,html[data-tema="mork"] .an-del li{color:#c9d2cd}
 @media (max-width:600px){.an-tab{font-size:13px}.an-tab td:first-child{min-width:96px}}
 @media (max-width:600px){.an-tab.an-tre th:nth-child(2),.an-tab.an-tre td:nth-child(2){display:none}}
+@media (max-width:600px){.an-tab.an-varde th:nth-child(3),.an-tab.an-varde td:nth-child(3){display:none}.an-tab.an-varde th{white-space:normal}.an-tab.an-varde td:first-child{min-width:0}}
