@@ -67,21 +67,21 @@ export default function OmAnalysen() {
           <thead><tr><th>Uppgift</th><th>Vad den mäter</th><th>Så påverkar den chansen</th></tr></thead>
           <tbody>
             <tr><td>Vinnaroddset</td><td>Spelarnas samlade bild av hästen</td><td>Grunden för allt. Långskott får lite lägre chans än oddset säger, eftersom spelarna brukar övervärdera dem.</td></tr>
-            <tr><td>V-spelarnas streck mot oddset</td><td>Om hästen är mer eller mindre streckad i V-spelet än vinnaroddset säger</td><td>Dubbelt så streckad: × 1,14. Hälften så streckad: × 0,88. Begränsas till det spann som fanns i träningen.</td></tr>
-            <tr><td>Spår i autostart</td><td>Spåret hästen faktiskt startar från, efter strykningar</td><td>Spår 4–5 mot spår 1: × 1,30. Spår 4–5 mot andra ledet: × 1,22. Spelarna övervärderar innerspåren och andra ledet och undervärderar spår 4–5.</td></tr>
-            <tr><td>Spår i voltstart</td><td>Spåret hästen startar från</td><td>Spår 1 mot spår 4–5: × 1,15. I volten är det tvärtom: innerspåret undervärderas lite.</td></tr>
-            <tr><td>Ålder</td><td>Hästens ålder</td><td>Varje år äldre: × 0,96. En 8-åring mot en 4-åring: × 0,85.</td></tr>
+            <tr><td>V-spelarnas streck mot oddset</td><td>Om hästen är mer eller mindre streckad i V-spelet än vinnaroddset säger</td><td>Dubbelt så streckad: × 1,18. Hälften så streckad: × 0,85. Begränsas till det spann som fanns i träningen.</td></tr>
+            <tr><td>Spår i autostart</td><td>Spåret hästen faktiskt startar från, efter strykningar</td><td>Spår 4–5 mot spår 1: × 1,29. Spår 4–5 mot andra ledet: × 1,26. Spelarna övervärderar innerspåren och andra ledet och undervärderar spår 4–5.</td></tr>
+            <tr><td>Spår i voltstart</td><td>Spåret hästen startar från</td><td>Spår 1 mot spår 4–5: × 1,12. I volten är det tvärtom: innerspåret undervärderas lite.</td></tr>
+            <tr><td>Ålder</td><td>Hästens ålder</td><td>Varje år äldre: × 0,95. En 8-åring mot en 4-åring: × 0,82.</td></tr>
             <tr><td>Barfota idag</td><td>Barfota fram, bak eller runt om</td><td>Runt om: × 1,17. Fram eller bak: × 1,08.</td></tr>
-            <tr><td>Tillägg</td><td>Meter tillägg i voltstart</td><td>Varje 20 meter: × 0,89.</td></tr>
-            <tr><td>Barfotabyte</td><td>Barfota idag men inte förra starten</td><td>Runt om för första gången: × 1,15 utöver barfota idag.</td></tr>
+            <tr><td>Tillägg</td><td>Meter tillägg i voltstart</td><td>Varje 20 meter: × 0,90.</td></tr>
+            <tr><td>Barfotabyte</td><td>Barfota idag men inte förra starten</td><td>Runt om för första gången: × 1,20 utöver barfota idag.</td></tr>
             <tr><td>Dagar sedan senaste start</td><td>Vila sedan förra loppet</td><td>60 dagar mot 14 dagar: × 0,92.</td></tr>
-            <tr><td>Placering senaste fem</td><td>Snittplacering, oplacerad räknas som 9:a</td><td>Snitt 7:a mot snitt 3:a: × 1,09. Spelarna straffar dåliga placeringar lite för hårt.</td></tr>
+            <tr><td>Placering senaste fem</td><td>Snittplacering, oplacerad räknas som 9:a</td><td>Snitt 7:a mot snitt 3:a: × 1,13. Spelarna straffar dåliga placeringar lite för hårt.</td></tr>
             <tr><td>Bästa km-tid senaste fem</td><td>Bästa km-tid med samma startsätt, mot loppets mitt</td><td>En sekund snabbare än mitten: × 1,03.</td></tr>
-            <tr><td>Galopp senaste fem</td><td>Andel starter med galopp</td><td>Två galopper på fem starter: × 1,05. Spelarna straffar galopp lite för hårt.</td></tr>
-            <tr><td>Senaste placering</td><td>Placering i förra starten</td><td>Oplacerad mot seger: × 1,08, av samma skäl.</td></tr>
-            <tr><td>Antal starter</td><td>Starter i travdatabasen senaste året</td><td>20 starter mot 5: × 0,91. Hästar med få starter undervärderas lite.</td></tr>
-            <tr><td>Prispengar per start</td><td>Snitt av intjänade pengar</td><td>100 000 kr mot 10 000 kr per start: × 1,02.</td></tr>
-            <tr><td>Ny kusk</td><td>Annan kusk än förra starten</td><td>× 0,97.</td></tr>
+            <tr><td>Galopp senaste fem</td><td>Andel starter med galopp</td><td>Två galopper på fem starter: × 1,04. Spelarna straffar galopp lite för hårt.</td></tr>
+            <tr><td>Senaste placering</td><td>Placering i förra starten</td><td>Oplacerad mot seger: × 1,05, av samma skäl.</td></tr>
+            <tr><td>Antal starter</td><td>Starter i travdatabasen senaste året</td><td>20 starter mot 5: × 0,92. Hästar med få starter undervärderas lite.</td></tr>
+            <tr><td>Prispengar per start</td><td>Snitt av intjänade pengar</td><td>100 000 kr mot 10 000 kr per start: × 1,04.</td></tr>
+            <tr><td>Ny kusk</td><td>Annan kusk än förra starten</td><td>× 0,95.</td></tr>
             <tr><td>Klassbyte</td><td>Loppets klass mot hästens tidigare lopp</td><td>Nästan ingen effekt.</td></tr>
             <tr><td>Segrar och topp 3</td><td>Andel av starterna senaste året</td><td>Ingen effekt utöver oddset.</td></tr>
             <tr><td>Distans, startsätt, antal hästar</td><td>Loppets villkor</td><td>Ingen effekt, eftersom de är lika för alla i loppet.</td></tr>
@@ -125,7 +125,7 @@ export default function OmAnalysen() {
         </table></div>
         <p>Häst B visar hur känsligt det är: faller oddset till 3,05 försvinner värdespelet. Därför ändras värdespelen fram till start.</p>
         <p><b>Tidigt odds.</b> Mer än en timme före start finns lite pengar i vinnarspelet och oddset kan ändras mycket. Då står det ”tidigt odds” vid värdespelet, med en ljusare färg. Analysen är tränad på slutodds, så det är värdespelen nära start som räknas.</p>
-        <p><b>Var de syns.</b> Fliken <Link href="/varde">Värde</Link> samlar alla värdespel idag och de tre kommande dagarna. De märks också vid hästen på Omgång och på hästkortet. Ungefär 20 hästar i veckan blir värdespel med slutodds.</p>
+        <p><b>Var de syns.</b> Fliken <Link href="/varde">Värde</Link> samlar alla värdespel idag och de tre kommande dagarna. De märks också vid hästen på Omgång och på hästkortet. Ungefär 28 hästar i veckan blir värdespel med slutodds.</p>
       </section>
 
       <section className="card pad an-del">
@@ -146,15 +146,15 @@ export default function OmAnalysen() {
 
       <section className="card pad an-del">
         <div className="hk2-kh"><h3>Hur bra analysen är</h3><span>Lopp den inte tränats på</span></div>
-        <p>Analysen hittar vinnaren lite oftare än oddset, och värdespelen har gett över 1 kr per spelad krona i testerna. Osäkerheten är dock fortfarande stor.</p>
+        <p>Analysen hittar vinnaren lite oftare än oddset, och värdespelen har gett runt 1,20 kr per spelad krona i testet.</p>
         <div className="at-tab v" style={{ gridTemplateColumns: 'minmax(0,1.6fr) repeat(2,minmax(0,1fr))', maxWidth: 'none' }}>
           <div className="h" /><div className="h r">Hittade vinnaren</div><div className="h r">1 kr gav</div>
-          <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">38,6 %</div><div className="r">0,87 kr</div></div>
-          <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">39,2 %</div><div className="r">0,90 kr</div></div>
-          <div className="at-rad ny"><div>Värdespel (655 spel)</div><div className="r">–</div><div className="r">1,16 kr</div></div>
+          <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">39,7 %</div><div className="r">0,89 kr</div></div>
+          <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">39,9 %</div><div className="r">0,90 kr</div></div>
+          <div className="at-rad ny"><div>Värdespel (1 752 spel)</div><div className="r">–</div><div className="r">1,20 kr</div></div>
         </div>
         <div className="at-not">
-          Med 90 % säkerhet ligger värdespelen mellan 0,97 och 1,36 kr per spelad krona. Tidigare tester med färre spel gav mellan 1,18 och 1,32 kr, och skillnaden visar hur osäkert det är med några hundra spel. Det är inte säkert att värdespelen går med vinst, och oddset före start ger troligen lite sämre utfall än slutoddset. När travdatabasen har två år tränas analysen om på dubbelt så många lopp.
+          Testet gäller 14 174 lopp från oktober 2025 till december 2026 som analysen inte hade tränats på. Med 90 % säkerhet ligger värdespelen mellan 1,06 och 1,34 kr per spelad krona, alltså troligen över 1 kr. Testet använder slutoddset, och oddset före start ger troligen lite sämre utfall.
         </div>
       </section>
 
