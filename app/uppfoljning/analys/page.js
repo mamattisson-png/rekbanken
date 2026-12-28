@@ -47,16 +47,16 @@ export default function OmAnalysen() {
       </section>
 
       <section className="card pad" style={{ marginTop: 16 }}>
-        <div className="hk2-kh"><h3>Så bra var den i testet</h3><span>4 708 lopp den inte tränats på</span></div>
+        <div className="hk2-kh"><h3>Så bra var den i testet</h3><span>7 021 lopp den inte tränats på</span></div>
         <div className="at-tab v" style={{ gridTemplateColumns: 'minmax(0,1.6fr) repeat(2,minmax(0,1fr))', maxWidth: 'none' }}>
           <div className="h" /><div className="h r">Hittade vinnaren</div><div className="h r">1 kr gav</div>
-          <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">38,8 %</div><div className="r">0,88 kr</div></div>
-          <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">39,3 %</div><div className="r">0,90 kr</div></div>
-          <div className="at-rad ny"><div>Värdespel (cirka 14 i veckan)</div><div className="r">–</div><div className="r">1,21 kr</div></div>
+          <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">38,6 %</div><div className="r">0,87 kr</div></div>
+          <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">39,2 %</div><div className="r">0,90 kr</div></div>
+          <div className="at-rad ny"><div>Värdespel (cirka 14 i veckan)</div><div className="r">–</div><div className="r">1,32 kr</div></div>
         </div>
         <div className="at-not">
-          <b>Värdespel</b> är hästar där analysens chans är minst 20 % större än oddset säger. I testet gav 1 kr på varje värdespel 1,21 kr tillbaka på 272 spel. Det kan fortfarande vara tur:
-          med 90 % säkerhet ligger det sanna värdet mellan 0,83 och 1,61 kr. Facit på Uppföljning räknar värdespelen från och med nu, så efter några månader vet vi mer.
+          <b>Värdespel</b> är hästar där analysens chans är minst 20 % större än oddset säger. I testet gav 1 kr på varje värdespel 1,32 kr tillbaka på 429 spel. Med 90 % säkerhet ligger det sanna värdet mellan 1,04 och 1,62 kr,
+          alltså troligen över 1 kr. Testet använder slutoddset; oddset före start ger troligen lite sämre utfall. Facit på Uppföljning räknar värdespelen från och med nu, så efter några månader vet vi mer.
         </div>
       </section>
 
