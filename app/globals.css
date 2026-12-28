@@ -764,3 +764,7 @@ html[data-tema="mork"] .nytt-rad a span{color:#f0b98a}
 .nytt-ny{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#e8833a;color:#fff;border-radius:6px;padding:2px 7px}
 .nytt-text{font-size:14.5px;color:var(--muted);margin-top:3px;line-height:1.5}
 .nytt-text a{color:#b75d1c;font-weight:600;text-decoration:none}
+/* Vad är nytt-knappen i toppen: antal nya ändringar i en orange bricka */
+.top .ikoner a.nytt-ikon{position:relative}
+.top .ikoner a.nytt-ikon svg{fill:currentColor;stroke:none}
+.top .ikoner .antal{position:absolute;top:3px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--orange);color:#fff;font-style:normal;font-size:10.5px;font-weight:800;line-height:17px;text-align:center}
