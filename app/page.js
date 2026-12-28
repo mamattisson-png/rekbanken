@@ -22,6 +22,7 @@ import { bevakade, bevaka, slutaBevaka } from '@/lib/bevakning';
 import { bedomOmgang, sparaBedomningar } from '@/lib/bedomningLogg';
 import { Brickor } from '@/components/DagensForutsattningar';
 import { LAGEN, ordning } from '@/lib/bedomning';
+import { sparaTipsIBakgrunden } from '@/lib/tipsLogg';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -99,6 +100,7 @@ export default function Omgang() {
     return () => window.removeEventListener('rank-lage', ta);
   }, []);
   // Appens bedömning av varje häst: sparas före start (för facit på Uppföljning) och ger skrällarm
+  useEffect(() => { sparaTipsIBakgrunden(); }, []);
   const [bedMap, setBedMap] = useState({});
   useEffect(() => {
     if (mode !== 'atg' || !atgSpel?.lopp) return;

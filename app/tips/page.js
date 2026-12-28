@@ -1,4 +1,5 @@
 'use client';
+import { sparaTips } from '@/lib/tipsLogg';
 import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useMemo, useState } from 'react';
 import { FLER_SAJTER } from '@/lib/tipskallor';
@@ -48,7 +49,7 @@ export default function Tips() {
   const [vy, setVy] = useState('tips'); // bara mobil: tips eller fler sajter
   const [tick, setTick] = useState(0); // räknar om varje minut så att omgångar som tar slut flyttar ner
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 60000); return () => clearInterval(t); }, []);
-  useEffect(() => { fetch('/api/tips').then((r) => r.json()).then(setData).catch(() => setData({ tips: [], kallor: [] })); }, []);
+  useEffect(() => { fetch('/api/tips').then((r) => r.json()).then((d) => { setData(d); sparaTips(d.tips); }).catch(() => setData({ tips: [], kallor: [] })); }, []);
 
   // En grupp per dag de kommande sju dagarna: dagens omgångar från ATG och tipsen för dem
   const { grupper, spelformer, ovrigt, videor, harVideor } = useMemo(() => {

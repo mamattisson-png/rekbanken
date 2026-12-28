@@ -39,7 +39,8 @@ export default function OmAnalysen() {
       <section className="card pad">
         <div className="hk2-kh"><h3>Vad den tittar på</h3></div>
         <ol className="muted" style={{ paddingLeft: 20, margin: 0, lineHeight: 1.6 }}>
-          <li><b style={{ color: '#16352a' }}>Oddset</b> väger tyngst. Spelarnas samlade bild är svår att slå.</li>
+          <li><b style={{ color: '#16352a' }}>Oddset</b> väger tyngst. Spelarnas samlade bild är svår att slå. Analysen justerar för att storfavoriter och långskott ofta värderas lite fel.</li>
+          <li><b style={{ color: '#16352a' }}>V-spelarnas streck mot vinnaroddset.</b> När hästen är mer eller mindre streckad på V75 än vinnaroddset säger, tycker de två spelarkollektiven olika. Det säger mest av allt utöver oddset.</li>
           <li>Sedan det som säger något <i>utöver</i> oddset: barfota idag, ålder, tillägg, dagar sedan senaste start, km-tid jämfört med de andra i loppet, prispengar per start, klassbyte och formen.</li>
           <li>Vikterna är inte gissade. De är framräknade på {MODELL.lopp.toLocaleString('sv-SE')} körda lopp ({datumText(MODELL.fran)} – {datumText(MODELL.till)}).</li>
         </ol>
@@ -50,12 +51,12 @@ export default function OmAnalysen() {
         <div className="at-tab v" style={{ gridTemplateColumns: 'minmax(0,1.6fr) repeat(2,minmax(0,1fr))', maxWidth: 'none' }}>
           <div className="h" /><div className="h r">Hittade vinnaren</div><div className="h r">1 kr gav</div>
           <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">38,8 %</div><div className="r">0,88 kr</div></div>
-          <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">39,0 %</div><div className="r">0,89 kr</div></div>
-          <div className="at-rad ny"><div>Värdespel (9 i veckan)</div><div className="r">–</div><div className="r">1,32 kr</div></div>
+          <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">39,3 %</div><div className="r">0,90 kr</div></div>
+          <div className="at-rad ny"><div>Värdespel (cirka 14 i veckan)</div><div className="r">–</div><div className="r">1,21 kr</div></div>
         </div>
         <div className="at-not">
-          <b>Värdespel</b> är hästar där analysens chans är minst 20 % större än oddset säger. I testet gav 1 kr på varje värdespel 1,32 kr tillbaka, men det var bara 154 spel och kan vara tur:
-          med 90 % säkerhet ligger det sanna värdet mellan 0,82 och 1,93 kr. Facit på Uppföljning räknar värdespelen från och med nu, så efter några månader vet vi mer.
+          <b>Värdespel</b> är hästar där analysens chans är minst 20 % större än oddset säger. I testet gav 1 kr på varje värdespel 1,21 kr tillbaka på 272 spel. Det kan fortfarande vara tur:
+          med 90 % säkerhet ligger det sanna värdet mellan 0,83 och 1,61 kr. Facit på Uppföljning räknar värdespelen från och med nu, så efter några månader vet vi mer.
         </div>
       </section>
 
