@@ -1122,3 +1122,6 @@ html[data-tema="mork"] .omg-kort .abc-k{border-color:#2f3a34}
   .hm-tabbar{bottom:0;padding:6px max(0px, env(safe-area-inset-right)) max(10px, calc(env(safe-area-inset-bottom) + 4px)) max(0px, env(safe-area-inset-left));transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform}
   body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 }
+/* Inget får sticka ut i sidled på mobil: då blir sidan bredare än skärmen och menyraden längst ner hamnar snett */
+html,body{overflow-x:clip}
+@media (max-width: 900px){.spel-rad{margin-left:-12px;margin-right:-12px;padding:0 12px}}
