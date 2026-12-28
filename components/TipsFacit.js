@@ -42,7 +42,7 @@ export default function TipsFacit() {
             {a?.vinnare?.antal > 0 && (
               <div className="tf-rad ny">
                 <div className="tf-namn">Analysen<small>statistisk vinnare · värdespel</small></div>
-                <Ruta g={{ ...a.vinnare }} /><Ruta g={{ ...a.vardespel }} /><div className="tf-c tom">–</div>
+                <Ruta g={{ ...a.vinnare, vann: a.vinnare.vinst }} /><Ruta g={{ ...a.vardespel, vann: a.vardespel.vinst }} /><div className="tf-c tom">–</div>
               </div>
             )}
             {visas.map((x) => (
