@@ -864,3 +864,11 @@ html[data-tema="mork"] .spel-kort.on .spel-bana,html[data-tema="mork"] .spel-kor
 .atgfil{display:flex;flex-direction:column;align-items:center;gap:4px}
 .atgfil-lank{font-size:12px;color:#56625c;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:12px}
 .atgfil-lank:disabled{opacity:.5;cursor:default}
+
+.atg-knapp{padding:13px 22px;font-size:15px;white-space:nowrap}
+.atg-knapp span{margin-left:4px;opacity:.8}
+.atg-klar{font-size:12.5px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#eaf5ee;color:#16352a}
+html[data-tema="mork"] .atg-klar{background:#1f2e26;color:#cfe8d8}
+.sys-lankar{display:flex;gap:16px;margin-top:8px}
+.sys-lankar button{background:none;border:0;padding:0;font:inherit;font-size:12.5px;color:#56625c;text-decoration:underline;cursor:pointer}
+.sys-lankar button:disabled{opacity:.5;cursor:default}
