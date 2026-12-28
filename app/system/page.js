@@ -182,22 +182,30 @@ export default function System() {
         ))}
       </div>
 
-      <section className="card pad" style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 400px', minWidth: 0 }}>
-          <div className="muted" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>Systemet</div>
-          <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 15, marginTop: 4 }}>{systemText}</div>
-          <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{rader.toLocaleString('sv-SE')} rader à {kr(pris)} = {kr(kostnad)}. Radpris för {typ}: {kr(pris)}.{traff == null ? ' Chansen räknas när du satt procent i alla avdelningar.' : ''}</div>
+      <section className="card sys-ruta">
+        <div className="sys-topp">
+          <div className="sys-etikett">Systemet</div>
+          <div className="sys-rader">
+            {avd.map((a, i) => (
+              <div key={a.l.avd} className="sys-avd"><span>{a.l.avd}</span>{per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ') || '–'}</div>
+            ))}
+          </div>
           {kanFil(typ) && filKlar && <div className="atg-klar"><b>Filen är nedladdad.</b> Dra in den i rutan "Släpp din fil här" på ATG, kontrollera rader och kostnad och tryck Spela.</div>}
-          {kanFil(typ) && <div className="sys-lankar">
-            <button type="button" onClick={kopiera}>{kopierat ? 'Kopierat ✓' : 'Kopiera som text'}</button>
-            <button type="button" disabled={tomma.length > 0} onClick={() => spelaPaAtg()}>Bara ladda ner filen</button>
-          </div>}
-          {filFel && <div style={{ fontSize: 12, marginTop: 6, color: '#b42318' }}>{filFel}</div>}
+          {filFel && <div className="sys-fel">{filFel}</div>}
         </div>
-        {kanFil(typ)
-          ? <a className={'btn atg-knapp' + (tomma.length > 0 ? ' av' : '')} href="https://www.atg.se/spel/reducerat" target="_blank" rel="noopener noreferrer"
-              onClick={(e) => { if (tomma.length > 0 || !spelaPaAtg()) e.preventDefault(); }}>Spela på ATG <span aria-hidden>↗</span></a>
-          : <button className="btn atg-knapp" onClick={kopiera}>{kopierat ? 'Kopierat ✓' : 'Kopiera systemet'}</button>}
+        <div className="sys-fot">
+          <div className="sys-lankar">
+            {kanFil(typ) && <button type="button" onClick={kopiera}>{kopierat ? 'Kopierat ✓' : 'Kopiera som text'}</button>}
+            {kanFil(typ) && <button type="button" disabled={tomma.length > 0} onClick={() => spelaPaAtg()}>Bara ladda ner filen</button>}
+          </div>
+          <div className="sys-kassa">
+            <div className="sys-summa"><b>{rader.toLocaleString('sv-SE')} {rader === 1 ? 'rad' : 'rader'} · {kr(kostnad)}</b><span>{kr(pris)} per rad</span></div>
+            {kanFil(typ)
+              ? <a className={'btn atg-knapp' + (tomma.length > 0 ? ' av' : '')} href="https://www.atg.se/spel/reducerat" target="_blank" rel="noopener noreferrer"
+                  onClick={(e) => { if (tomma.length > 0 || !spelaPaAtg()) e.preventDefault(); }}>Spela på ATG <span aria-hidden>↗</span></a>
+              : <button className="btn atg-knapp" onClick={kopiera}>{kopierat ? 'Kopierat ✓' : 'Kopiera systemet'}</button>}
+          </div>
+        </div>
       </section>
     </main>
   );
