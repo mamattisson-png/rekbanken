@@ -688,3 +688,9 @@ html[data-tema="mork"] .at-not{background:#1a201d;color:#c4cdc8}
 
 .hrad-ut-chans{font-size:13.5px;color:#3d4a44;margin:-4px 0 8px}
 html[data-tema="mork"] .hrad-ut-chans{color:#c4cdc8}
+
+/* Tipsarnas facit */
+.at-tab.tf{grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,.7fr))}
+.tf-roll{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:15px;color:#16352a;margin:4px 0 2px}
+html[data-tema="mork"] .tf-roll{color:#e3e8e5}
+@media (max-width:600px){.at-tab.tf{grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,.6fr))}}
