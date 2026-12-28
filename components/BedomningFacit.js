@@ -5,6 +5,7 @@ import { LAGEN } from '@/lib/bedomning';
 import Link from 'next/link';
 
 const pr = (a, b) => (b ? Math.round((a / b) * 100) + ' %' : '–');
+const kr = (x) => (x ?? 0).toFixed(2).replace('.', ',') + ' kr';
 
 // Hur bra appens bedömning träffar: per läge på skalan, och hur skrällarmen har gått
 export default function BedomningFacit() {
@@ -14,7 +15,7 @@ export default function BedomningFacit() {
   return (
     <section className="card pad bf">
       <div className="hk2-kh"><h3>Bedömningens facit</h3><span>{f.fel ? '' : `${f.antal} hästar med resultat`}</span></div>
-      <Link href="/uppfoljning/analys" className="hk2-pill" style={{ marginBottom: 12, display: 'inline-flex' }}>Testa analysen bakåt på körda lopp ›</Link>
+      <Link href="/uppfoljning/analys" className="hk2-pill" style={{ marginBottom: 12, display: 'inline-flex' }}>Så fungerar analysen ›</Link>
       {f.fel ? (
         <div className="muted" style={{ fontSize: 14 }}>Tabellen för bedömningar finns inte ännu. Kör supabase/bedomningar.sql i Supabase så börjar appen spara.</div>
       ) : f.antal === 0 ? (
@@ -31,9 +32,10 @@ export default function BedomningFacit() {
             ))}
           </div>
           <div className="bf-skrall">
-            <b>Skrällarm</b> (högst ett per lopp: en av loppets två bästa enligt bedömningen, spelad under 5 %): {f.skrall.antal ? <>{f.skrall.antal} hästar, {f.skrall.vinst} vann och {f.skrall.topp3} blev topp 3.{f.skrall.aterbetalning != null && <> 1 kr på vinnare på alla hade gett tillbaka {f.skrall.aterbetalning.toFixed(2).replace('.', ',')} kr i snitt.</>}</> : 'inga med resultat ännu.'}
+            <b>Statistisk vinnare</b>: {f.vinnare.antal ? <>{f.vinnare.antal} lopp, vann {pr(f.vinnare.vinst, f.vinnare.antal)}.{f.vinnare.aterbetalning != null && <> 1 kr på var och en gav tillbaka {kr(f.vinnare.aterbetalning)}.</>}</> : 'inga med resultat ännu.'}
+            <br /><b>Värdespel</b> (modellens chans är minst 20 % större än oddset säger): {f.vardespel.antal ? <>{f.vardespel.antal} hästar, {f.vardespel.vinst} vann och {f.vardespel.topp3} blev topp 3. 1 kr på var och en gav tillbaka {kr(f.vardespel.aterbetalning)}.</> : 'inga med resultat ännu. De räknas från och med nu.'}
           </div>
-          <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Bedömningen bygger bara på travdata och odds, inte på dina rekar. Hästarna jämförs med varandra i loppet: högst en Favorit och två med Vinstchans per lopp. När fler lopp är sparade kan vikterna justeras efter vad som faktiskt träffar.</div>
+          <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Bedömningen bygger bara på travdata och odds, inte på dina rekar. En modell tränad på tusentals körda lopp räknar fram varje hästs vinstchans. Högst en Favorit och två med Vinstchans per lopp.</div>
         </>
       )}
     </section>

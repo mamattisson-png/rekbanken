@@ -685,3 +685,6 @@ html[data-tema="mork"] .hrad-kropp.klickbar:active{background:#1a201d}
 html[data-tema="mork"] .at-rad>div{border-color:#2a322e}
 html[data-tema="mork"] .at-rad.ny>div{color:#7cc39a}
 html[data-tema="mork"] .at-not{background:#1a201d;color:#c4cdc8}
+
+.hrad-ut-chans{font-size:13.5px;color:#3d4a44;margin:-4px 0 8px}
+html[data-tema="mork"] .hrad-ut-chans{color:#c4cdc8}

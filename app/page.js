@@ -427,7 +427,7 @@ export default function Omgang() {
                         <div className="hrad-chips">
                           {h.struken && <span className="hc hc-rod">Struken</span>}
                           {bedMap[race.avd + ':' + h.nr]?.plats <= 3 && !h.struken && <span className={'hc hc-topp m' + bedMap[race.avd + ':' + h.nr].plats} title="Plats i den statistiska rangordningen av loppet">{bedMap[race.avd + ':' + h.nr].plats === 1 ? 'Statistisk vinnare' : 'Statistisk ' + ordning(bedMap[race.avd + ':' + h.nr].plats)}</span>}
-                          {bedMap[race.avd + ':' + h.nr]?.skrall && !h.resultat && <span className="hc hc-skrall" title={`Spelad ${fmtProcent(h.spelprocent)} men appens bedömning är ${bedMap[race.avd + ':' + h.nr].ord.toLowerCase()}`}>Skrällarm</span>}
+                          {bedMap[race.avd + ':' + h.nr]?.vardespel && !h.resultat && !h.struken && <span className="hc hc-skrall" title={`Analysen ger ${Math.round(bedMap[race.avd + ':' + h.nr].chans * 100)} % vinstchans. Oddset ${String(h.odds).replace('.', ',')} motsvarar ${Math.round(100 / h.odds)} %.`}>Värdespel</span>}
                           {h.resultat && !h.struken && <span className="hc hc-gron">Resultat: {h.resultat}</span>}
                           {f && <span className={'hc ' + (f.in ? 'hc-gron' : 'hc-rod')} title={'Jämfört med ' + klock(f.sedan) + ': ' + [f.odds && `odds ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}`, f.procent && `${atgSpel?.typ || ''} ${fmtProcent(f.procent.fran)} → ${fmtProcent(f.procent.nu)}`].filter(Boolean).join(' · ')}>{f.in ? '▲ Pengar in' : '▼ Pengar ut'}{f.odds ? ` ${fmtOdds(f.odds.fran)} → ${fmtOdds(f.odds.nu)}` : ''}</span>}
                           {nyKusk && <span className="hc hc-orange" title={`Förra starten ${forra.get(h.key).datum} på ${forra.get(h.key).bana}`}>⇄ Ny kusk (förut {forra.get(h.key).kusk})</span>}
@@ -482,7 +482,8 @@ export default function Omgang() {
                           {bd?.ord ? (
                             <div className="hrad-ut-bed">
                               <div className="hk2-ord-etikett">Bedömning</div>
-                              <div className="hrad-ut-ord">{bd.ord}{bd.skrall && <span className="hk2-skrall" style={{ margin: '0 0 0 8px', verticalAlign: 3 }}>Skrällarm</span>}</div>
+                              <div className="hrad-ut-ord">{bd.ord}{bd.vardespel && <span className="hk2-skrall" style={{ margin: '0 0 0 8px', verticalAlign: 3 }}>Värdespel</span>}</div>
+                              {bd.chans != null && <div className="hrad-ut-chans">Vinstchans <b>{Math.round(bd.chans * 100)} %</b>{h.odds > 1 && <> · oddset motsvarar {Math.round(100 / h.odds)} %</>}</div>}
                               <div className="hk2-skala">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= bd.niva ? 'p' : ''} />)}</div>
                               <p className="hrad-ut-text">{bd.text}</p>
                               <div className="hrad-ut-skal">

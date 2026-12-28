@@ -244,14 +244,16 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
           {b ? (
             <div className="hk2-bed">
               <div>
-                <div className="hk2-ord-etikett">Bedömning<Info t="Räknas fram av appen från formen, villkoren idag, klassen, årets facit och oddset. Dina egna rekar räknas inte in. Ingen garanti, men samma regler för alla hästar." /></div>
+                <div className="hk2-ord-etikett">Bedömning<Info t="En modell tränad på tusentals körda lopp räknar fram hästens vinstchans från oddset, formen, km-tider, skor, ålder, tillägg och prispengar. Dina egna rekar räknas inte in. Ingen garanti, men samma regler för alla hästar." /></div>
                 <div className="hk2-ord">{b.ord}</div>
-                {b.skrall && <div className="hk2-skrall" title="Låg spelprocent men hög bedömning">Skrällarm</div>}
+                {b.vardespel && <div className="hk2-skrall" title="Analysens chans är minst 20 % större än oddset säger">Värdespel</div>}
                 {b.plats && b.antal >= 3 && <div className={'hk2-topp' + (b.plats <= 3 ? ' m' + b.plats : '')}>{b.plats <= 3 && <i className={'medalj m' + b.plats}>{b.plats}</i>}{b.plats === 1 ? `Statistisk vinnare av ${b.antal} i loppet` : `Statistisk ${ordning(b.plats)} av ${b.antal} i loppet`}</div>}
                 <div className="hk2-skala">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= b.niva ? 'p' : ''} />)}</div>
                 <div className="hk2-skala-t"><span>liten chans</span><span>stor chans</span></div>
-                {b.spelprocent != null && (
-                  <div className="hk2-varde">Spelarna: <b>{String(Math.round(b.spelprocent * 10) / 10).replace('.', ',')} %</b> på {b.spel}{b.odds ? ` och odds ${oddsText(b.odds)}` : ''}. {b.varde === 'under' ? <>Bedömningen talar för att hästen är <b>underspelad</b>.</> : b.varde === 'over' ? <>Bedömningen talar för att hästen är <b>överspelad</b>.</> : 'Ungefär som bedömningen.'}</div>
+                {b.chans != null ? (
+                  <div className="hk2-varde">Vinstchans enligt analysen: <b>{Math.round(b.chans * 100)} %</b>.{b.odds > 1 && <> Oddset {oddsText(b.odds)} motsvarar {Math.round(100 / b.odds)} %.</>} {b.vardespel ? <>Analysen tror mer på hästen än spelarna: <b>värdespel</b>.</> : ''}</div>
+                ) : b.spelprocent != null && (
+                  <div className="hk2-varde">Spelarna: <b>{String(Math.round(b.spelprocent * 10) / 10).replace('.', ',')} %</b> på {b.spel}{b.odds ? ` och odds ${oddsText(b.odds)}` : ''}.</div>
                 )}
               </div>
               <div style={{ minWidth: 0 }}>
