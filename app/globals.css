@@ -836,11 +836,9 @@ html[data-tema="mork"] .hrad-d{color:#8d9993}
 .spel-kort.klar{opacity:.62}
 .spel-kort.on{background:#16352a;border-color:#16352a;color:#fff;opacity:1}
 .spel-kort.on .spel-bana,.spel-kort.on .spel-status{color:#cfe0d6}
-.spel-kort.on .spel-typ{background:#e8833a;color:#fff}
 .spel-klistra{align-self:center;background:none;border:0;color:#6b7871;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:6px 4px}
 html[data-tema="mork"] .dag-pil,html[data-tema="mork"] .dag-kalender,html[data-tema="mork"] .spel-kort{background:#1a211e;border-color:#2a322e;color:#e3e8e5}
 html[data-tema="mork"] .dag-kalender svg{stroke:#e3e8e5}
-html[data-tema="mork"] .spel-kort .spel-typ{background:#26302b;color:#a9d9bb}
 html[data-tema="mork"] .spel-kort.on{background:#7cc39a;border-color:#7cc39a;color:#0f1412}
 html[data-tema="mork"] .spel-kort.on .spel-bana,html[data-tema="mork"] .spel-kort.on .spel-status{color:#1f3a2c}
 @media (max-width:700px){
@@ -852,3 +850,12 @@ html[data-tema="mork"] .spel-kort.on .spel-bana,html[data-tema="mork"] .spel-kor
   .spel-rad::-webkit-scrollbar{display:none}
   .spel-kort{flex:0 0 auto}
 }
+
+/* Spelformer i ATG:s färger */
+.spel-kort .spel-typ{background:#6aaee0;color:#fff;font-style:italic}
+.spel-kort .spel-typ.typ-v75{background:#0b4f9c}
+.spel-kort .spel-typ.typ-v86,.spel-kort .spel-typ.typ-v85{background:#7b3a96}
+.spel-kort .spel-typ.typ-v64{background:#e2711d}
+.spel-kort .spel-typ.typ-v65{background:#c8102e}
+.spel-kort .spel-typ.typ-gs75{background:#1f8a3c}
+.spel-kort.on .spel-typ{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}

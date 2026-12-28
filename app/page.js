@@ -321,7 +321,7 @@ export default function Omgang() {
             return (
               <button key={s.id} type="button" className={'spel-kort' + (s.id === spelId ? ' on' : '') + (klar ? ' klar' : '')} onClick={() => setSpelId(s.id)}>
                 <span className="spel-tid">{s.start ? klock(s.start) : '–'}</span>
-                <span className="spel-typ">{s.typ}</span>
+                <span className={'spel-typ typ-' + String(s.typ || '').toLowerCase()}>{s.typ}</span>
                 <span className="spel-bana">{s.bana}</span>
                 {(klar || pagar) && <span className={'spel-status' + (pagar ? ' pagar' : '')}>{klar ? 'Klar' : 'Pågår'}</span>}
               </button>
