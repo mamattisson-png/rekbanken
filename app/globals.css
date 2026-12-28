@@ -810,3 +810,45 @@ html[data-tema="mork"] .hk2-skal p .hk2-d{color:#a9b4ae}
 html[data-tema="mork"] .hrad-nyckel{color:#a9b4ae}
 .hrad-d{color:#6b7871;font-size:13px;margin:0 4px}
 html[data-tema="mork"] .hrad-d{color:#8d9993}
+
+/* Omgång: dagen högst upp och dagens spel som kort efter starttid */
+.omg-topp{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.dag-val{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dag-namn{display:flex;flex-direction:column;min-width:150px}
+.dag-namn h1{margin:0;line-height:1.05}
+.dag-namn .muted{font-size:14px;margin-top:2px}
+.dag-pil{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 3px}
+.dag-pil:hover{background:#f4f2ec}
+.dag-snabb{display:flex;align-items:center;gap:6px;margin-left:6px}
+.chip.liten{padding:6px 12px;font-size:13.5px}
+.dag-kalender{position:relative;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;margin:0}
+.dag-kalender svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round}
+.dag-kalender input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;padding:0;border:0}
+.dag-kalender input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.spel-rad{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:18px}
+.spel-kort{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:10px;row-gap:1px;align-items:baseline;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 14px 10px;cursor:pointer;color:var(--ink);min-width:132px;position:relative}
+.spel-kort:hover{border-color:#b9c4bd}
+.spel-kort .spel-tid{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;grid-row:1}
+.spel-kort .spel-typ{font-size:12px;font-weight:800;letter-spacing:.04em;background:#eef3ef;color:#16352a;border-radius:6px;padding:2px 7px;grid-row:1;justify-self:start}
+.spel-kort .spel-bana{grid-column:1/3;grid-row:2;font-size:13.5px;color:#56625c}
+.spel-kort .spel-status{position:absolute;top:8px;right:10px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7a8a82}
+.spel-kort .spel-status.pagar{color:#c0392b}
+.spel-kort.klar{opacity:.62}
+.spel-kort.on{background:#16352a;border-color:#16352a;color:#fff;opacity:1}
+.spel-kort.on .spel-bana,.spel-kort.on .spel-status{color:#cfe0d6}
+.spel-kort.on .spel-typ{background:#e8833a;color:#fff}
+.spel-klistra{align-self:center;background:none;border:0;color:#6b7871;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:6px 4px}
+html[data-tema="mork"] .dag-pil,html[data-tema="mork"] .dag-kalender,html[data-tema="mork"] .spel-kort{background:#1a211e;border-color:#2a322e;color:#e3e8e5}
+html[data-tema="mork"] .dag-kalender svg{stroke:#e3e8e5}
+html[data-tema="mork"] .spel-kort .spel-typ{background:#26302b;color:#a9d9bb}
+html[data-tema="mork"] .spel-kort.on{background:#7cc39a;border-color:#7cc39a;color:#0f1412}
+html[data-tema="mork"] .spel-kort.on .spel-bana,html[data-tema="mork"] .spel-kort.on .spel-status{color:#1f3a2c}
+@media (max-width:700px){
+  .omg-topp{align-items:flex-start}
+  .dag-val{width:100%}
+  .dag-namn{flex:0 1 auto;min-width:0}
+  .dag-snabb{width:100%;margin-left:0}
+  .spel-rad{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-20px;margin-right:-20px;padding:0 20px}
+  .spel-rad::-webkit-scrollbar{display:none}
+  .spel-kort{flex:0 0 auto}
+}

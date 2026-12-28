@@ -64,6 +64,20 @@ function fromAtg(spel) {
   }));
 }
 
+// Dagväljaren: flytta ett datum, och rubriker som Idag / Imorgon / Lördag
+function flyttaDag(d, n) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('sv-SE'); }
+function idagStr() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' }); }
+function dagRubrik(d) {
+  const skillnad = Math.round((new Date(d + 'T12:00:00') - new Date(idagStr() + 'T12:00:00')) / 864e5);
+  if (skillnad === 0) return 'Idag'; if (skillnad === 1) return 'Imorgon'; if (skillnad === -1) return 'Igår';
+  const v = new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'long' }); return v.charAt(0).toUpperCase() + v.slice(1);
+}
+function datumRad(d) {
+  const x = new Date(d + 'T12:00:00');
+  const s = x.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+  return x.getFullYear() !== new Date().getFullYear() ? s + ' ' + x.getFullYear() : s;
+}
+
 export default function Omgang() {
   const [mode, setMode] = useState('atg');
   const [date, setDate] = useState(idag());
@@ -273,43 +287,51 @@ export default function Omgang() {
 
   return (
     <main style={{ maxWidth: 1340 }}>
-      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <div>
-          <div className="eyebrow">Inför omgången</div>
-          <h1>Dina rekar i loppen</h1>
+      {/* Dag högst upp: pilar och snabbval, kalendern för andra datum */}
+      <div className="omg-topp">
+        <div className="dag-val">
+          <button type="button" className="dag-pil" aria-label="Föregående dag" onClick={() => setDate(flyttaDag(date, -1))}>‹</button>
+          <div className="dag-namn">
+            <h1>{dagRubrik(date)}</h1>
+            <span className="muted">{datumRad(date)}</span>
+          </div>
+          <button type="button" className="dag-pil" aria-label="Nästa dag" onClick={() => setDate(flyttaDag(date, 1))}>›</button>
+          <div className="dag-snabb">
+            {[-1, 0, 1].map((d) => { const v = flyttaDag(idagStr(), d); return <button key={d} type="button" className={'chip liten' + (date === v ? ' on' : '')} onClick={() => setDate(v)}>{d === -1 ? 'Igår' : d === 0 ? 'Idag' : 'Imorgon'}</button>; })}
+            <label className="dag-kalender" title="Välj datum">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
+              <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Välj datum" />
+            </label>
+          </div>
         </div>
         <div className="flex omg-knappar">
           {mode === 'atg' && spelId && <Nedrakning start={(spelLista || []).find((x) => x.id === spelId)?.start || atgSpel?.lopp?.[0]?.start} />}
-          {races.length > 0 && <span className="card omg-antal" style={{ padding: '10px 16px', fontSize: 14 }}><b>{withRek}</b> av {keys.length} hästar har rekar</span>}
           <Link href={spelId ? `/lordag?date=${date}&game=${encodeURIComponent(spelId)}` : '/lordag'} className="btn alt">📱 Lördagsläge</Link>
           {spelId && <Link href={`/system?date=${date}&game=${encodeURIComponent(spelId)}`} className="btn alt">Bygg system</Link>}
           <Link href="/ny" className="btn orange">+ Ny rek</Link>
         </div>
       </div>
 
-      <div className="flex" style={{ marginTop: 20 }}>
-        <button className={'chip' + (mode === 'atg' ? ' on' : '')} onClick={() => setMode('atg')}>Hämta från ATG</button>
-        <button className={'chip' + (mode === 'paste' ? ' on' : '')} onClick={() => setMode('paste')}>Klistra in startlista</button>
-      </div>
-
       {mode === 'atg' && (
-        <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
-          <label style={{ width: 180 }}>Dag<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-          <div style={{ flex: '1 1 300px' }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#3d4a44', marginBottom: 6 }}>Spel</div>
-            {spelLista === null && <div className="muted">Hämtar dagens spel…</div>}
-            {spelLista && spelLista.length === 0 && !fel && <div className="muted">Inga spel hittades den dagen.</div>}
-            <div className="flex">
-              {(spelLista || []).map((s) => (
-                <button key={s.id} className={'chip' + (s.id === spelId ? ' on' : '')} onClick={() => setSpelId(s.id)}>
-                  {s.typ} {s.bana}{s.start ? ' ' + klock(s.start) : ''}
-                </button>
-              ))}
-            </div>
-          </div>
+        <section className="spel-rad">
+          {spelLista === null && <div className="muted">Hämtar dagens spel…</div>}
+          {spelLista && spelLista.length === 0 && !fel && <div className="muted">Inga spel den här dagen.</div>}
+          {[...(spelLista || [])].sort((a, b) => String(a.start || '').localeCompare(String(b.start || ''))).map((s) => {
+            const klar = s.status === 'results', pagar = s.status === 'ongoing';
+            return (
+              <button key={s.id} type="button" className={'spel-kort' + (s.id === spelId ? ' on' : '') + (klar ? ' klar' : '')} onClick={() => setSpelId(s.id)}>
+                <span className="spel-tid">{s.start ? klock(s.start) : '–'}</span>
+                <span className="spel-typ">{s.typ}</span>
+                <span className="spel-bana">{s.bana}</span>
+                {(klar || pagar) && <span className={'spel-status' + (pagar ? ' pagar' : '')}>{klar ? 'Klar' : 'Pågår'}</span>}
+              </button>
+            );
+          })}
+          <button type="button" className="spel-klistra" onClick={() => setMode('paste')}>Klistra in startlista</button>
           {fel && <div className="msg err" style={{ width: '100%' }}>{fel}</div>}
         </section>
       )}
+      {mode === 'paste' && <button type="button" className="spel-klistra" style={{ marginTop: 14 }} onClick={() => setMode('atg')}>‹ Tillbaka till ATG:s startlistor</button>}
 
       {mode === 'paste' && editing && (
         <section className="card pad" style={{ marginTop: 16 }}>
