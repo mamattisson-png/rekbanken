@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Tillbaka from '@/components/Tillbaka';
-import { exporteraTestdata } from '@/lib/analysTest';
+import { exporteraTestdata, testaNyaLopp } from '@/lib/analysTest';
 import { MODELL } from '@/lib/modell';
 
 const datumText = (d) => new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -13,6 +13,18 @@ export default function OmAnalysen() {
   const [kor, setKor] = useState(false);
   const [fel, setFel] = useState('');
   const [klart, setKlart] = useState('');
+  const [test, setTest] = useState(null);
+  const [testar, setTestar] = useState(false);
+  const [testSteg, setTestSteg] = useState('');
+  const [testFel, setTestFel] = useState('');
+
+  async function testa() {
+    setTestar(true); setTestFel(''); setTest(null);
+    try { setTest(await testaNyaLopp(setTestSteg)); } catch (e) { setTestFel(e.message || 'Något gick fel'); }
+    setTestar(false); setTestSteg('');
+  }
+  const pct = (g) => (g.antal ? (Math.round((g.vinst / g.antal) * 1000) / 10).toLocaleString('sv-SE', { minimumFractionDigits: 1 }) + ' %' : '–');
+  const kr = (g) => (g.antal ? (g.tillbaka / g.antal).toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr' : '–');
 
   async function laddaNer() {
     setKor(true); setFel(''); setKlart('');
@@ -58,6 +70,27 @@ export default function OmAnalysen() {
           <b>Värdespel</b> är hästar där analysens chans är minst 20 % större än oddset säger. I testet gav 1 kr på varje värdespel 1,32 kr tillbaka på 429 spel. Med 90 % säkerhet ligger det sanna värdet mellan 1,04 och 1,62 kr,
           alltså troligen över 1 kr. Testet använder slutoddset; oddset före start ger troligen lite sämre utfall. Facit på Uppföljning räknar värdespelen från och med nu, så efter några månader vet vi mer.
         </div>
+      </section>
+
+      <section className="card pad" style={{ marginTop: 16 }}>
+        <div className="hk2-kh"><h3>Testa på nya lopp</h3>{test?.lopp > 0 && <span>{test.lopp.toLocaleString('sv-SE')} lopp, {datumText(test.fran)} – {datumText(test.till)}</span>}</div>
+        <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>Kör analysen på alla lopp i travdatabasen som körts efter att den tränades. Den har aldrig sett de loppen, så det visar hur bra den är på riktigt.</p>
+        {!test && <button className="btn alt" onClick={testa} disabled={testar}>{testar ? 'Testar …' : 'Testa på nya lopp'}</button>}
+        {testar && <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>{testSteg || 'Startar …'}</div>}
+        {testFel && <div style={{ color: '#8b1d1d', fontSize: 14, marginTop: 8 }}>{testFel}</div>}
+        {test && test.lopp === 0 && <div className="muted" style={{ fontSize: 14 }}>Inga körda lopp sedan {datumText(test.fran)} ännu. Prova igen om några dagar.</div>}
+        {test?.lopp > 0 && (<>
+          <div className="at-tab v" style={{ gridTemplateColumns: 'minmax(0,1.6fr) repeat(3,minmax(0,1fr))', maxWidth: 'none' }}>
+            <div className="h" /><div className="h r">Spel</div><div className="h r">Hittade vinnaren</div><div className="h r">1 kr gav</div>
+            <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">{test.fav.antal}</div><div className="r">{pct(test.fav)}</div><div className="r">{kr(test.fav)}</div></div>
+            <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">{test.stat.antal}</div><div className="r">{pct(test.stat)}</div><div className="r">{kr(test.stat)}</div></div>
+            <div className="at-rad ny"><div>Värdespel</div><div className="r">{test.varde.antal}</div><div className="r">{pct(test.varde)}</div><div className="r">{kr(test.varde)}</div></div>
+          </div>
+          <div className="at-not">{test.varde.antal < 200
+            ? <>Med {test.varde.antal} värdespel är siffran för värdespelen mycket osäker: några enstaka långskott som vinner eller förlorar flyttar den mycket. Först runt 300–400 spel börjar den säga något. Testet använder slutoddset.</>
+            : <>Testet använder slutoddset; oddset före start ger troligen lite sämre utfall.</>}</div>
+          <button className="btn alt" onClick={testa} disabled={testar} style={{ marginTop: 10 }}>{testar ? 'Testar …' : 'Testa igen'}</button>
+        </>)}
       </section>
 
       <section className="card pad" style={{ marginTop: 16 }}>
