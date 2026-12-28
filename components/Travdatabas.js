@@ -16,9 +16,9 @@ export default function Travdatabas() {
   const [ar, setAr] = useState(() => { try { return Number(localStorage.getItem('travdata-ar')) || 3; } catch { return 3; } });
   const antal = ar === 3 ? DAGAR_BAKAT : ar * 365;
   const valjAr = (n) => { setAr(n); try { localStorage.setItem('travdata-ar', String(n)); } catch {} };
-  // Ungefär 0,85 kB per start i databasen, med index (318 MB för de tre första åren)
+  // Ungefär 0,67 kB per start i databasen, med index (318 MB för 473 000 starter, tre år)
   const perDag = st?.dagar ? st.starter / st.dagar : 500;
-  const extraMB = Math.max(0, Math.round(((antal - (st?.dagar || 0)) * perDag * 0.85) / 1000));
+  const extraMB = Math.max(0, Math.round(((antal - (st?.dagar || 0)) * perDag * 0.67) / 1000));
 
   const uppdatera = () => hamtaStatus().then(setSt);
   useEffect(() => { uppdatera(); }, []);
@@ -76,7 +76,7 @@ export default function Travdatabas() {
         <span>Hur långt bakåt</span>
         {[3, 4, 5].map((n) => <button key={n} type="button" className={'chip' + (ar === n ? ' on' : '')} onClick={() => valjAr(n)} disabled={kor}>{n} år</button>)}
       </div>
-      {ar > 3 && <div className="msg" style={{ margin: '0 0 12px', fontSize: 13 }}>{ar} år tar ungefär {tal(extraMB)} MB till i databasen. Gratisnivån i Supabase har 500 MB, och blir den full slutar Rekbanken spara, även dina rekar. Kontrollera Database size under Usage i Supabase innan du hämtar.</div>}
+      {ar > 3 && <div className="msg err" style={{ margin: '0 0 12px', fontSize: 13 }}>{ar} år tar ungefär {tal(extraMB)} MB till i databasen. Gratisnivån i Supabase har 500 MB, och blir den full slutar Rekbanken spara, även dina rekar. Kontrollera Database size under Usage i Supabase innan du hämtar.</div>}
       <div className="flex">
         <button className="btn" onClick={start} disabled={kor || st === null}>{kor ? 'Hämtar…' : st?.dagar && st.dagar < antal ? `Hämta saknade dagar (${ar} år)` : st?.dagar ? 'Hämta saknade dagar' : `Hämta de senaste ${ar} åren`}</button>
         {kor && <button className="btn alt" onClick={() => (stopp.current = true)}>Pausa</button>}
