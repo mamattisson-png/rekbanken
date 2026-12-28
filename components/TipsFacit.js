@@ -5,45 +5,59 @@ import { bedomningFacit } from '@/lib/bedomningLogg';
 
 const pr = (a, b) => (b ? Math.round((a / b) * 100) + ' %' : '–');
 const kr = (x) => (x ?? 0).toFixed(2).replace('.', ',') + ' kr';
-const ROLL = { spik: 'Spikar', skrall: 'Skrällar', drag: 'Drag' };
 
-// Hur ofta tipsarna har rätt, med analysen som jämförelse
+// En ruta: andel som vann stort, antal och vad 1 kr gav under
+function Ruta({ g }) {
+  if (!g?.antal) return <div className="tf-c tom">–</div>;
+  return (
+    <div className="tf-c">
+      <b>{pr(g.vann, g.antal)}</b>
+      <span>{g.antal} st · {kr(g.aterbetalning)}</span>
+    </div>
+  );
+}
+
+// Hur ofta tipsarna har rätt: en rad per tipsare, med analysen överst som jämförelse
 export default function TipsFacit() {
   const [f, setF] = useState(null);
   const [a, setA] = useState(null);
+  const [alla, setAlla] = useState(false);
   useEffect(() => {
     tipsFacit().then(setF).catch(() => setF({ fel: true }));
     bedomningFacit().then(setA).catch(() => {});
   }, []);
   if (!f) return null;
-  const roller = ['spik', 'skrall', 'drag'].filter((r) => f.rader?.some((x) => x.roll === r));
+  const visas = alla ? f.rader : f.rader?.slice(0, 8);
   return (
     <section className="card pad bf" style={{ marginTop: 16 }}>
       <div className="hk2-kh"><h3>Tipsarnas facit</h3><span>{f.fel ? '' : `${f.antal || 0} tippade hästar med resultat`}</span></div>
       {f.fel ? (
         <div className="muted" style={{ fontSize: 14 }}>Tabellen tips_hastar finns inte ännu. Kör supabase/tips_hastar.sql i Supabase.</div>
       ) : !f.rader.length ? (
-        <div className="muted" style={{ fontSize: 14 }}>Appen läser tipsen och noterar vilka hästar som tippas som spik, skräll eller drag. Facit visas här när de första loppen är körda och resultaten finns i travdatabasen.</div>
+        <div className="muted" style={{ fontSize: 14 }}>Appen läser tipsen och noterar vilka hästar som tippas. Facit visas här när de första loppen är körda och resultaten finns i travdatabasen.</div>
       ) : (
         <>
-          {roller.map((r) => (
-            <div key={r} style={{ marginTop: 10 }}>
-              <div className="tf-roll">{ROLL[r]}</div>
-              <div className="at-tab tf">
-                <div className="h">Källa</div><div className="h r">Antal</div><div className="h r">Vann</div><div className="h r">Topp 3</div><div className="h r">1 kr gav</div>
-                {f.rader.filter((x) => x.roll === r).map((x) => (
-                  <div key={x.kalla} className="at-rad"><div>{x.kalla}</div><div className="r">{x.antal}</div><div className="r">{pr(x.vann, x.antal)}</div><div className="r">{pr(x.topp3, x.antal)}</div><div className="r">{kr(x.aterbetalning)}</div></div>
-                ))}
-                {r === 'spik' && a?.vinnare?.antal > 0 && (
-                  <div className="at-rad ny"><div>Analysen: statistisk vinnare</div><div className="r">{a.vinnare.antal}</div><div className="r">{pr(a.vinnare.vinst, a.vinnare.antal)}</div><div className="r">{pr(a.vinnare.topp3, a.vinnare.antal)}</div><div className="r">{kr(a.vinnare.aterbetalning)}</div></div>
-                )}
-                {r === 'skrall' && a?.vardespel?.antal > 0 && (
-                  <div className="at-rad ny"><div>Analysen: värdespel</div><div className="r">{a.vardespel.antal}</div><div className="r">{pr(a.vardespel.vinst, a.vardespel.antal)}</div><div className="r">{pr(a.vardespel.topp3, a.vardespel.antal)}</div><div className="r">{kr(a.vardespel.aterbetalning)}</div></div>
-                )}
+          <div className="tf-tab">
+            <div className="tf-h">Tipsare</div><div className="tf-h r">Spikar</div><div className="tf-h r">Skrällar</div><div className="tf-h r">Alla tippade</div>
+            {a?.vinnare?.antal > 0 && (
+              <div className="tf-rad ny">
+                <div className="tf-namn">Analysen<small>statistisk vinnare · värdespel</small></div>
+                <Ruta g={{ ...a.vinnare }} /><Ruta g={{ ...a.vardespel }} /><div className="tf-c tom">–</div>
               </div>
-            </div>
-          ))}
-          <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>Rollen läses ut från orden runt hästnamnet i tipset (spik, skräll, drag) och kan ibland bli fel. 1 kr gav räknas på slutoddset. Få spel säger lite: vänta tills det finns minst ett hundratal per rad.</div>
+            )}
+            {visas.map((x) => (
+              <div key={x.kalla} className="tf-rad">
+                <div className="tf-namn">{x.kalla}</div>
+                <Ruta g={x.spik} /><Ruta g={x.skrall} /><Ruta g={x.alla} />
+              </div>
+            ))}
+          </div>
+          {f.rader.length > 8 && <button className="chip" style={{ marginTop: 10 }} onClick={() => setAlla(!alla)}>{alla ? 'Visa färre' : `Visa alla ${f.rader.length} tipsare`}</button>}
+          <div className="muted" style={{ fontSize: 12, marginTop: 10, lineHeight: 1.5 }}>
+            Den stora siffran är hur ofta hästen vann. Under står antal hästar och vad 1 kr på var och en hade gett (på slutoddset).
+            Alla tippade = alla hästar tipsaren lyfte fram, även de som inte kallades spik eller skräll. Rollen läses ut från orden runt hästnamnet och kan ibland bli fel.
+            Få spel säger lite: vänta tills det finns ett hundratal per ruta.
+          </div>
         </>
       )}
     </section>
