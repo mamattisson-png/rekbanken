@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { mall, tillState, andraIText, rankOrdning, placeraIOrdning, tolka } from '@/lib/anteckning';
 import { betygFor, fmtProcent } from '@/lib/rek';
 import { sparaAnteckning } from '@/lib/sparaAnteckning';
+import { TIPS_GRANS } from '@/components/OmgangInsikter';
 import { useDragRank } from '@/lib/dragRank';
 
 // Rankningen för en avdelning på Omgång – samma som panelen i Ny rek, och sparas automatiskt
@@ -63,6 +64,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
 
   // Panelen kan visa en annan avdelning än startlistan bredvid; den följer med när du byter avdelning i listan
   const [visa, setVisa] = useState(avd);
+  const [allaEj, setAllaEj] = useState(false);
   useEffect(() => { setVisa(avd); }, [avd, spel?.id]);
   const lopp = spel?.lopp?.[visa] || spel?.lopp?.[avd];
   const st = useMemo(() => (spel && text !== null ? tillState(text, spel) : null), [spel, text]);
@@ -234,10 +236,28 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
             </div>
           );
         })}
+        {(() => {
+          // Hästar du tror mer på än spelarna: i den här avdelningen, och hur många i övriga
+          const kord = (l) => l.hastar.some((h) => h.resultat && !h.struken);
+          const tror = (l) => kord(l) ? [] : l.hastar.filter((h) => !h.struken && h.spelprocent != null && (procent[l.avd + ':' + h.nr] || 0) - h.spelprocent >= TIPS_GRANS)
+            .map((h) => ({ h, p: procent[l.avd + ':' + h.nr], v: Math.round(procent[l.avd + ':' + h.nr] - h.spelprocent) })).sort((a, b) => b.v - a.v);
+          const har = tror(lopp);
+          const andra = spel.lopp.map((l, i) => ({ l, i, n: tror(l).length })).filter((x) => x.l !== lopp && x.n);
+          if (!har.length && !andra.length) return null;
+          return (
+            <div className="rk-tror">
+              <div className="rk-tror-h"><span className="rk-tror-ikon">↗</span>{har.length ? `Du tror mer på ${har.length} ${har.length === 1 ? 'häst' : 'hästar'} än spelet` : 'Du tror mer än spelet i andra avdelningar'}</div>
+              {har.map(({ h, p, v }) => (
+                <div key={h.nr} className="rk-tror-r"><b>{h.nr} {h.name}</b><span>din {p} % · spelad {fmtProcent(h.spelprocent)}</span><i>+{v}</i></div>
+              ))}
+              {andra.length > 0 && <div className="rk-tror-andra">Även i {andra.map((x, k) => <button key={x.i} type="button" onClick={() => setVisa(x.i)}>{x.l.titel.replace(/^.*-/, 'avd ')} ({x.n}){k < andra.length - 1 ? ',' : ''}</button>)}</div>}
+            </div>
+          );
+        })()}
         {ejRankade.length > 0 && (
           <div style={{ marginTop: 10 }} data-zon="ej">
-            <div className="muted" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', padding: '0 4px 4px' }}>Ej rankade</div>
-            {ejRankade.map((h) => (
+            <div className="muted" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', padding: '0 4px 4px' }}>Ej rankade <span className="rk-antal">{ejRankade.length}</span></div>
+            {(allaEj || ejRankade.length <= 4 ? ejRankade : [...ejRankade].sort((a, b) => (b.spelprocent || 0) - (a.spelprocent || 0)).slice(0, 3)).map((h) => (
               <div key={h.nr} data-rad={h.nr} {...(last ? {} : drag.rad(h.nr))} className="rankrad rank-rad" style={{ borderTop: '1px solid #f1efe8', opacity: drag.dras?.nr === h.nr ? 0.25 : 1 }}>
                 {!last && <span aria-hidden="true" className="r-grepp">⋮⋮</span>}
                 <span className="r-nr">{h.nr}</span>
@@ -248,6 +268,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
                 {['A', 'B', 'C'].map((g) => <button key={g} className="rankgrupp" onClick={() => placera(h.nr, g, null)} disabled={!!last} aria-label={`Lägg ${h.name} i ${g}`}>{g}</button>)}
               </div>
             ))}
+            {ejRankade.length > 4 && <button type="button" className="rk-visa-alla" onClick={() => setAllaEj(!allaEj)}>{allaEj ? 'Visa färre' : `Visa alla ${ejRankade.length}`}</button>}
           </div>
         )}
         {strukna.length > 0 && (

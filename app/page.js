@@ -283,6 +283,9 @@ export default function Omgang() {
   }, [keys, date, mode]);
 
   const withRek = keys.filter((k) => reks[k]?.length).length;
+  const [visaKlara, setVisaKlara] = useState(false);
+  const [visaStrukna, setVisaStrukna] = useState(false);
+  useEffect(() => { setVisaKlara(false); }, [date]);
   const race = races[sel];
 
   return (
@@ -296,19 +299,22 @@ export default function Omgang() {
             <span className="muted">{datumRad(date)}</span>
           </div>
           <button type="button" className="dag-pil" aria-label="Nästa dag" onClick={() => setDate(flyttaDag(date, 1))}>›</button>
-          <div className="dag-snabb">
-            {[-1, 0, 1].map((d) => { const v = flyttaDag(idagStr(), d); return <button key={d} type="button" className={'chip liten' + (date === v ? ' on' : '')} onClick={() => setDate(v)}>{d === -1 ? 'Igår' : d === 0 ? 'Idag' : 'Imorgon'}</button>; })}
-            <label className="dag-kalender" title="Välj datum">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
-              <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Välj datum" />
-            </label>
-          </div>
         </div>
         <div className="flex omg-knappar">
-          {mode === 'atg' && spelId && <Nedrakning start={(spelLista || []).find((x) => x.id === spelId)?.start || atgSpel?.lopp?.[0]?.start} />}
-          <Link href={spelId ? `/lordag?date=${date}&game=${encodeURIComponent(spelId)}` : '/lordag'} className="btn alt">📱 Lördagsläge</Link>
           {spelId && <Link href={`/system?date=${date}&game=${encodeURIComponent(spelId)}`} className="btn alt">Bygg system</Link>}
           <Link href="/ny" className="btn orange">+ Ny rek</Link>
+          <details className="omg-mer">
+            <summary className="btn alt" aria-label="Fler val">⋯</summary>
+            <div className="omg-mer-meny">
+              <label className="omg-mer-rad">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
+                Välj datum
+                <input type="date" value={date} onChange={(e) => { if (e.target.value) { setDate(e.target.value); e.target.closest('details')?.removeAttribute('open'); } }} aria-label="Välj datum" />
+              </label>
+              {date !== idagStr() && <button type="button" className="omg-mer-rad" onClick={(e) => { setDate(idagStr()); e.currentTarget.closest('details')?.removeAttribute('open'); }}>↺ Till idag</button>}
+              <Link className="omg-mer-rad" href={spelId ? `/lordag?date=${date}&game=${encodeURIComponent(spelId)}` : '/lordag'}>📱 Lördagsläge</Link>
+            </div>
+          </details>
         </div>
       </div>
 
@@ -316,7 +322,11 @@ export default function Omgang() {
         <section className="spel-rad">
           {spelLista === null && <div className="muted">Hämtar dagens spel…</div>}
           {spelLista && spelLista.length === 0 && !fel && <div className="muted">Inga spel den här dagen.</div>}
-          {[...(spelLista || [])].sort((a, b) => String(a.start || '').localeCompare(String(b.start || ''))).map((s) => {
+          {(() => {
+            const n = (spelLista || []).filter((s) => s.status === 'results' && s.id !== spelId).length;
+            return n > 1 && !visaKlara ? <button type="button" className="spel-kort spel-klara" onClick={() => setVisaKlara(true)}>{n} klara ›</button> : null;
+          })()}
+          {[...(spelLista || [])].sort((a, b) => String(a.start || '').localeCompare(String(b.start || ''))).filter((s) => visaKlara || s.id === spelId || s.status !== 'results' || (spelLista || []).filter((x) => x.status === 'results' && x.id !== spelId).length < 2).map((s) => {
             const klar = s.status === 'results', pagar = s.status === 'ongoing';
             return (
               <button key={s.id} type="button" className={'spel-kort' + (s.id === spelId ? ' on' : '') + (klar ? ' klar' : '')} onClick={() => setSpelId(s.id)}>
@@ -350,7 +360,7 @@ export default function Omgang() {
 
       <div className="brickrad" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
         <Bevakningar />
-        {mode === 'atg' && atgSpel && <OmgangInsikter spel={atgSpel} date={date} onValjAvd={setSel} />}
+        {mode === 'atg' && atgSpel && <OmgangInsikter spel={atgSpel} date={date} onValjAvd={setSel} utanTips />}
       </div>
 
       {races.length > 0 && (
@@ -371,14 +381,21 @@ export default function Omgang() {
               </div>
             );
           })()}
-          <div ref={avdRadRef} className="flex avdrad avd-fast" style={{ margin: '24px 0 16px' }}>
+          {mode === 'atg' && atgSpel && (
+            <div className="spel-huvud">
+              <h2>{atgSpel.typ} {(spelLista || []).find((x) => x.id === spelId)?.bana || race?.bana || ''}</h2>
+              <span className="muted">{races.length} {races.length === 1 ? 'lopp' : 'avdelningar'}{withRek ? ` · ${withRek} hästar med rekar` : ''}</span>
+              <span className="spel-huvud-stopp"><Nedrakning start={(spelLista || []).find((x) => x.id === spelId)?.start || atgSpel?.lopp?.[0]?.start} /></span>
+            </div>
+          )}
+          <div ref={avdRadRef} className={'flex avdrad avd-fast' + (mode === 'atg' && atgSpel ? ' avd-flikar' : '')} style={{ margin: mode === 'atg' && atgSpel ? '0 0 16px' : '24px 0 16px' }}>
             {races.map((r, i) => {
               const n = r.horses.filter((h) => reks[h.key]?.length).length;
               const lg = mode === 'atg' ? lagen[i] : null;
               return (
                 <button key={i} className={'chip' + (i === sel ? ' on' : '') + (lg?.lage === 'pagar' ? ' chip-live' : '')} onClick={() => bytAvd(i)}>
                   {lg?.lage === 'pagar' && <span className="live-prick" />}
-                  {r.title}{lg?.lage === 'kord' ? ` ✓${lg.vinnare ? ' ' + lg.vinnare.nr + ' vann' : ''}` : lg?.lage === 'pagar' ? ' · pågår' : ''}{n ? ` · ${n} med rekar` : ''}
+                  {r.title}{lg?.lage === 'kord' ? ` ✓${lg.vinnare ? ' ' + lg.vinnare.nr + ' vann' : ''}` : lg?.lage === 'pagar' ? ' · pågår' : ''}{n ? <span className="avd-rek"> · {n} med rekar</span> : ''}
                 </button>
               );
             })}
@@ -417,7 +434,7 @@ export default function Omgang() {
                   </div>
                 );
               })()}
-              {race.horses.map((h) => {
+              {[...race.horses].sort((a, b) => (a.struken ? 1 : 0) - (b.struken ? 1 : 0)).filter((h) => !h.struken || visaStrukna).map((h) => {
                 const alla = reks[h.key] || [];
                 const list = alla.filter((r) => !r.forfattare);
                 const andras = alla.filter((r) => r.forfattare);
@@ -447,7 +464,7 @@ export default function Omgang() {
                         </div>
                         <div className="hrad-rad2">
                           {h.info && <span>{h.info}</span>}
-                          {h.oddsInfo && <b className="hrad-odds">{h.oddsInfo}</b>}
+
                         </div>
                         <div className="hrad-chips">
                           {h.struken && <span className="hc hc-rod">Struken</span>}
@@ -469,7 +486,7 @@ export default function Omgang() {
                         {(() => {
                           // Visa senaste reken som har text; rekar som bara är en rankning (betyg och plats) hoppas över
                           const visa = list.find((r) => r.comment?.trim()) || null;
-                          if (!visa) return <div className="muted hrad-tom">{list.length ? 'Ingen rek med text ännu' : andras.length ? 'Inga egna rekar' : 'Inga rekar om hästen ännu'}</div>;
+                          if (!visa) return null;
                           const idagsLopp = visa.race_date === date;
                           const fler = list.filter((r) => r.comment?.trim()).length - 1;
                           return (
@@ -489,6 +506,12 @@ export default function Omgang() {
                           </div>
                         )}
                       </div>
+                      {!h.struken && (h.odds || h.spelprocent != null) && (
+                        <div className="hrad-tal">
+                          <b title="Vinnarodds">{h.odds ? fmtOdds(h.odds) : '–'}</b>
+                          <span title={(atgSpel?.typ || '') + ' spelprocent'}>{h.spelprocent != null ? fmtProcent(h.spelprocent) : ''}</span>
+                        </div>
+                      )}
                       <div className="hrad-ikoner">
                         <button className={'hi hi-stj' + (bev ? ' on' : '')} title={bev ? 'Sluta bevaka' : 'Bevaka hästen'} aria-label={bev ? 'Sluta bevaka' : 'Bevaka hästen'} onClick={() => vaxlaBevaka(h)}>
                           <svg viewBox="0 0 24 24" fill={bev ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>
@@ -553,6 +576,7 @@ export default function Omgang() {
                   </div>
                 );
               })}
+              {race.horses.some((h) => h.struken) && <button type="button" className="hrad-strukna" onClick={() => setVisaStrukna(!visaStrukna)}>{visaStrukna ? 'Dölj strukna' : `${race.horses.filter((h) => h.struken).length} ${race.horses.filter((h) => h.struken).length === 1 ? 'struken' : 'strukna'} ›`}</button>}
             </section>
             {mode === 'atg' && atgSpel && <div className="rp-sida" style={{ flex: '0 0 420px', alignSelf: 'stretch' }}><RankPanel spel={atgSpel} avd={sel} date={date} bana={(spelLista || []).find((x) => x.id === spelId)?.bana} /></div>}
             </div>

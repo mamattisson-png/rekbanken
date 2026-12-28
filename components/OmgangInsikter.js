@@ -16,7 +16,7 @@ const platsText = (r) => (plats(r) ? plats(r) + (plats(r) <= 2 ? ':a' : ':e') : 
 // Två rutor överst på Omgång:
 // 1) Tips när du tror mer än spelarna (lopp som inte är körda)
 // 2) Sammanfattning efter loppen (avdelningar med resultat)
-export default function OmgangInsikter({ spel, date, onValjAvd }) {
+export default function OmgangInsikter({ spel, date, onValjAvd, utanTips = false }) {
   const [ant, setAnt] = useState(undefined);
   const [visaAlla, setVisaAlla] = useState(false);
   const [oppen, setOppen] = useState(null); // 'tips' | 'gick'
@@ -70,7 +70,7 @@ export default function OmgangInsikter({ spel, date, onValjAvd }) {
   const vaxla = (k) => setOppen(oppen === k ? null : k);
   return (
     <>
-      {tips.length > 0 && (
+      {!utanTips && tips.length > 0 && (
         <button className={'bricka' + (oppen === 'tips' ? ' on' : '')} onClick={() => vaxla('tips')} aria-expanded={oppen === 'tips'}>
           <span style={{ color: oppen === 'tips' ? '#a7e3bb' : '#1f7a45' }}>＋</span> {tips.length} {tips.length === 1 ? 'häst' : 'hästar'} du tror mer på <span className="pil">{oppen === 'tips' ? '▲' : '▼'}</span>
         </button>
