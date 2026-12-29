@@ -144,10 +144,28 @@ const RikText = forwardRef(function RikText({ value, onChange, onMarkor, onKeyDo
           if (h.fram.length) { h.bak.push(lasText(el.current)); visa(h.fram.pop()); h.tid = 0; }
           return;
         }
-        // Shift+Enter: ny rad, precis som Enter
-        if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); document.execCommand('insertParagraph'); skicka(); return; }
-        // Shift+Tab: hoppa alltid till slutet av nästa rad (sista raden: ny rad)
-        if (e.key === 'Tab' && e.shiftKey) {
+        // Punktlista som i Word: Enter på en rad som börjar med "- " eller "• " ger samma tecken på nästa rad.
+        // Enter på en tom punkt avslutar listan.
+        if (e.key === 'Enter' && !e.shiftKey && !ctrl) {
+          const m = hamtaMarkor(el.current);
+          const rad = m ? (el.current.childNodes[m.idx]?.textContent || '').replace(/\u00a0/g, ' ') : '';
+          const p = rad.match(/^(\s*[-–•]\s)/);
+          if (p) {
+            e.preventDefault();
+            if (rad.trim() === p[1].trim()) {
+              const rot = el.current; const nod = rot.childNodes[m.idx];
+              nod.textContent = ''; nod.appendChild(document.createElement('br'));
+              sattMarkor(rot, { idx: m.idx, pos: 0 }); skicka();
+            } else {
+              document.execCommand('insertParagraph');
+              document.execCommand('insertText', false, p[1].replace(/\s$/, '\u00a0'));
+              skicka();
+            }
+            return;
+          }
+        }
+        // Shift+Tab och Shift+Enter: hoppa till slutet av nästa rad utan att dela raden (sista raden: ny rad)
+        if ((e.key === 'Tab' || e.key === 'Enter') && e.shiftKey) {
           e.preventDefault();
           const rot = el.current, m = hamtaMarkor(rot);
           const rader = [...rot.childNodes];
