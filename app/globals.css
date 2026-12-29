@@ -1234,13 +1234,13 @@ html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="
 
 /* Reducering i Bygg system */
 .red-ruta{margin-top:16px}
-.red-pa{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-weight:400}
+.red-ruta .red-pa{display:flex;flex-direction:row;gap:12px;align-items:flex-start;cursor:pointer;font-weight:400;margin:0}
 .red-pa input{width:22px;height:22px;flex:none;margin-top:2px}
 .red-pa span{display:flex;flex-direction:column}.red-pa b{font-size:17px}.red-pa small{color:#6b7871;font-size:13.5px}
 .red-villkor{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
 .red-v{border:1px solid #ebe8df;border-radius:12px;padding:12px}
 .red-l{font-weight:700;font-size:14px;margin-bottom:8px}
-.steg{display:flex;gap:6px;flex-wrap:wrap}.steg button{flex:1;min-width:38px;border:1px solid #d9d5ca;border-radius:9px;padding:7px 0;font:inherit;font-weight:700;font-size:13.5px;background:#fff;cursor:pointer}
+.steg{display:flex;gap:5px;flex-wrap:nowrap}.steg button{flex:1;min-width:0;border:1px solid #d9d5ca;border-radius:9px;padding:7px 0;font:inherit;font-weight:700;font-size:13.5px;background:#fff;cursor:pointer}
 .steg button.on{background:#16352a;color:#fff;border-color:#16352a}
 .red-tal{display:flex;align-items:center;gap:8px}.red-tal input{width:80px;min-height:38px;padding:6px 10px}
 .red-v small{display:block;margin-top:6px;font-size:12px}
