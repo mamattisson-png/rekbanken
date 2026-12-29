@@ -24,7 +24,6 @@ export default function Om() {
         <p>Rekbanken är en gratis app som hjälper dig att välja hästar när du spelar på trav. Allt du behöver inför spelet, samlat på ett ställe.</p>
         <div className="om-knappar">
           <Link href="/login" className="om-cta">Kom igång gratis</Link>
-          <a href="#fordelar" className="om-las">Se vad du får ›</a>
         </div>
         <div className="om-siffror">
           <div><b>470 000</b><span>starter att jämföra med</span></div>
