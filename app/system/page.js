@@ -10,6 +10,7 @@ import Nedrakning from '@/components/Nedrakning';
 // Färdigt system från din rankning (A, B, C) och procent i Ny rek
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a', '': '#9aa59f' };
 import { byggAtgFil, kanFil, laddaNer } from '../../lib/atgFil';
+import { reducera } from '../../lib/reducera';
 const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 1, GS75: 1, DD: 5, LD: 5 };
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const kr = (n) => n.toLocaleString('sv-SE', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
@@ -26,10 +27,17 @@ export default function System() {
   const [kopierat, setKopierat] = useState(false);
   const [filFel, setFilFel] = useState('');
   const [filKlar, setFilKlar] = useState(false);
+  // Reducering: av från början, då är det ett vanligt system
+  const [red, setRed] = useState(false);
+  const [minA, setMinA] = useState(null);
+  const [maxC, setMaxC] = useState(null);
+  const [spelMin, setSpelMin] = useState('');
+  const [spelMax, setSpelMax] = useState('');
+  const [felsteg, setFelsteg] = useState(0);
   async function kopiera() { try { await navigator.clipboard.writeText(`${typ} ${spel?.lopp?.[0]?.bana || ''}\n` + avd.map((a, i) => `${a.l.titel}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ')}`).join('\n') + `\n${rader} rader, ${kr(kostnad)}`); setKopierat(true); setTimeout(() => setKopierat(false), 2000); } catch {} }
   // Laddar ner filen. Själva länken till ATG öppnas av webbläsaren som en vanlig länk, så att den inte blockeras.
   function spelaPaAtg() {
-    const f = byggAtgFil(spelId, per.map((x) => x.map((y) => y.h.nr)), pris);
+    const f = byggAtgFil(spelId, per.map((x) => x.map((y) => y.h.nr)), pris, new Date(), redRes?.rader || null);
     if (f.fel) { setFilFel(f.fel); return false; }
     setFilFel('');
     laddaNer(f);
@@ -104,7 +112,16 @@ export default function System() {
 
   const per = avd.map((a) => a.alla.filter((x) => val[a.l.avd + ':' + x.h.nr]));
   const tomma = avd.filter((a, i) => !per[i].length).map((a) => a.l.titel);
-  const rader = per.reduce((t, x) => t * Math.max(1, x.length), 1);
+  const fulltRader = per.reduce((t, x) => t * Math.max(1, x.length), 1);
+  const kanRed = kanFil(typ) && !['DD', 'LD'].includes(String(typ).toUpperCase());
+  const redRes = useMemo(() => {
+    if (!red || !kanRed || tomma.length) return null;
+    const tal = (v) => (v === '' || v == null ? null : Number(v));
+    return reducera(per.map((x) => x.map((y) => ({ nr: y.h.nr, g: y.g, p: y.p, spelad: y.h.spelprocent ?? y.spelad ?? 0 }))),
+      { minA, maxC, spelMin: tal(spelMin), spelMax: tal(spelMax), felsteg });
+  }, [red, kanRed, JSON.stringify(per.map((x) => x.map((y) => y.h.nr + y.g))), minA, maxC, spelMin, spelMax, felsteg]);
+  const redOk = redRes && !redRes.fel;
+  const rader = redOk ? redRes.rader.length : fulltRader;
   const kostnad = rader * pris;
   const allaHarProcent = avd.length > 0 && avd.every((a) => a.o.some((x) => x.p));
   const traff = allaHarProcent ? per.reduce((t, x) => t * x.reduce((s, y) => s + y.p, 0) / 100, 1) : null;
@@ -181,6 +198,42 @@ export default function System() {
           </section>
         ))}
       </div>
+
+      {kanRed && (
+        <section className="card pad red-ruta">
+          <label className="red-pa">
+            <input type="checkbox" checked={red} onChange={(e) => setRed(e.target.checked)} />
+            <span><b>Reducera systemet</b><small>Ta bort de rader du tror minst på. Av: ett vanligt system med alla rader.</small></span>
+          </label>
+          {red && (
+            <>
+              <div className="red-villkor">
+                <div className="red-v"><div className="red-l">Minst A-hästar per rad</div>
+                  <div className="steg">{[null, 1, 2, 3, 4, 5, 6, 7, 8].filter((x) => x == null || x <= avd.length).map((x) => <button key={String(x)} className={minA === x ? 'on' : ''} onClick={() => setMinA(x)}>{x == null ? 'Av' : x}</button>)}</div></div>
+                <div className="red-v"><div className="red-l">Högst C-hästar per rad</div>
+                  <div className="steg">{[0, 1, 2, 3, null].map((x) => <button key={String(x)} className={maxC === x ? 'on' : ''} onClick={() => setMaxC(x)}>{x == null ? 'Av' : x}</button>)}</div></div>
+                <div className="red-v"><div className="red-l">Summa spelprocent per rad</div>
+                  <div className="red-tal"><input inputMode="numeric" placeholder="lägst" value={spelMin} onChange={(e) => setSpelMin(e.target.value.replace(/\D/g, ''))} /><span>–</span><input inputMode="numeric" placeholder="högst" value={spelMax} onChange={(e) => setSpelMax(e.target.value.replace(/\D/g, ''))} /><span>%</span></div>
+                  <small className="muted">Högst tar bort de rena favoritraderna, lägst de mest osannolika skrällraderna.</small></div>
+                <div className="red-v"><div className="red-l">Får bryta villkoren</div>
+                  <div className="steg">{[0, 1, 2].map((x) => <button key={x} className={felsteg === x ? 'on' : ''} onClick={() => setFelsteg(x)}>{x === 0 ? 'Aldrig' : x + ' gång' + (x > 1 ? 'er' : '')}</button>)}</div></div>
+              </div>
+              {redRes?.fel && <div className="msg err">{redRes.fel}</div>}
+              {redOk && (
+                <div className="red-res">
+                  <div><s>{fulltRader.toLocaleString('sv-SE')}</s> <b>{rader.toLocaleString('sv-SE')} rader</b> · {kr(kostnad)}</div>
+                  {redRes.andelChans != null && <>
+                    <div className="red-mat"><i style={{ width: Math.round(redRes.andelChans * 100) + '%' }} /></div>
+                    <div>Du behåller <b>{Math.round(redRes.andelChans * 100)} %</b> av chansen för <b>{Math.round((rader / fulltRader) * 100)} %</b> av kostnaden</div>
+                    <small className="muted">Räknat på {redRes.egna ? 'dina procent i rankningen' : 'spelprocenten'}. Varje bortplockad rad kan vara den som vinner.</small>
+                  </>}
+                  {rader === 0 && <div className="msg err" style={{ marginTop: 8 }}>Villkoren tar bort alla rader. Lätta på något villkor.</div>}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
 
       <section className="card sys-ruta">
         <div className="sys-topp">
