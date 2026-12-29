@@ -1204,3 +1204,10 @@ html[data-tema="mork"] .vf-rad{border-color:#262e2a}
 @media (max-width:600px){.om-siffror{gap:14px;flex-wrap:nowrap}.om-siffror b{font-size:22px}.om-siffror span{font-size:12px}.om-siffror div{flex:1;min-width:0}}
 .inst-rubrik{font-weight:700;font-size:14px;margin:0 0 8px 2px;opacity:.7}
 .bf-omfang{font-size:14px;color:#3d5a4f;margin:-2px 0 14px;line-height:1.5}
+
+/* Inloggning med Google */
+.google-knapp{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border:1px solid #d9d5ca;border-radius:12px;background:#fff;font:inherit;font-weight:600;font-size:15px;color:#1f2a25;cursor:pointer}
+.google-knapp:hover{background:#faf9f6}
+.google-knapp svg{width:20px;height:20px}
+.eller{display:flex;align-items:center;gap:12px;margin:16px 0 0;color:#7a8780;font-size:13px}
+.eller::before,.eller::after{content:'';flex:1;height:1px;background:#ebe8df}
