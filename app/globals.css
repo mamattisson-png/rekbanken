@@ -1112,6 +1112,8 @@ html[data-tema="mork"] .omg-kort .abc-k{border-color:#2f3a34}
 /* Loggan: R:et med hästhuvudet före namnet */
 .logo{display:inline-flex;align-items:center;gap:9px}
 .logo-r{height:28px;width:auto;display:block}
+.logo-streck{width:1.5px;align-self:stretch;margin:3px 3px;background:currentColor;opacity:.45;border-radius:1px}
+.login-logga{display:flex;align-items:center;gap:16px;margin-bottom:6px;color:#16352a}.login-logga img{height:56px;display:block}.login-logga h1{margin:0}.login-logga .logo-streck{margin:4px 2px}
 @media (max-width:760px){.logo-r{height:24px}}
 
 /* Mobilens systemrader: menyraden längst ner hamnar ovanför telefonens knappar/gestfält,
