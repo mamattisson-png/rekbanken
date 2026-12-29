@@ -1211,3 +1211,4 @@ html[data-tema="mork"] .vf-rad{border-color:#262e2a}
 .google-knapp svg{width:20px;height:20px}
 .eller{display:flex;align-items:center;gap:12px;margin:16px 0 0;color:#7a8780;font-size:13px}
 .eller::before,.eller::after{content:'';flex:1;height:1px;background:#ebe8df}
+.login-om{text-align:center;margin-top:18px;font-size:14px}.login-om a{color:#6b7871;text-decoration:none;border-bottom:1px solid #cfd6d1;padding-bottom:1px}.login-om a:hover{color:#16352a;border-color:#16352a}
