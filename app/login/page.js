@@ -58,7 +58,7 @@ export default function Login() {
   // Google: samma konto om e-postadressen är densamma, så rekarna följer med
   async function google() {
     setErr(''); setBusy(true);
-    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/' } });
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/', queryParams: { prompt: 'select_account' } } });
     if (error) { setBusy(false); setErr('Google-inloggningen fungerar inte än: ' + error.message); }
   }
 

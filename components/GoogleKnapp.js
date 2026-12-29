@@ -27,6 +27,7 @@ export default function GoogleKnapp({ onFel, onKlar }) {
         client_id: GOOGLE_CLIENT_ID,
         nonce: await sha256(nonce),
         use_fedcm_for_prompt: true,
+        auto_select: false,
         callback: async ({ credential }) => {
           const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
           if (error) cb.current.onFel?.('Google-inloggningen misslyckades: ' + error.message);
