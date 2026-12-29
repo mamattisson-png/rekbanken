@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { tillState, rankOrdning } from '@/lib/anteckning';
 import { fmtProcent } from '@/lib/rek';
 import Nedrakning from '@/components/Nedrakning';
+import SpelKort from '@/components/SpelKort';
 
 // Färdigt system från din rankning (A, B, C) och procent i Ny rek
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a', '': '#9aa59f' };
@@ -152,7 +153,7 @@ export default function System() {
       </div>
       <p className="muted" style={{ maxWidth: 760 }}>Rekbanken gör om din rankning till ett system. Välj storlek eller en budget, och klicka på hästar för att ta med eller ta bort dem.</p>
 
-      {spelLista && spelLista.length > 1 && <div className="flex" style={{ marginTop: 12 }}>{spelLista.map((s) => <button key={s.id} className={'chip' + (s.id === spelId ? ' on' : '')} onClick={() => setSpelId(s.id)}>{s.typ} {s.bana}</button>)}</div>}
+      {spelLista && spelLista.length > 1 && <section className="spel-rad" style={{ marginTop: 12 }}><SpelKort spelLista={spelLista} spelId={spelId} onValj={setSpelId} /></section>}
 
       <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
         <div className="segment">
