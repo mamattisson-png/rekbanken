@@ -1148,8 +1148,16 @@ html[data-tema="mork"] .vf-rad{border-color:#262e2a}
 .stod-qr{display:block;width:220px;height:220px;margin:0 auto;background:#fff;border-radius:12px;padding:8px}
 
 /* Notiser om värdespel */
-.vn-ruta{margin:0 0 16px}
-.vn-rad{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.vn-rad span{font-weight:600;margin-right:auto}
-.vn-rad select{width:auto}
-.vn-not{font-size:13px;margin-top:8px}
+.vn{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;margin:0 0 18px;border:1px solid var(--line,#e2ddd2);border-radius:12px;background:var(--card,#fff)}
+.vn-ikon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:rgba(22,53,42,.07);flex:none}
+.vn-ikon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.vn.pa .vn-ikon{background:#16352a;color:#f4f2ec}
+.vn.pa .vn-ikon svg{opacity:1}
+.vn-text{flex:1;font-size:15px;line-height:1.35}
+.vn-ios{color:var(--muted,#6b7a72)}
+.vn-min{all:unset;cursor:pointer;font-weight:700;margin:0 4px;border-bottom:1.5px dotted currentColor}
+.vn-brytare{flex:none;width:44px;height:26px;border-radius:999px;border:0;padding:3px;background:#cfd6d1;cursor:pointer;transition:background .15s}
+.vn-brytare span{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.vn.pa .vn-brytare{background:#e8833a}
+.vn.pa .vn-brytare span{transform:translateX(18px)}
+.vn-brytare:disabled{opacity:.6}
