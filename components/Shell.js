@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { autoResultat } from '@/lib/results';
-import { gaTillbaka } from '@/components/Tillbaka';
 import { senastSett, nyaSedan } from '@/lib/nyheter';
 import StodRuta, { arMobil, swishLank } from '@/components/Stod';
 
@@ -20,7 +19,7 @@ export default function Shell({ children }) {
   }, []);
 
   useEffect(() => {
-    if (session === null && path !== '/login' && path !== '/nytt-losenord') router.replace('/login');
+    if (session === null && path !== '/login' && path !== '/nytt-losenord' && path !== '/om') router.replace('/om');
   }, [session, path, router]);
 
   useEffect(() => {
@@ -77,7 +76,7 @@ export default function Shell({ children }) {
   }, [path]);
 
 
-  if (path === '/login' || path === '/nytt-losenord') return children;
+  if (path === '/login' || path === '/nytt-losenord' || path === '/om') return children;
   if (!session) return <main className="muted">Laddar…</main>;
   if (path === '/stream' || path === '/lordag') return children;
 
@@ -89,11 +88,6 @@ export default function Shell({ children }) {
   return (
     <>
       <header className="top hm">
-        {path !== '/' && (
-          <button type="button" className="tillbaka" onClick={() => gaTillbaka(router)} aria-label="Tillbaka till föregående sida" title="Tillbaka">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-          </button>
-        )}
         <Link href="/" className="logo" onClick={() => { if (path === '/') window.dispatchEvent(new Event('omgang-idag')); }}><img src="/logga-r-ljus.svg" alt="" className="logo-r" /><span className="logo-streck" aria-hidden="true" />Rekbanken</Link>
         <nav className="hm-nav">
           <Link href={omgangUrl} className={path === '/' ? 'on' : ''} onClick={() => { if (path === '/' && omgangUrl === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Omgång</Link>

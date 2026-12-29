@@ -21,15 +21,21 @@ export default function Installningar() {
 
   return (
     <main style={{ maxWidth: 760 }}><Tillbaka />
-      <section className="card pad" style={{ marginBottom: 20, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <b style={{ marginRight: 6 }}>Mer</b>
-        <Link href="/importera" className="btn alt">Importera Word-dokument</Link>
-        <Link href="/resultat" className="btn alt">Resultat och travdatabasen</Link>
-        <Link href="/bevakning" className="btn alt">★ Bevakning</Link>
-      </section>
-      <Link href="/nytt" className="card pad" style={{ display: 'flex', marginBottom: 12, textDecoration: 'none', color: 'inherit' }}>
-        <b>Vad är nytt?</b><span className="muted" style={{ marginLeft: 'auto' }}>Ändringar i Rekbanken ›</span>
-      </Link>
+      <nav className="card inst-lista" aria-label="Mer">
+        {[
+          ['/importera', 'Importera anteckningar från Word', 'M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3'],
+          ['/resultat', 'Resultat och travdatabasen', 'M5 19V9M12 19V5M19 19v-7'],
+          ['/bevakning', 'Bevakade hästar', 'm12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z'],
+          ['/nytt', 'Vad är nytt i Rekbanken', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16v.5'],
+          ['/om', 'Om Rekbanken', 'M4 5h16v14H4zM8 10h8M8 14h5'],
+        ].map(([href, namn, ikon]) => (
+          <Link key={href} href={href} className="inst-rad">
+            <span className="inst-ikon"><svg viewBox="0 0 24 24"><path d={ikon} /></svg></span>
+            <span className="inst-namn">{namn}</span>
+            <span className="inst-pil">›</span>
+          </Link>
+        ))}
+      </nav>
       <section className="card pad" style={{ marginBottom: 20 }}>
         <b>Utseende</b>
         <p className="muted" style={{ margin: '4px 0 12px' }}>Välj ljust eller mörkt. Mörkt använder Travpuls färger. Valet sparas på den här enheten.</p>

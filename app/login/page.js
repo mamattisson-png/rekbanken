@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase, sattKomIhag, komIhag } from '@/lib/supabase';
@@ -63,7 +64,7 @@ export default function Login() {
   return (
     <main style={{ maxWidth: 440, paddingTop: 72 }}>
       <div className="login-logga"><img src="/logga-r-gron.svg" alt="" /><span className="logo-streck" aria-hidden="true" /><h1>Rekbanken</h1></div>
-      <p className="muted">Bygg bättre travsystem.</p>
+      <p className="muted">Bygg bättre travsystem. <Link href="/om">Vad är Rekbanken? ›</Link></p>
       <div className="card" style={{ overflow: 'hidden' }}>
         <div style={{ display: 'flex', background: '#faf9f6', borderBottom: '1px solid #ebe8df' }}>
           {flik('in', 'Logga in')}
