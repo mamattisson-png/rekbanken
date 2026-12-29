@@ -111,7 +111,6 @@ export default function Shell({ children }) {
             {konto && (
               <div className="hm-drop" role="menu">
                 <div className="hm-vem"><b>{namn}</b><span>Inloggad</span></div>
-                <Link href="/bevakning" className="hm-bara-mobil" role="menuitem"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Bevakade</Link>
                 <Link href="/resultat" className="hm-bara-mobil" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Resultat</Link>
                 <Link href="/varde" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 17l4-4 3 3 7-7"/><path d="M15 9h4v4"/></svg>Värdespel</Link>
                 <Link href="/importera" role="menuitem"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>Importera rekar</Link>
@@ -128,6 +127,7 @@ export default function Shell({ children }) {
       {kaffe && <StodRuta onStang={() => setKaffe(false)} />}
       <nav className="hm-tabbar" aria-label="Huvudmeny">
         <Link href={omgangUrl} className={path === '/' ? 'on' : ''}><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Omgång</Link>
+        <Link href="/bevakning" className={on('/bevakning')}><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Bevakade</Link>
         <Link href="/ny" className={'hm-tab-ny ' + on('/ny')}><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>Ny rek</Link>
         <Link href="/tips" className={on('/tips')}><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg>Tips</Link>
         <Link href="/uppfoljning" className={arAnalys ? 'on' : ''}><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Analys</Link>
