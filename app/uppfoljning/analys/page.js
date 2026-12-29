@@ -192,10 +192,10 @@ export default function OmAnalysen() {
 
       <section className="card pad" style={{ marginTop: 16 }}>
         <div className="hk2-kh"><h3>Träna om analysen</h3></div>
-        <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>När travdatabasen har fått fler lopp kan analysen tränas om. Ladda ner testdata och skicka filen vidare för träning. För 2 år måste travdatabasen först ha hämtat de äldre dagarna: <Link href="/resultat#travdatabasen">Fyll på travdatabasen ›</Link></p>
+        <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>När travdatabasen har fått fler lopp kan analysen tränas om. Ladda ner testdata och skicka filen vidare för träning. 5 år hämtar de äldsta åren från arkivet och tar längre tid.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           <span style={{ fontWeight: 600 }}>Lopp från de senaste</span>
-          {[120, 365, 730].map((d) => <button key={d} className={'chip' + (dagar === d ? ' on' : '')} onClick={() => setDagar(d)} disabled={kor}>{d === 730 ? '2 år' : d + ' dagarna'}</button>)}
+          {[120, 365, 730, 1826].map((d) => <button key={d} className={'chip' + (dagar === d ? ' on' : '')} onClick={() => setDagar(d)} disabled={kor}>{d === 730 ? '2 år' : d === 1826 ? '5 år' : d + ' dagarna'}</button>)}
           <button className="btn alt" onClick={laddaNer} disabled={kor} style={{ marginLeft: 'auto' }}>{kor ? 'Arbetar …' : 'Ladda ner testdata'}</button>
         </div>
         {kor && <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>{steg || 'Startar …'} Det kan ta någon minut.</div>}
