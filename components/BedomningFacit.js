@@ -38,8 +38,7 @@ export default function BedomningFacit() {
             ))}
           </div>
           <div className="bf-skrall">
-            <b>Statistisk vinnare</b>: {f.vinnare.antal ? <>{f.vinnare.antal} lopp, vann {pr(f.vinnare.vinst, f.vinnare.antal)}.{f.vinnare.aterbetalning != null && <> 1 kr på var och en gav tillbaka {kr(f.vinnare.aterbetalning)}.</>}</> : 'inga med resultat ännu.'}
-            <br /><b>Värdespel</b> (modellens chans är minst 20 % större än oddset säger): {f.vardespel.antal ? <>{f.vardespel.antal} hästar, {f.vardespel.vinst} vann och {f.vardespel.topp3} blev topp 3. 1 kr på var och en gav tillbaka {kr(f.vardespel.aterbetalning)}.</> : 'inga med resultat ännu. De räknas från och med nu.'}
+<b>Värdespel</b> (modellens chans är minst 20 % större än oddset säger): {f.vardespel.antal ? <>{f.vardespel.antal} hästar, {f.vardespel.vinst} vann och {f.vardespel.topp3} blev topp 3. 1 kr på var och en gav tillbaka {kr(f.vardespel.aterbetalning)}.</> : 'inga med resultat ännu. De räknas från och med nu.'}
           </div>
           <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Bedömningen bygger bara på travdata och odds, inte på dina rekar. En modell tränad på tusentals körda lopp räknar fram varje hästs vinstchans. Högst en Favorit och två med Vinstchans per lopp.</div>
         </>

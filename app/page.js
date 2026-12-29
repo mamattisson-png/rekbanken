@@ -432,13 +432,28 @@ export default function Omgang() {
                 // Loppet på en rad: villkor, väder, statistisk vinnare och länk till ATG
                 const kvar = race.horses.filter((h) => !h.struken);
                 const bb = kvar.map((h) => ({ h, b: bedMap[race.avd + ':' + h.nr] })).filter((x) => x.b?.plats);
-                const topp = kvar.length >= 3 && bb.length === kvar.length ? bb.filter((x) => x.b.plats <= 3).sort((x, y) => x.b.plats - y.b.plats) : [];
+                // Hur öppet loppet är: spikläge, eller hur många hästar som behövs för att täcka 80 % av vinstchansen
+                const ch = kvar.length >= 3 && bb.length === kvar.length && bb.every((x) => x.b.chans != null) ? bb.slice().sort((x, y) => y.b.chans - x.b.chans) : [];
+                let tackning = null;
+                if (ch.length) {
+                  let sum = 0, n = 0; for (const x of ch) { sum += x.b.chans; n++; if (sum >= 0.8) break; }
+                  tackning = ch[0].b.chans >= 0.45 ? { typ: 'spik', h: ch[0].h, p: ch[0].b.chans } : { typ: n >= 5 ? 'oppet' : 'nagra', n };
+                }
+                // Där analysen tycker annorlunda än spelet: den häst som är mest underspelad
+                const tror = ch.filter((x) => x.b.vardespel && Number(x.b.odds) > 1).sort((x, y) => y.b.chans * y.b.odds - x.b.chans * x.b.odds)[0];
                 const info = String(race.info || '').replace(/^[^·]*·\s*(?=Lopp)/, '');
                 return (
                   <div className="lopp-rad">
                     {mode === 'atg' ? <span><b>{info.split(' · ')[0]}</b>{info.includes(' · ') ? ' · ' + info.split(' · ').slice(1).join(' · ') : ''}</span> : <span><b>{race.title}</b>{race.info ? ' · ' + race.info : ''}</span>}
                     {race.bana && race.start && <Vader bana={race.bana} start={race.start} />}
-                    {topp.length > 0 && <span className="lopp-topp" title="Appens egen rangordning av loppet efter form, villkor, klass, årets facit och odds. Dina rekar räknas inte in.">Statistisk vinnare: {topp.map(({ h }, k) => <span key={h.nr}>{k ? ', ' : ''}<a href={'/hast/' + encodeURIComponent(h.name)} className={k ? '' : 'etta'}>{h.nr} {h.name}</a></span>)}</span>}
+                    {tackning && (
+                      <span className="lopp-topp" title="Räknat på analysens vinstchans för varje häst. Dina rekar räknas inte in.">
+                        {tackning.typ === 'spik'
+                          ? <><b className="lt-spik">Spikläge</b> · <a href={'/hast/' + encodeURIComponent(tackning.h.name)} className="etta">{tackning.h.nr} {tackning.h.name}</a> har {Math.round(tackning.p * 100)} % chans</>
+                          : <><b className={tackning.typ === 'oppet' ? 'lt-oppet' : ''}>{tackning.typ === 'oppet' ? 'Öppet lopp' : 'Några hästar'}</b> · {tackning.n} hästar täcker 80 %</>}
+                        {tror && <> · Analysen tror mer på <a href={'/hast/' + encodeURIComponent(tror.h.name)} className="etta">{tror.h.nr} {tror.h.name}</a> ({Math.round(tror.b.chans * 100)} % mot oddsets {Math.round(100 / tror.b.odds)} %)</>}
+                      </span>
+                    )}
                     {mode === 'atg' && atgLopp(date, race.bana, race.loppNr) && <a className="lopp-atg" href={atgLopp(date, race.bana, race.loppNr)} target="_blank" rel="noopener noreferrer">ATG ↗</a>}
                   </div>
                 );
