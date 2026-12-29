@@ -1,5 +1,4 @@
 'use client';
-import Tillbaka from '@/components/Tillbaka';
 import RikText from '@/components/RikText';
 import { useDragRank } from '@/lib/dragRank';
 import Link from 'next/link';
@@ -13,6 +12,19 @@ const GRUPP_FARG = { A: '#14532d', B: '#b8730f', C: '#8b1d1d' };
 
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const klock = (t) => (t ? new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '');
+
+function flyttaDag(d, n) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('sv-SE'); }
+function idagStr() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' }); }
+function dagRubrik(d) {
+  const skillnad = Math.round((new Date(d + 'T12:00:00') - new Date(idagStr() + 'T12:00:00')) / 864e5);
+  if (skillnad === 0) return 'Idag'; if (skillnad === 1) return 'Imorgon'; if (skillnad === -1) return 'Igår';
+  const v = new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'long' }); return v.charAt(0).toUpperCase() + v.slice(1);
+}
+function datumRad(d) {
+  const x = new Date(d + 'T12:00:00');
+  const s = x.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+  return x.getFullYear() !== new Date().getFullYear() ? s + ' ' + x.getFullYear() : s;
+}
 
 export default function Anteckningar() {
   const [date, setDate] = useState(idag());
@@ -224,24 +236,43 @@ export default function Anteckningar() {
   }
 
   return (
-    <main style={{ maxWidth: 1240 }}><Tillbaka />
-      <div className="eyebrow">Anteckningar</div>
-      <h1>Skriv rekar</h1>
-
-      <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
-        <label style={{ width: 180 }}>Dag<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <div style={{ flex: '1 1 300px' }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#3d4a44', marginBottom: 6 }}>Spel</div>
-          {spelLista === null && <div className="muted">Hämtar spel…</div>}
-          {spelLista && spelLista.length === 0 && !fel && <div className="muted">Inga spel den dagen.</div>}
-          <div className="flex">
-            {(spelLista || []).map((s) => (
-              <button key={s.id} className={'chip' + (s.id === spelId ? ' on' : '')} onClick={() => setSpelId(s.id)}>
-                {s.typ} {s.bana}{s.start ? ' ' + klock(s.start) : ''}
-              </button>
-            ))}
+    <main style={{ maxWidth: 1240 }}>
+      {/* Samma överdel som Omgång: dag med pilar och spelen som kort */}
+      <div className="omg-topp">
+        <div className="dag-val">
+          <button type="button" className="dag-pil" aria-label="Föregående dag" onClick={() => setDate(flyttaDag(date, -1))}>‹</button>
+          <div className="dag-namn">
+            <h1>{dagRubrik(date)}</h1>
+            <span className="muted">Skriv rekar · {datumRad(date)}</span>
           </div>
+          <button type="button" className="dag-pil" aria-label="Nästa dag" onClick={() => setDate(flyttaDag(date, 1))}>›</button>
         </div>
+        <div className="flex omg-knappar">
+          <Link href={spelId ? `/?date=${date}&game=${encodeURIComponent(spelId)}` : '/'} className="btn alt">Till Omgång</Link>
+          <details className="omg-mer">
+            <summary className="btn alt" aria-label="Fler val">⋯</summary>
+            <div className="omg-mer-meny">
+              <label className="omg-mer-rad">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
+                Välj datum
+                <input type="date" value={date} onChange={(e) => { if (e.target.value) { setDate(e.target.value); e.target.closest('details')?.removeAttribute('open'); } }} aria-label="Välj datum" />
+              </label>
+              {date !== idagStr() && <button type="button" className="omg-mer-rad" onClick={(e) => { setDate(idagStr()); e.currentTarget.closest('details')?.removeAttribute('open'); }}>↺ Till idag</button>}
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <section className="spel-rad">
+        {spelLista === null && <div className="muted">Hämtar dagens spel…</div>}
+        {spelLista && spelLista.length === 0 && !fel && <div className="muted">Inga spel den här dagen.</div>}
+        {[...(spelLista || [])].sort((x, y) => String(x.start || '').localeCompare(String(y.start || ''))).map((s) => (
+          <button key={s.id} type="button" className={'spel-kort' + (s.id === spelId ? ' on' : '') + (s.status === 'results' ? ' klar' : '')} onClick={() => setSpelId(s.id)}>
+            <span className="spel-tid">{s.start ? klock(s.start) : '–'}</span>
+            <span className={'spel-typ typ-' + String(s.typ || '').toLowerCase()}>{s.typ}</span>
+            <span className="spel-bana">{s.bana}</span>
+          </button>
+        ))}
         {fel && <div className="msg err" style={{ width: '100%' }}>{fel}</div>}
       </section>
 
