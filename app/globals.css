@@ -1125,7 +1125,7 @@ html[data-tema="mork"] .omg-kort .abc-k{border-color:#2f3a34}
   body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 }
 /* Inget får sticka ut i sidled på mobil: då blir sidan bredare än skärmen och menyraden längst ner hamnar snett */
-html,body{overflow-x:clip}
+html{overflow-x:hidden}body{overflow-x:clip}input,select,textarea,img{max-width:100%}
 @media (max-width: 900px){.spel-rad{margin-left:-12px;margin-right:-12px;padding:0 12px}}
 
 /* Hästkortet: därför skiljer sig analysen från oddset */
