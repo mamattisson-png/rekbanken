@@ -1219,5 +1219,5 @@ html[data-tema="mork"] .vf-rad{border-color:#262e2a}
 .lage-vax .on{background:#fff;color:#16352a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .lage-vax svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html[data-tema="mork"] .lage-vax{background:#1a221e}html[data-tema="mork"] .lage-vax .on{background:#2c3a33;color:#f4f2ec}
-.lage-rad{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:2px 0 16px}.lage-rad .lage-vax{margin:0}.lage-text{font-size:14px;color:#6b7871}
+.lage-rad{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 22px}.lage-rad .lage-vax{margin:0}.lage-text{font-size:14px;color:#6b7871}
 .lopp-topp .lt-spik{color:#1f7a45}.lopp-topp .lt-oppet{color:#b4560f}
