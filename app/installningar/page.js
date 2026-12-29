@@ -1,6 +1,7 @@
 'use client';
 import Tillbaka from '@/components/Tillbaka';
 import Link from 'next/link';
+import VardeNotis from '@/components/VardeNotis';
 import { useEffect, useState } from 'react';
 import { lasStreamInst, sparaStreamInst, STANDARD } from '@/lib/streamInst';
 import { TEMAN, lasTema, sattTema } from '@/lib/tema';
@@ -23,6 +24,7 @@ export default function Installningar() {
     <main style={{ maxWidth: 760 }}><Tillbaka />
       <nav className="card inst-lista" aria-label="Mer">
         {[
+          ['/varde', 'Värdespel', 'M5 17l4-4 3 3 7-7M15 9h4v4'],
           ['/importera', 'Importera anteckningar från Word', 'M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3'],
           ['/resultat', 'Resultat och travdatabasen', 'M5 19V9M12 19V5M19 19v-7'],
           ['/bevakning', 'Bevakade hästar', 'm12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z'],
@@ -36,6 +38,8 @@ export default function Installningar() {
           </Link>
         ))}
       </nav>
+      <div className="inst-rubrik">Notiser om värdespel</div>
+      <VardeNotis />
       <section className="card pad" style={{ marginBottom: 20 }}>
         <b>Utseende</b>
         <p className="muted" style={{ margin: '4px 0 12px' }}>Välj ljust eller mörkt. Mörkt använder Travpuls färger. Valet sparas på den här enheten.</p>

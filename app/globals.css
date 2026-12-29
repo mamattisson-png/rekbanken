@@ -955,7 +955,7 @@ html[data-tema="mork"] .top.hm .hm-nav a.on { box-shadow: inset 0 -2px 0 #7cc39a
   .hm-bara-mobil { display:flex !important; }
   .hm-nytt { height:32px; padding:0 9px; font-size:13px; }
   .hm-avatar { width:32px; height:32px; font-size:14px; }
-  .hm-tabbar { display:grid; grid-template-columns:repeat(5,1fr); position:fixed; left:0; right:0; bottom:0; z-index:30; background:#fff; border-top:1px solid #e3e3dc; padding:6px 0 calc(8px + env(safe-area-inset-bottom)); }
+  .hm-tabbar { display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; z-index:30; background:#fff; border-top:1px solid #e3e3dc; padding:6px 0 calc(8px + env(safe-area-inset-bottom)); }
   .hm-tabbar a { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:#7a857f; text-decoration:none; }
   .hm-tabbar svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   .hm-tabbar a.on { color:#16352a; font-weight:700; }
@@ -1255,3 +1255,4 @@ html[data-tema="mork"] .vf-rad{border-color:#262e2a}
 .om-slut>p{font-size:17px;color:#3d5a4f}
 .om-ansvar{font-size:13px!important;margin-top:28px;opacity:.75}
 @media (max-width:600px){.om-siffror{gap:14px;flex-wrap:nowrap}.om-siffror b{font-size:22px}.om-siffror span{font-size:12px}.om-siffror div{flex:1;min-width:0}}
+.inst-rubrik{font-weight:700;font-size:14px;margin:0 0 8px 2px;opacity:.7}
