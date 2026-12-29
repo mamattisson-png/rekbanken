@@ -44,6 +44,7 @@ export default function Om() {
         <p>Rekbanken är byggd av travfolk, för travfolk.</p>
         <Link href="/login" className="om-cta">Skapa konto</Link>
         <p className="om-ansvar">Bedömningen är ett hjälpmedel, inte ett löfte. Spela bara för pengar du har råd att förlora. Behöver du stöd: stodlinjen.se, 020-81 91 00.</p>
+        <p className="om-ansvar"><Link href="/integritet">Integritetspolicy</Link></p>
       </section>
     </div>
   );

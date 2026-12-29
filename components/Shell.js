@@ -19,7 +19,7 @@ export default function Shell({ children }) {
   }, []);
 
   useEffect(() => {
-    if (session === null && path !== '/login' && path !== '/nytt-losenord' && path !== '/om') router.replace('/om');
+    if (session === null && path !== '/login' && path !== '/nytt-losenord' && path !== '/om' && path !== '/integritet') router.replace('/om');
   }, [session, path, router]);
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function Shell({ children }) {
   }, [path]);
 
 
-  if (path === '/login' || path === '/nytt-losenord' || path === '/om') return children;
+  if (path === '/login' || path === '/nytt-losenord' || path === '/om' || path === '/integritet') return children;
   if (!session) return <main className="muted">Laddar…</main>;
   if (path === '/stream' || path === '/lordag') return children;
 
