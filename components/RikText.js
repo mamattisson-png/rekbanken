@@ -18,7 +18,7 @@ export function tillHtml(text) { return String(text || '').split('\n').map((r) =
 // DOM -> text med **fet**
 function nodText(n) {
   if (n.nodeType === 3) return n.nodeValue.replace(/\u00a0/g, ' ');
-  if (n.nodeName === 'BR') return '';
+  if (n.nodeName === 'BR') return n.nextSibling ? '\n' : '';
   let inne = '';
   for (const c of n.childNodes) inne += nodText(c);
   const arFet = (n.nodeName === 'STRONG' || n.nodeName === 'B' || (n.style && (n.style.fontWeight === 'bold' || Number(n.style.fontWeight) >= 600))) && !n.classList?.contains('rt-hast');
@@ -73,6 +73,8 @@ const RikText = forwardRef(function RikText({ value, onChange, onMarkor, onKeyDo
   const el = useRef(null);
   const senast = useRef(null); // texten vi själva skickade senast
   const timer = useRef(null);
+  // Egen ångra-historik (rutan ritas om, så webbläsarens egen ångra fungerar dåligt)
+  const hist = useRef({ bak: [], fram: [], tid: 0 });
 
   useImperativeHandle(ref, () => ({ fet: () => { el.current?.focus(); document.execCommand('bold'); skicka(); }, get el() { return el.current; } }));
 
@@ -85,8 +87,22 @@ const RikText = forwardRef(function RikText({ value, onChange, onMarkor, onKeyDo
     if (m) sattMarkor(el.current, m);
   }, [value]);
 
+  function sparaHistorik(fore) {
+    const h = hist.current, nu = Date.now();
+    // Samla snabba tangenttryck till ett steg, som i Word
+    if (fore != null && (nu - h.tid > 700 || !h.bak.length)) { h.bak.push(fore); if (h.bak.length > 200) h.bak.shift(); }
+    h.tid = nu; h.fram = [];
+  }
+  function visa(t) {
+    el.current.innerHTML = tillHtml(t);
+    senast.current = t;
+    onChange(t);
+    const rader = t.split('\n');
+    sattMarkor(el.current, { idx: rader.length - 1, pos: rader[rader.length - 1].length });
+  }
   function skicka() {
     const t = lasText(el.current);
+    if (t !== senast.current) sparaHistorik(senast.current);
     senast.current = t;
     onChange(t);
     onMarkor?.(synligPos(el.current));
@@ -113,7 +129,23 @@ const RikText = forwardRef(function RikText({ value, onChange, onMarkor, onKeyDo
       onKeyUp={() => onMarkor?.(synligPos(el.current))}
       onClick={() => onMarkor?.(synligPos(el.current))}
       onKeyDown={(e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); document.execCommand('bold'); skicka(); return; }
+        const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+        if (ctrl && k === 'b') { e.preventDefault(); document.execCommand('bold'); skicka(); return; }
+        // Kursiv och understrykning kan inte sparas, så de gör ingenting
+        if (ctrl && (k === 'i' || k === 'u')) { e.preventDefault(); return; }
+        // Ångra och gör om
+        if (ctrl && k === 'z' && !e.shiftKey) {
+          e.preventDefault(); const h = hist.current;
+          if (h.bak.length) { h.fram.push(lasText(el.current)); visa(h.bak.pop()); h.tid = 0; }
+          return;
+        }
+        if (ctrl && (k === 'y' || (k === 'z' && e.shiftKey))) {
+          e.preventDefault(); const h = hist.current;
+          if (h.fram.length) { h.bak.push(lasText(el.current)); visa(h.fram.pop()); h.tid = 0; }
+          return;
+        }
+        // Shift+Enter: ny rad, precis som Enter
+        if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); document.execCommand('insertParagraph'); skicka(); return; }
         // Shift+Tab: hoppa alltid till slutet av nästa rad (sista raden: ny rad)
         if (e.key === 'Tab' && e.shiftKey) {
           e.preventDefault();
