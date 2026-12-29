@@ -24,7 +24,7 @@ function fordela(ny, pre) {
 }
 const utanStrukna = (o) => o.filter((x) => !x.h.struken);
 
-export default function RankPanel({ spel, avd, date, bana, mobil }) {
+export default function RankPanel({ spel, avd, date, bana, mobil, onSkriv }) {
   const [text, setText] = useState(null);
   const [rank, setRank] = useState({});
   const [procent, setProcent] = useState({});
@@ -46,7 +46,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
         const tomt = u && !Object.keys(u.rank || {}).length && !Object.keys(u.procent || {}).length
           && !tolka(u.text || '', spel).some((r) => String(r.comment || '').trim());
         if (tomt) localStorage.removeItem('utkast2:' + spel.id);
-        else if (u && (!data || u.text !== data.text || !lika(u.rank, data.meta?.rank) || !lika(u.procent, data.meta?.procent))) setLast('Du har osparade ändringar under Skriv rekar för den här omgången. Spara där först, så går rankningen att ändra här.');
+        else if (u && (!data || u.text !== data.text || !lika(u.rank, data.meta?.rank) || !lika(u.procent, data.meta?.procent))) setLast('Du har osparade ändringar i skrivläget för den här omgången. Spara där först, så går rankningen att ändra här.');
       } catch {}
     });
   }, [spel?.id]); // inte hela spel-objektet: det byts varannan minut när startlistan uppdateras
@@ -160,7 +160,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
             <div style={{ fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2b6', fontWeight: 700 }}>Din rankning</div>
             <div style={{ fontWeight: 700, fontSize: 18 }}>{lopp.titel} <span style={{ fontWeight: 400, fontSize: 13, color: '#c9d6cf' }}>{[lopp.distans && `${lopp.distans} m`, lopp.startmetod].filter(Boolean).join(' · ')}</span></div>
           </div>
-          <Link href={`/ny?date=${date}&game=${encodeURIComponent(spel.id)}`} style={{ color: '#fff', fontSize: 13, fontWeight: 600, border: '1px solid rgba(255,255,255,.35)', borderRadius: 18, padding: '6px 12px', textDecoration: 'none' }}>Skriv rekar</Link>
+          <Link href={`/?date=${date}&game=${encodeURIComponent(spel.id)}&lage=skriv`} onClick={(e) => { if (onSkriv) { e.preventDefault(); onSkriv(); } }} style={{ color: '#fff', fontSize: 13, fontWeight: 600, border: '1px solid rgba(255,255,255,.35)', borderRadius: 18, padding: '6px 12px', textDecoration: 'none' }}>Skrivläge</Link>
           </div>
         </div>
       )}
@@ -189,9 +189,9 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
         <div className="msg" style={{ margin: '10px 12px 0', fontSize: 13 }}>
           {last}
           <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-            <Link href={`/ny?game=${encodeURIComponent(spel.id)}${date ? '&date=' + date : ''}`} className="btn alt" style={{ padding: '5px 10px', fontSize: 12.5 }}>Skriv rekar</Link>
+            <Link href={`/?game=${encodeURIComponent(spel.id)}${date ? '&date=' + date : ''}&lage=skriv`} onClick={(e) => { if (onSkriv) { e.preventDefault(); onSkriv(); } }} className="btn alt" style={{ padding: '5px 10px', fontSize: 12.5 }}>Skrivläge</Link>
             <button type="button" className="btn alt" style={{ padding: '5px 10px', fontSize: 12.5 }}
-              onClick={() => { if (confirm('Släng de osparade ändringarna i Ny rek och ranka här i stället?')) { localStorage.removeItem('utkast2:' + spel.id); setLast(''); } }}>
+              onClick={() => { if (confirm('Släng de osparade ändringarna i skrivläget och ranka här i stället?')) { localStorage.removeItem('utkast2:' + spel.id); setLast(''); } }}>
               Släng utkastet och ranka här
             </button>
           </div>
@@ -285,7 +285,7 @@ export default function RankPanel({ spel, avd, date, bana, mobil }) {
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12 }} className="muted">
           <span style={{ flex: 1 }}>{status || 'Ändringar sparas automatiskt.'}</span>
-          {mobil && <Link href={`/ny?date=${date}&game=${encodeURIComponent(spel.id)}`} className="btn alt" style={{ minHeight: 34, fontSize: 13 }}>Skriv rekar</Link>}
+          {mobil && <Link href={`/ny?date=${date}&game=${encodeURIComponent(spel.id)}`} className="btn alt" style={{ minHeight: 34, fontSize: 13 }}>Skrivläge</Link>}
         </div>
       </div>
     </aside>

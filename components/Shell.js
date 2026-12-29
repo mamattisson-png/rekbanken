@@ -127,7 +127,7 @@ export default function Shell({ children }) {
       <nav className="hm-tabbar" aria-label="Huvudmeny">
         <Link href={omgangUrl} className={path === '/' ? 'on' : ''}><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Omgång</Link>
         <Link href="/bevakning" className={on('/bevakning')}><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Bevakade</Link>
-        <Link href="/ny" className={'hm-tab-ny ' + on('/ny')}><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>Skriv</Link>
+        <Link href={'/ny' + (omgangUrl.includes('?') ? omgangUrl.slice(omgangUrl.indexOf('?')) : '')} className="hm-tab-ny" onClick={(e) => { if (path === '/') { e.preventDefault(); window.dispatchEvent(new Event('omgang-skriv')); } }}><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>Skriv</Link>
         <Link href="/tips" className={on('/tips')}><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg>Tips</Link>
         <Link href="/uppfoljning" className={arAnalys ? 'on' : ''}><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Analys</Link>
       </nav>

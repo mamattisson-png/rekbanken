@@ -1215,7 +1215,8 @@ html[data-tema="mork"] .vf-rad{border-color:#262e2a}
 
 /* Växlare Titta | Skriv rekar */
 .lage-vax{display:inline-flex;gap:4px;padding:4px;background:#e6e2d7;border-radius:12px;margin:2px 0 16px}
-.lage-vax a{display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border-radius:9px;font-weight:700;font-size:14.5px;color:#5b6b63;text-decoration:none}
-.lage-vax a.on{background:#fff;color:#16352a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lage-vax a,.lage-vax button{border:0;background:none;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border-radius:9px;font-weight:700;font-size:14.5px;color:#5b6b63;text-decoration:none}
+.lage-vax .on{background:#fff;color:#16352a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .lage-vax svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-html[data-tema="mork"] .lage-vax{background:#1a221e}html[data-tema="mork"] .lage-vax a.on{background:#2c3a33;color:#f4f2ec}
+html[data-tema="mork"] .lage-vax{background:#1a221e}html[data-tema="mork"] .lage-vax .on{background:#2c3a33;color:#f4f2ec}
+.lage-rad{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:2px 0 16px}.lage-rad .lage-vax{margin:0}.lage-text{font-size:14px;color:#6b7871}

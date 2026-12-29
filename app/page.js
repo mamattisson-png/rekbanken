@@ -3,6 +3,7 @@ import { FetText } from '@/components/RikText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import LageVaxlare from '@/components/LageVaxlare';
+import SkrivRekar from '@/components/SkrivRekar';
 import { supabase } from '@/lib/supabase';
 import Nedrakning from '@/components/Nedrakning';
 import Vader from '@/components/Vader';
@@ -139,12 +140,16 @@ export default function Omgang() {
   const [loading, setLoading] = useState(false);
   const [oppen, setOppen] = useState(null); // häst vars faktaruta visas
   const [rpOppen, setRpOppen] = useState(false);
+  const [lage, setLage] = useState('titta'); // titta | skriv
+  const [rekVersion, setRekVersion] = useState(0); // hämta rekarna igen när man kommer tillbaka från skrivläget
+  useEffect(() => { const f = () => setLage('skriv'); window.addEventListener('omgang-skriv', f); return () => window.removeEventListener('omgang-skriv', f); }, []);
   // Dag, spel och avdelning ligger i adressen, så att bakåtknappen kommer tillbaka till samma ställe
   const [redo, setRedo] = useState(false);
   const fran = useRef({ game: null, avd: null });
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
+    if (q.get('lage') === 'skriv') setLage('skriv');
     // En flik som stått öppen sedan en tidigare dag har kvar den dagens adress. Då visas dagens omgång i stället.
     let gammal = false;
     try {
@@ -237,10 +242,10 @@ export default function Omgang() {
   // Håll adressen i takt med valet (ersätter, lägger inte till nya steg i historiken)
   useEffect(() => {
     if (!redo) return;
-    const url = mode === 'atg' && spelId ? `/?date=${date}&game=${encodeURIComponent(spelId)}&avd=${sel + 1}` : '/';
+    const url = mode === 'atg' && spelId ? `/?date=${date}&game=${encodeURIComponent(spelId)}&avd=${sel + 1}${lage === 'skriv' ? '&lage=skriv' : ''}` : '/';
     if (window.location.pathname + window.location.search !== url) window.history.replaceState(window.history.state, '', url);
     try { sessionStorage.setItem('senaste-omgang', JSON.stringify({ url, dag: idag() })); } catch {}
-  }, [redo, mode, date, spelId, sel]);
+  }, [redo, mode, date, spelId, sel, lage]);
 
   const lagen = useMemo(() => (atgSpel?.lopp || []).map((l) => loppLage(l, nu)), [atgSpel, nu]);
   const pagarNu = lagen.some((x) => x?.lage === 'pagar');
@@ -261,7 +266,7 @@ export default function Omgang() {
     if (!keys.length) return;
     setLoading(true);
     rekarFor(keys).then((by) => { setReks(by); setLoading(false); });
-  }, [keys]);
+  }, [keys, rekVersion]);
 
   // Förra starten för varje häst, för att se kuskbyten
   const [forra, setForra] = useState(new Map());
@@ -342,7 +347,10 @@ export default function Omgang() {
         </section>
       )}
       {mode === 'paste' && <button type="button" className="spel-klistra" style={{ marginTop: 14 }} onClick={() => setMode('atg')}>‹ Tillbaka till ATG:s startlistor</button>}
-      {mode === 'atg' && spelId && <LageVaxlare lage="titta" date={date} game={spelId} avd={sel + 1} />}
+      {mode === 'atg' && spelId && <LageVaxlare lage={lage} onByt={(l) => { if (l === 'titta' && lage === 'skriv') setRekVersion((v) => v + 1); setLage(l); }} />}
+      {mode === 'atg' && spelId && lage === 'skriv' ? (
+        <SkrivRekar key={spelId} date={date} spelId={spelId} bana={(spelLista || []).find((x) => x.id === spelId)?.bana} avdStart={sel + 1} onAvd={(a) => setSel(a - 1)} />
+      ) : (<>
 
       {mode === 'paste' && editing && (
         <section className="card pad" style={{ marginTop: 16 }}>
@@ -394,7 +402,7 @@ export default function Omgang() {
                   </span>
                   <span style={{ fontSize: 13, fontWeight: 600 }}>{rpOppen ? 'Dölj ▲' : 'Visa och ändra ▼'}</span>
                 </button>
-                {rpOppen && <RankPanel spel={atgSpel} avd={sel} date={date} bana={(spelLista || []).find((x) => x.id === spelId)?.bana} mobil />}
+                {rpOppen && <RankPanel spel={atgSpel} avd={sel} date={date} bana={(spelLista || []).find((x) => x.id === spelId)?.bana} mobil onSkriv={() => setLage('skriv')} />}
               </div>
             )}
             <div ref={listaRef} style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
@@ -584,12 +592,13 @@ export default function Omgang() {
               })}
               {race.horses.some((h) => h.struken) && <button type="button" className="hrad-strukna" onClick={() => setVisaStrukna(!visaStrukna)}>{visaStrukna ? 'Dölj strukna' : `${race.horses.filter((h) => h.struken).length} ${race.horses.filter((h) => h.struken).length === 1 ? 'struken' : 'strukna'} ›`}</button>}
             </section>
-            {mode === 'atg' && atgSpel && <div className="rp-sida" style={{ flex: '0 0 420px', alignSelf: 'stretch' }}><RankPanel spel={atgSpel} avd={sel} date={date} bana={(spelLista || []).find((x) => x.id === spelId)?.bana} /></div>}
+            {mode === 'atg' && atgSpel && <div className="rp-sida" style={{ flex: '0 0 420px', alignSelf: 'stretch' }}><RankPanel spel={atgSpel} avd={sel} date={date} bana={(spelLista || []).find((x) => x.id === spelId)?.bana} onSkriv={() => setLage('skriv')} /></div>}
             </div>
             </>
           )}
         </>
       )}
+      </>)}
     </main>
   );
 }
