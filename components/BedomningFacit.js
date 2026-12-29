@@ -5,6 +5,7 @@ import { LAGEN } from '@/lib/bedomning';
 import Link from 'next/link';
 
 const pr = (a, b) => (b ? Math.round((a / b) * 100) + ' %' : '–');
+const dagText = (d) => new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
 const kr = (x) => (x ?? 0).toFixed(2).replace('.', ',') + ' kr';
 
 // Hur bra appens bedömning träffar: per läge på skalan, och hur skrällarmen har gått
@@ -14,8 +15,13 @@ export default function BedomningFacit() {
   if (!f) return null;
   return (
     <section className="card pad bf">
-      <div className="hk2-kh"><h3>Bedömningens facit</h3><span>{f.fel ? '' : `${f.antal} hästar med resultat`}</span></div>
-      <Link href="/uppfoljning/analys" className="hk2-pill" style={{ marginBottom: 12, display: 'inline-flex' }}>Så fungerar analysen ›</Link>
+      <div className="hk2-kh"><h3>Bedömningens facit</h3></div>
+      {!f.fel && f.antal > 0 && (
+        <p className="bf-omfang">
+          Räknat på de <b>{f.lopp} lopp</b> du har öppnat i Rekbanken{f.fran && <> mellan <b>{dagText(f.fran)}</b> och <b>{dagText(f.till)}</b></>}, med {f.antal} hästar.
+          Bedömningen sparas före start för varje lopp du tittar på under Omgång. Ett test på alla lopp i travdatabasen finns under <Link href="/uppfoljning/analys">Analysen</Link>.
+        </p>
+      )}
       {f.fel ? (
         <div className="muted" style={{ fontSize: 14 }}>Tabellen för bedömningar finns inte ännu. Kör supabase/bedomningar.sql i Supabase så börjar appen spara.</div>
       ) : f.antal === 0 ? (
