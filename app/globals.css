@@ -1146,3 +1146,10 @@ html[data-tema="mork"] .vf-rad{border-color:#262e2a}
 .stod-stang{position:absolute;top:8px;right:10px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:inherit;opacity:.6}
 .stod-stang:hover{opacity:1}
 .stod-qr{display:block;width:220px;height:220px;margin:0 auto;background:#fff;border-radius:12px;padding:8px}
+
+/* Notiser om värdespel */
+.vn-ruta{margin:0 0 16px}
+.vn-rad{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vn-rad span{font-weight:600;margin-right:auto}
+.vn-rad select{width:auto}
+.vn-not{font-size:13px;margin-top:8px}

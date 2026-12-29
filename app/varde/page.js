@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { bedomOmgang } from '@/lib/bedomningLogg';
 import { sparaOdds } from '@/lib/oddshistorik';
+import VardeNotis from '@/components/VardeNotis';
 
 const DAGAR = 4;
 const datumFor = (d) => new Date(Date.now() + d * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
@@ -80,6 +81,7 @@ export default function Vardespel() {
       <p className="muted" style={{ maxWidth: 640, fontSize: 15, margin: '6px 0 14px' }}>
         Hästar där analysen ger minst 20 % högre vinstchans än oddset. <b>Tidigt odds</b> betyder mer än en timme kvar till start, då oddset ofta ändras mycket. <Link href="/uppfoljning/analys">Så fungerar analysen ›</Link>
       </p>
+      <VardeNotis />
       {!klar && <div className="muted" style={{ fontSize: 14, marginBottom: 12 }}>{steg}</div>}
       {klar && antal === 0 && <div className="card pad muted">Inga värdespel just nu. Titta igen närmare start, när oddsen har satt sig.</div>}
       {dagar.map((d) => (
