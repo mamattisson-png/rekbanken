@@ -39,8 +39,9 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not exists (select 1 from public.cron_nyckel where nyckel = p_nyckel) then raise exception 'fel nyckel'; end if;
   insert into public.push_skickat (endpoint, nyckel) values (p_endpoint, p_lopp) on conflict do nothing;
+  if not found then return false; end if;
   delete from public.push_skickat where skickat < now() - interval '3 days';
-  return found;
+  return true;
 end; $$;
 
 create or replace function public.cron_push_ta_bort(p_nyckel text, p_endpoint text)
