@@ -2,6 +2,7 @@
 import RikText from '@/components/RikText';
 import { useDragRank } from '@/lib/dragRank';
 import Link from 'next/link';
+import LageVaxlare from '@/components/LageVaxlare';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { sparaAnteckning } from '@/lib/sparaAnteckning';
@@ -48,10 +49,12 @@ export default function Anteckningar() {
 
   // Öppnad från hästkortet: /ny?game=...&date=...
   const [onskatSpel, setOnskatSpel] = useState(null);
+  const onskadAvd = useRef(null); // avdelningen man kom ifrån när man växlade från Titta
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.get('date')) setDate(q.get('date'));
     if (q.get('game')) setOnskatSpel(q.get('game'));
+    if (q.get('avd')) onskadAvd.current = { game: q.get('game'), avd: Number(q.get('avd')) || null };
   }, []);
 
   useEffect(() => {
@@ -98,6 +101,17 @@ export default function Anteckningar() {
       else if (data) { ladda(data.text, data.meta?.rank, data.meta?.procent); setSparad(data.updated_at); }
       else setText(mall(r));
       laddat.current = true;
+      if (onskadAvd.current?.game === spelId && onskadAvd.current.avd) {
+        const a = onskadAvd.current.avd;
+        setAvd(a);
+        // Visa den avdelningens text i rutan
+        setTimeout(() => {
+          const rot = document.querySelector('.rik-text');
+          const rad = rot && [...rot.childNodes].find((n) => (n.textContent || '').startsWith(`${r.typ}-${a} `));
+          if (rad) { rot.scrollTop = 0; rad.scrollIntoView({ block: 'center' }); }
+        }, 300);
+      }
+      onskadAvd.current = null;
     })();
     return () => { aktuell = false; };
   }, [spelId]);
@@ -243,12 +257,12 @@ export default function Anteckningar() {
           <button type="button" className="dag-pil" aria-label="Föregående dag" onClick={() => setDate(flyttaDag(date, -1))}>‹</button>
           <div className="dag-namn">
             <h1>{dagRubrik(date)}</h1>
-            <span className="muted">Skriv rekar · {datumRad(date)}</span>
+            <span className="muted">{datumRad(date)}</span>
           </div>
           <button type="button" className="dag-pil" aria-label="Nästa dag" onClick={() => setDate(flyttaDag(date, 1))}>›</button>
         </div>
         <div className="flex omg-knappar">
-          <Link href={spelId ? `/?date=${date}&game=${encodeURIComponent(spelId)}` : '/'} className="btn alt">Till Omgång</Link>
+          {spelId && <Link href={`/system?date=${date}&game=${encodeURIComponent(spelId)}`} className="btn alt">Bygg system</Link>}
           <details className="omg-mer">
             <summary className="btn alt" aria-label="Fler val">⋯</summary>
             <div className="omg-mer-meny">
@@ -275,6 +289,7 @@ export default function Anteckningar() {
         ))}
         {fel && <div className="msg err" style={{ width: '100%' }}>{fel}</div>}
       </section>
+      {spelId && <LageVaxlare lage="skriv" date={date} game={spelId} avd={avd} />}
 
       {spelId && !spel && !fel && <div className="muted" style={{ marginTop: 20 }}>Hämtar startlistan…</div>}
 

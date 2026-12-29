@@ -2,6 +2,7 @@
 import { FetText } from '@/components/RikText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import LageVaxlare from '@/components/LageVaxlare';
 import { supabase } from '@/lib/supabase';
 import Nedrakning from '@/components/Nedrakning';
 import Vader from '@/components/Vader';
@@ -302,7 +303,6 @@ export default function Omgang() {
         </div>
         <div className="flex omg-knappar">
           {spelId && <Link href={`/system?date=${date}&game=${encodeURIComponent(spelId)}`} className="btn alt">Bygg system</Link>}
-          <Link href="/ny" className="btn orange">+ Ny rek</Link>
           <details className="omg-mer">
             <summary className="btn alt" aria-label="Fler val">⋯</summary>
             <div className="omg-mer-meny">
@@ -342,6 +342,7 @@ export default function Omgang() {
         </section>
       )}
       {mode === 'paste' && <button type="button" className="spel-klistra" style={{ marginTop: 14 }} onClick={() => setMode('atg')}>‹ Tillbaka till ATG:s startlistor</button>}
+      {mode === 'atg' && spelId && <LageVaxlare lage="titta" date={date} game={spelId} avd={sel + 1} />}
 
       {mode === 'paste' && editing && (
         <section className="card pad" style={{ marginTop: 16 }}>

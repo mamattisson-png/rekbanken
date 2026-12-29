@@ -90,8 +90,7 @@ export default function Shell({ children }) {
       <header className="top hm">
         <Link href="/" className="logo" onClick={() => { if (path === '/') window.dispatchEvent(new Event('omgang-idag')); }}><img src="/logga-r-ljus.svg" alt="" className="logo-r" /><span className="logo-streck" aria-hidden="true" />Rekbanken</Link>
         <nav className="hm-nav">
-          <Link href={omgangUrl} className={path === '/' ? 'on' : ''} onClick={() => { if (path === '/' && omgangUrl === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Omgång</Link>
-          <Link href="/ny" className={on('/ny')}>Ny rek</Link>
+          <Link href={omgangUrl} className={path === '/' || path === '/ny' ? 'on' : ''} onClick={() => { if (path === '/' && omgangUrl === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Omgång</Link>
           <Link href="/tips" className={on('/tips')}>Tips</Link>
           <span className="hm-sep" aria-hidden="true" />
           <Link href="/resultat" className={on('/resultat')}>Resultat</Link>
@@ -128,7 +127,7 @@ export default function Shell({ children }) {
       <nav className="hm-tabbar" aria-label="Huvudmeny">
         <Link href={omgangUrl} className={path === '/' ? 'on' : ''}><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Omgång</Link>
         <Link href="/bevakning" className={on('/bevakning')}><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Bevakade</Link>
-        <Link href="/ny" className={'hm-tab-ny ' + on('/ny')}><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>Ny rek</Link>
+        <Link href="/ny" className={'hm-tab-ny ' + on('/ny')}><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>Skriv</Link>
         <Link href="/tips" className={on('/tips')}><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg>Tips</Link>
         <Link href="/uppfoljning" className={arAnalys ? 'on' : ''}><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Analys</Link>
       </nav>
