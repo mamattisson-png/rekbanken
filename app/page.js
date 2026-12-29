@@ -7,7 +7,7 @@ import SkrivRekar from '@/components/SkrivRekar';
 import { supabase } from '@/lib/supabase';
 import Nedrakning from '@/components/Nedrakning';
 import Vader from '@/components/Vader';
-import { sparStatistik, MIN_SPAR, procent } from '@/lib/travstat';
+import { sparStatistik, MIN_SPAR, procent, underlagText } from '@/lib/travstat';
 import { sparaOdds, oddsHistorik, forandring } from '@/lib/oddshistorik';
 import { atgLopp } from '@/lib/atglank';
 import { rekarFor } from '@/lib/namn';
@@ -141,6 +141,7 @@ export default function Omgang() {
   const [oppen, setOppen] = useState(null); // häst vars faktaruta visas
   const [rpOppen, setRpOppen] = useState(false);
   const [lage, setLage] = useState('titta'); // titta | skriv
+  const [loppInfo, setLoppInfo] = useState(false); // propositionen utfälld under loppraden
   const [rekVersion, setRekVersion] = useState(0); // hämta rekarna igen när man kommer tillbaka från skrivläget
   useEffect(() => { const f = () => setLage('skriv'); window.addEventListener('omgang-skriv', f); return () => window.removeEventListener('omgang-skriv', f); }, []);
   // Dag, spel och avdelning ligger i adressen, så att bakåtknappen kommer tillbaka till samma ställe
@@ -455,6 +456,28 @@ export default function Omgang() {
                       </span>
                     )}
                     {mode === 'atg' && atgLopp(date, race.bana, race.loppNr) && <a className="lopp-atg" href={atgLopp(date, race.bana, race.loppNr)} target="_blank" rel="noopener noreferrer">ATG ↗</a>}
+                    {mode === 'atg' && atgSpel?.lopp?.[sel] && (
+                      <button type="button" className={'lopp-i' + (loppInfo ? ' on' : '')} onClick={() => setLoppInfo((x) => !x)} aria-expanded={loppInfo} aria-label="Visa allt om loppet" title="Allt om loppet">i</button>
+                    )}
+                    {mode === 'atg' && loppInfo && atgSpel?.lopp?.[sel] && (() => {
+                      const l = atgSpel.lopp[sel];
+                      const kvar = (l.hastar || []).filter((h) => !h.struken).length, strukna = (l.hastar || []).length - kvar;
+                      const fakta = [
+                        ['Avdelning', `${l.titel} · lopp ${l.loppNr} på ${l.bana}`],
+                        ['Start', l.start ? new Date(l.start).toLocaleString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : null],
+                        ['Distans', [l.distans && `${l.distans} m`, l.startmetod].filter(Boolean).join(' · ')],
+                        ['Startande', `${kvar} hästar${strukna ? ` (${strukna} strukna)` : ''}`],
+                        ['Underlag', underlagText(l.underlag)],
+                        ['Pris', l.pris],
+                        ['Villkor', l.villkor]
+                      ].filter(([, v]) => v);
+                      return (
+                        <div className="lopp-info">
+                          {l.namn && l.namn !== l.titel && <div className="li-namn">{l.namn}</div>}
+                          <dl>{fakta.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })()}

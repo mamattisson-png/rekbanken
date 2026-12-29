@@ -1221,3 +1221,13 @@ html[data-tema="mork"] .vf-rad{border-color:#262e2a}
 html[data-tema="mork"] .lage-vax{background:#1a221e}html[data-tema="mork"] .lage-vax .on{background:#2c3a33;color:#f4f2ec}
 .lage-rad{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 22px}.lage-rad .lage-vax{margin:0}.lage-text{font-size:14px;color:#6b7871}
 .lopp-topp .lt-spik{color:#1f7a45}.lopp-topp .lt-oppet{color:#b4560f}
+
+/* Allt om loppet (i-knappen på loppraden) */
+.lopp-i{width:24px;height:24px;border-radius:50%;border:1.5px solid #9fb0a7;background:#fff;color:#16352a;font:italic 700 13px Georgia,serif;cursor:pointer;display:inline-grid;place-items:center;padding:0;flex:none}
+.lopp-i:hover,.lopp-i.on{background:#16352a;color:#fff;border-color:#16352a}
+.lopp-info{flex-basis:100%;margin-top:10px;background:#fff;border:1px solid #e2ddd2;border-radius:12px;padding:14px 16px}
+.li-namn{font-weight:700;font-size:15px;margin-bottom:8px}
+.lopp-info dl{margin:0;display:grid;gap:6px}
+.lopp-info dl>div{display:grid;grid-template-columns:96px 1fr;gap:10px;font-size:13.5px;line-height:1.45}
+.lopp-info dt{color:#6b7871;font-weight:600}.lopp-info dd{margin:0}
+html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="mork"] .lopp-info{background:#1a221e;border-color:#2c3a33}
