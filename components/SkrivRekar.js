@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { sparaAnteckning } from '@/lib/sparaAnteckning';
 import { fmtOdds, fmtProcent, GRUPPER, betygFor } from '@/lib/rek';
-import { mall, tolka, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank, rankOrdning, placeraIOrdning } from '@/lib/anteckning';
+import { mall, medLoppInfo, tolka, tillState, andraIText, avdVid, markeraStrukna, plockaRank, medRank, rankOrdning, placeraIOrdning } from '@/lib/anteckning';
 
 const GRUPP_FARG = { A: '#14532d', B: '#b8730f', C: '#8b1d1d' };
 
@@ -62,7 +62,7 @@ export default function SkrivRekar({ date, spelId, bana, avdStart, onAvd }) {
       try { utkast = JSON.parse(localStorage.getItem('utkast2:' + spelId) || 'null'); } catch {}
       const ladda = (t, metaRank, metaProcent) => {
         const p = plockaRank(t); // gamla texter kan ha [Rank N] i sig
-        setText(markeraStrukna(p.text, r));
+        setText(medLoppInfo(markeraStrukna(p.text, r), r));
         setRank({ ...p.rank, ...(metaRank || {}) });
         setProcent(metaProcent || {});
       };
