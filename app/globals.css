@@ -1330,3 +1330,10 @@ html[data-tema="mork"] .speltrend{background:#1a201d;border-color:#2a322e}
 .sb-summa>div.over{background:#f6dddd}
 @media (max-width:640px){.sb-rad{grid-template-columns:1fr;gap:8px}.sb-summa b{font-size:18px}.sb-summa small{font-size:11px}}
 html[data-tema="mork"] .sb-summa>div{background:#202723}html[data-tema="mork"] .sb-rad{border-color:#2a322e}html[data-tema="mork"] .sb-tom{background:#2a2118;border-color:#4a3a28}
+
+.red-utg{grid-column:1 / -1}
+.utg-lista{display:flex;flex-wrap:wrap;gap:8px 16px}
+.utg-avd{display:flex;align-items:center;gap:4px}.utg-avd>span{font-size:12px;font-weight:800;color:#6b7871;margin-right:2px}
+.utg-avd button{min-width:32px;height:30px;border:1px solid #d9d5ca;border-radius:8px;background:#fff;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.utg-avd button.on{background:#e8833a;border-color:#e8833a;color:#fff}
+.utg-rensa{border:0;background:none;padding:0;font:inherit;font-size:12px;color:#9a4f12;text-decoration:underline;cursor:pointer}

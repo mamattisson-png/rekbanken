@@ -39,6 +39,9 @@ export default function System() {
   const [spelMin, setSpelMin] = useState('');
   const [spelMax, setSpelMax] = useState('');
   const [felsteg, setFelsteg] = useState(0);
+  const [minExp, setMinExp] = useState(null); // minst så många av experternas hästar per rad
+  const [utgang, setUtgang] = useState({}); // avd:nr -> true: minst en av dem måste vinna
+  useEffect(() => { setUtgang({}); }, [spelId]);
   const [antalSpik, setAntalSpik] = useState(null); // null = Rekbanken väljer, annars så många spikar
   async function kopiera() { try { await navigator.clipboard.writeText(`${typ} ${spel?.lopp?.[0]?.bana || ''}\n` + avd.map((a, i) => `${a.l.titel}: ${per[i].map((x) => x.h.nr).sort((p, q) => p - q).join(' ')}`).join('\n') + `\n${rader} rader, ${kr(kostnad)}`); setKopierat(true); setTimeout(() => setKopierat(false), 2000); } catch {} }
   // Laddar ner filen. Själva länken till ATG öppnas av webbläsaren som en vanlig länk, så att den inte blockeras.
@@ -77,6 +80,11 @@ export default function System() {
     if (k === 'experter') experterFor(date, spel.lopp).then(klar).catch(() => klar({}));
     else bedomOmgang(spel, date).then(klar).catch(() => klar({}));
   }, [kalla, spel, date, spelId]);
+
+  useEffect(() => {
+    if (!red || minExp == null || !spel?.lopp || !date || extern['experter' + spelId]) return;
+    experterFor(date, spel.lopp).then((v) => setExtern((e) => ({ ...e, ['experter' + spelId]: v || {} }))).catch(() => {});
+  }, [red, minExp, spel, date, spelId]);
 
   const typ = spel?.typ || 'V75';
   const pris = RADPRIS[typ] ?? 1;
@@ -192,9 +200,12 @@ export default function System() {
   const redRes = useMemo(() => {
     if (!red || !kanRed || tomma.length) return null;
     const tal = (v) => (v === '' || v == null ? null : Number(v));
-    return reducera(per.map((x) => x.map((y) => ({ nr: y.h.nr, g: y.g, p: y.p, spelad: y.h.spelprocent ?? y.spelad ?? 0 }))),
-      { minA, maxC, spelMin: tal(spelMin), spelMax: tal(spelMax), felsteg });
-  }, [red, kanRed, JSON.stringify(per.map((x) => x.map((y) => y.h.nr + y.g))), minA, maxC, spelMin, spelMax, felsteg]);
+    const ex = extern['experter' + spelId] || {};
+    const utgPa = Object.values(utgang).some(Boolean);
+    return reducera(per.map((x, i) => x.map((y) => ({ nr: y.h.nr, g: y.g, p: y.p, spelad: y.h.spelprocent ?? y.spelad ?? 0,
+      exp: !!ex[avd[i]?.l.avd]?.rank.some((r) => r.nr === y.h.nr && r.plats), utg: !!utgang[avd[i]?.l.avd + ':' + y.h.nr] }))),
+      { minA, maxC, spelMin: tal(spelMin), spelMax: tal(spelMax), minExp: minExp != null && Object.keys(ex).length ? minExp : null, utgang: utgPa, felsteg });
+  }, [red, kanRed, JSON.stringify(per.map((x) => x.map((y) => y.h.nr + y.g))), minA, maxC, spelMin, spelMax, felsteg, minExp, utgang, extern, spelId]);
   const redOk = redRes && !redRes.fel;
   const rader = redOk ? redRes.rader.length : fulltRader;
   const kostnad = rader * pris;
@@ -315,6 +326,15 @@ export default function System() {
                 <div className="red-v"><div className="red-l">Summa spelprocent per rad</div>
                   <div className="red-tal"><input inputMode="numeric" placeholder="lägst" value={spelMin} onChange={(e) => setSpelMin(e.target.value.replace(/\D/g, ''))} /><span>–</span><input inputMode="numeric" placeholder="högst" value={spelMax} onChange={(e) => setSpelMax(e.target.value.replace(/\D/g, ''))} /><span>%</span></div>
                   <small className="muted">Högst tar bort de rena favoritraderna, lägst de mest osannolika skrällraderna.</small></div>
+                <div className="red-v"><div className="red-l">Minst av experternas hästar per rad</div>
+                  <div className="steg">{[null, 1, 2, 3, 4].filter((x) => x == null || x <= avd.length).map((x) => <button key={String(x)} className={minExp === x ? 'on' : ''} onClick={() => setMinExp(x)}>{x == null ? 'Av' : x}</button>)}</div>
+                  {minExp != null && extern['experter' + spelId] && !Object.keys(extern['experter' + spelId]).length && <small className="muted">Inga tips hittades för omgången, så villkoret används inte.</small>}
+                  {minExp == null && <small className="muted">Hästar som tipsen på nätet nämner.</small>}</div>
+                <div className="red-v red-utg"><div className="red-l">Utgång: minst en av dessa ska vinna</div>
+                  <div className="utg-lista">{per.map((x, i) => x.length > 1 && (
+                    <div key={i} className="utg-avd"><span>{avd[i]?.l.avd}</span>{x.map((y) => { const k = avd[i].l.avd + ':' + y.h.nr; return <button key={k} type="button" className={utgang[k] ? 'on' : ''} onClick={() => setUtgang((u) => ({ ...u, [k]: !u[k] }))} title={y.h.name}>{y.h.nr}</button>; })}</div>
+                  ))}</div>
+                  <small className="muted">Markera till exempel dina skrällar. Rader där ingen av dem vinner tas bort.{Object.values(utgang).some(Boolean) && <> <button type="button" className="utg-rensa" onClick={() => setUtgang({})}>Rensa</button></>}</small></div>
                 <div className="red-v"><div className="red-l">Får bryta villkoren</div>
                   <div className="steg">{[0, 1, 2].map((x) => <button key={x} className={felsteg === x ? 'on' : ''} onClick={() => setFelsteg(x)}>{x === 0 ? 'Aldrig' : x + ' gång' + (x > 1 ? 'er' : '')}</button>)}</div></div>
               </div>
