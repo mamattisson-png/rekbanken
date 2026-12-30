@@ -12,6 +12,7 @@ import { sparaOdds, oddsHistorik, forandring } from '@/lib/oddshistorik';
 import { atgLopp } from '@/lib/atglank';
 import { rekarFor } from '@/lib/namn';
 import Experter from '@/components/Experter';
+import Speltrend from '@/components/Speltrend';
 import { experterFor } from '@/lib/experter';
 import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad, skrivenText } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
@@ -600,6 +601,7 @@ export default function Omgang() {
                                 </div>
                               ) : <p className="hrad-ut-text">{bd.text}</p>}
                               {(() => { const e = experter[race.avd]?.rank.find((r) => r.nr === h.nr); return e?.plats ? <div className="ex-hastrad"><b>Experterna: {e.plats}:a i loppet</b> · {e.antal} av {experter[race.avd].kallor} {experter[race.avd].kallor === 1 ? 'källa' : 'källor'} tipsar {h.name}</div> : null; })()}
+                              {!h.struken && <Speltrend lista={oddsHist.get(race.avd + ':' + h.nr)} procentNu={h.spelprocent} typ={atgSpel?.typ} />}
                               {bd.galopp && <div className={'galopp-rad' + (bd.galopp.andrat ? ' andrat' : '')}><b>{bd.galopp.t}</b><span>{bd.galopp.d}</span><a className="galopp-sok" href={'https://www.google.com/search?q=' + encodeURIComponent('"' + h.name + '" intervju')} target="_blank" rel="noopener noreferrer">Sök intervju ↗</a></div>}
                               <div className="hrad-ut-skal">
                                 {bd.skal?.rader?.length ? (<>
