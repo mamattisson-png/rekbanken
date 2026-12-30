@@ -272,6 +272,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
                     <div><div className="hk2-sl e">Talar emot</div>{b.emotL.length ? b.emotL.map((x, i) => <p key={i}><b>{x.t}</b><span className="hk2-d">{x.d}</span>{x.br?.length ? <Brickor lista={x.br} max={6} /> : null}</p>) : <p>Inget tydligt</p>}</div>
                   </div>
                 )}
+                {b.galopp && <div className={'galopp-rad' + (b.galopp.andrat ? ' andrat' : '')}><b>{b.galopp.t}</b><span>{b.galopp.d}</span></div>}
                 {b.neutral.length > 0 && <div className="hk2-neu">Spelar ingen tydlig roll: {b.neutral.join(', ')}.</div>}
               </div>
             </div>

@@ -1258,3 +1258,7 @@ html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="
 .atg-lag-bort{border:0;background:none;color:#8a958f;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
 .atg-lag-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.atg-lag-form input{flex:1 1 200px}.atg-lag-form small,.atg-lag-form .msg{flex-basis:100%}
 .atg-lag-etikett{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#e8833a}
+
+.galopp-rad{display:flex;flex-direction:column;gap:2px;margin:10px 0;padding:10px 12px;border-radius:10px;background:#fbeaea;border-left:4px solid #b3413a;font-size:14px}
+.galopp-rad b{color:#8b1d1d}.galopp-rad span{color:#5b3a37}
+.galopp-rad.andrat{background:#fdf3e6;border-left-color:#e8833a}.galopp-rad.andrat b{color:#9a4f12}

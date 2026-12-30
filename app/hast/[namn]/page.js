@@ -33,15 +33,15 @@ function Nyckeltal({ varde, text, gron }) {
 const REKFARG = { egen: '#e8833a', annan: '#5b8fd4', ingen: '#16352a' };
 const rekTyp = (s) => (s.egen ? 'egen' : s.annan ? 'annan' : 'ingen');
 const kortDatum = (d) => (d ? `${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}` : '');
-const platsText = (s) => (s.plats ? s.plats + ':a' : s.res || '–');
+const platsText = (s) => (s.plats ? s.plats + ':a' : s.res === '0' ? 'oplac.' : s.res || '–');
 const platsStil = (s) => ({ display: 'inline-block', minWidth: 28, textAlign: 'center', fontWeight: 800, fontSize: 12, padding: '2px 6px', borderRadius: 6,
-  ...(s.plats && s.plats <= 3 ? { background: '#dcefe3', color: '#14532d' } : s.plats ? { background: '#ecebe6', color: '#3d4a44' } : { background: '#fbdada', color: '#8b1d1d' }) });
+  ...(s.plats && s.plats <= 3 ? { background: '#dcefe3', color: '#14532d' } : s.plats || s.res === '0' ? { background: '#ecebe6', color: '#3d4a44' } : { background: '#fbdada', color: '#8b1d1d' }) });
 
 function Formkurva({ starter, vald, valj }) {
   if (starter.length < 2) return <div className="muted" style={{ fontSize: 13 }}>Kurvan visas när minst två starter har ett resultat.</div>;
   const x0 = 62, x1 = 448, yFor = (p) => (p ? 46 + (Math.min(p, 12) - 1) * 11.25 : 176); // 46 = luft ovanför för oddsen
   const steg = (x1 - x0) / (starter.length - 1);
-  const pts = starter.map((s, i) => ({ x: x0 + i * steg, y: yFor(s.plats), i, ...s }));
+  const pts = starter.map((s, i) => ({ x: x0 + i * steg, y: yFor(s.plats || (s.res === '0' ? 10 : null)), i, ...s }));
   return (
     <svg viewBox="0 0 480 238" width="100%" role="img" aria-label={`Placering i de ${starter.length} senaste starterna`} style={{ display: 'block', marginTop: 12, maxWidth: 620, overflow: 'visible' }}>
       <rect x="40" y="46" width="430" height="22.5" fill="#edf6f0" />
@@ -57,7 +57,7 @@ function Formkurva({ starter, vald, valj }) {
           <g key={p.i} onClick={() => valj(p.i)} style={{ cursor: 'pointer' }}>
             {p.odds && <text className="hk-odds" x={p.x} y={p.y - 14} fontSize="10" fontWeight="700" fill="#8a3b0a" textAnchor="middle" stroke="#fff" strokeWidth="3" paintOrder="stroke" strokeLinejoin="round">{fmtOdds(p.odds)}</text>}
             <circle cx={p.x} cy={p.y} r={v ? 11 : 9} fill={REKFARG[rekTyp(p)]} stroke={v ? '#e8833a' : '#fff'} strokeWidth={v ? 3 : 2} />
-            <text x={p.x} y={p.y + 3.5} fontSize="10" fontWeight="800" fill="#fff" textAnchor="middle">{p.plats || '×'}</text>
+            <text x={p.x} y={p.y + 3.5} fontSize="10" fontWeight="800" fill="#fff" textAnchor="middle">{p.plats || (p.res === '0' ? '0' : '×')}</text>
             <text x={p.x} y="202" fontSize="10" fontWeight="700" fill="#1c1f1d" textAnchor="middle">{p.spar || ''}</text>
             {p.tillagg > 0 && <text x={p.x} y="212" fontSize="8.5" fontWeight="700" fill="#b4581a" textAnchor="middle">+{p.tillagg}</text>}
             <text x={p.x} y="226" fontSize="10" fill="#5b6b63" textAnchor="middle">{kortDatum(p.d)}</text>
@@ -263,7 +263,7 @@ export default function Hast({ params }) {
                         <td style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingRight: 4 }} title={s.bana || ''}>{s.bana || ''}</td>
                         <td style={{ textAlign: 'center', fontWeight: 700 }}>{s.spar || ''}{s.tillagg > 0 && <span style={{ fontSize: 11, color: '#b4581a', marginLeft: 3 }}>+{s.tillagg}</span>}</td>
                         <td style={{ textAlign: 'right', color: '#5b6b63', whiteSpace: 'nowrap' }}>{s.distans ? s.distans + (s.metod ? s.metod[0].toLowerCase() : '') : ''}</td>
-                        <td style={{ textAlign: 'center' }}><span style={{ ...platsStil(s), minWidth: 0, padding: '2px 4px', fontSize: 11 }}>{s.plats ? s.plats + ':a' : /galopp/.test(s.res || '') ? 'gal' : s.res || '–'}</span></td>
+                        <td style={{ textAlign: 'center' }}><span style={{ ...platsStil(s), minWidth: 0, padding: '2px 4px', fontSize: 11 }}>{s.plats ? s.plats + ':a' : /galopp/.test(s.res || '') ? 'gal' : s.res === '0' ? 'oplac.' : s.res || '–'}</span></td>
                         <td style={{ textAlign: 'right', fontWeight: 700, color: '#8a3b0a' }}>{s.odds ? fmtOdds(s.odds) : ''}</td>
                         <td style={{ textAlign: 'center' }}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: rekTyp(s) === 'ingen' ? 'transparent' : REKFARG[rekTyp(s)], border: rekTyp(s) === 'ingen' ? '1px solid #cfcabd' : 0 }} /></td>
                       </tr>
