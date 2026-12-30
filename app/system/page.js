@@ -217,48 +217,61 @@ export default function System() {
     return () => clearTimeout(t);
   }, [systemNyckel, spelId]);
 
+  const sn = (i) => (spelLista && spelLista.length > 1 ? i : i - 1); // stegnummer: utan val av omgång börjar det på 1
   return (
     <main style={{ maxWidth: 1340 }}>
       <Tillbaka />
-      <div className="eyebrow" style={{ marginTop: 8 }}>System</div>
-      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
-        <h1>{kalla === 'varde' ? 'Spelvärt system' : kalla === 'experter' ? 'Färdigt system från experternas tips' : kalla === 'analys' ? 'Färdigt system från analysen' : 'Färdigt system från dina A, B och C'}</h1>
+      <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, marginTop: 8 }}>
+        <div><div className="eyebrow">System</div><h1 style={{ margin: '2px 0 0' }}>Bygg system</h1></div>
         <Nedrakning start={(spelLista || []).find((x) => x.id === spelId)?.start || spel?.lopp?.[0]?.start} />
       </div>
-      <p className="muted" style={{ maxWidth: 760 }}>{kalla === 'varde' ? 'Hästar där din procent är tydligt högre än hur hästen spelas, både V-procenten och vinnaroddset. Saknar du egen procent används analysens. ' : ''}Rekbanken gör om {kalla === 'varde' ? 'värdet' : kalla === 'experter' ? 'tipsen på nätet' : kalla === 'analys' ? 'analysens vinstchans' : 'din rankning'} till ett system. Välj storlek eller en budget, och klicka på hästar för att ta med eller ta bort dem.</p>
-      <div className="sys-kalla">
-        <span>Utgå från</span>
-        <div className="segment">{[['egen', 'Min rankning'], ['varde', 'Värde'], ['experter', 'Experterna'], ['analys', 'Analysen']].map(([k, t]) => <button key={k} className={kalla === k ? 'on' : ''} onClick={() => { setKalla(k); setManuellt({}); }}>{t}</button>)}</div>
-        {kalla !== 'egen' && !extern[(kalla === 'varde' ? 'analys' : kalla) + spelId] && <span className="muted">Hämtar …</span>}
-        {kalla === 'experter' && extern[kalla + spelId] && !Object.keys(extern[kalla + spelId]).length && <span className="muted">Inga tips hittades för den här omgången än.</span>}
-      </div>
+      <p className="muted sb-intro">Välj omgång, vad systemet ska utgå från och hur stort det ska vara. Du kan alltid klicka hästar in och ut längre ner.</p>
 
-      {spelLista && spelLista.length > 1 && <section className="spel-rad" style={{ marginTop: 12 }}><SpelKort spelLista={spelLista} spelId={spelId} onValj={setSpelId} /></section>}
+      {spelLista && spelLista.length > 1 && (
+        <section className="sb-steg"><div className="sb-rubrik"><span>1</span>Omgång</div>
+          <div className="spel-rad"><SpelKort spelLista={spelLista} spelId={spelId} onValj={setSpelId} /></div>
+        </section>
+      )}
 
-      <section className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
-        <div className="segment">
-          {[['litet', 'Litet'], ['mellan', 'Mellan'], ['stort', 'Stort'], ['budget', 'Efter budget']].map(([k, t]) => <button key={k} className={lage === k ? 'on' : ''} onClick={() => setLage(k)}>{t}</button>)}
-        </div>
-        <div className="sys-spik">
-          <span>Spikar</span>
-          <div className="steg">{[null, 0, 1, 2, 3, 4].filter((x) => x == null || x <= avd.length).map((x) => <button key={String(x)} type="button" className={antalSpik === x ? 'on' : ''} onClick={() => { setAntalSpik(x); setManuellt({}); }}>{x == null ? 'Auto' : x}</button>)}</div>
-        </div>
-        {lage === 'budget' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 260px', fontWeight: 600 }}>
-            Budget
-            <input type="range" min={50} max={2000} step={25} value={budget} onChange={(e) => setBudget(Number(e.target.value))} style={{ flex: 1, minHeight: 0, padding: 0 }} />
-            <b style={{ width: 70, textAlign: 'right' }}>{budget} kr</b>
-          </div>
+      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(2)}</span>Utgå från</div>
+        <div className="segment sb-seg">{[['egen', 'Min rankning'], ['varde', 'Värde'], ['experter', 'Experterna'], ['analys', 'Analysen']].map(([k, t]) => <button key={k} className={kalla === k ? 'on' : ''} onClick={() => { setKalla(k); setManuellt({}); }}>{t}</button>)}</div>
+        <p className="muted sb-forkl">
+          {kalla === 'egen' && 'Dina A, B och C från Omgång. Har du satt egna procent används de, annars analysens vinstchans för spikarna.'}
+          {kalla === 'varde' && 'Hästar där din procent (eller analysens) är tydligt högre än hur hästen spelas, både V-procenten och vinnaroddset.'}
+          {kalla === 'experter' && 'De hästar som tipsen på nätet nämner mest. Spik är bäst, sedan drag och skräll.'}
+          {kalla === 'analys' && 'Rekbankens egen vinstchans för varje häst. Störst chans blir A.'}
+          {kalla !== 'egen' && !extern[(kalla === 'varde' ? 'analys' : kalla) + spelId] && ' Hämtar …'}
+          {kalla === 'experter' && extern[kalla + spelId] && !Object.keys(extern[kalla + spelId]).length && ' Inga tips hittades för den här omgången än.'}
+        </p>
+        {kalla === 'egen' && avd.length > 0 && avd.every((a) => !a.o.length) && (
+          <div className="sb-tom">Du har inte rankat den här omgången. Ranka hästarna på Omgång, eller låt <button type="button" onClick={() => setKalla('analys')}>analysen</button> eller <button type="button" onClick={() => setKalla('experter')}>experterna</button> välja.</div>
         )}
-        <div style={{ display: 'flex', gap: 10, marginLeft: 'auto' }}>
-          {[['Rader', rader.toLocaleString('sv-SE')], ['Kostnad', kr(kostnad)], ['Alla rätt enligt din %', traff == null ? '–' : (traff * 100).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' %']].map(([t, v]) => (
-            <div key={t} style={{ background: t === 'Kostnad' && lage === 'budget' && kostnad > budget ? '#f6dddd' : '#f4f2ec', borderRadius: 10, padding: '8px 14px' }}><div className="muted" style={{ fontSize: 12 }}>{t}</div><b style={{ fontSize: 20 }}>{v}</b></div>
-          ))}
+      </section>
+
+      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(3)}</span>Storlek och spikar</div>
+        <div className="card sb-inst">
+          <div className="sb-rad"><span className="sb-l">Storlek</span>
+            <div className="segment sb-seg">{[['litet', 'Litet'], ['mellan', 'Mellan'], ['stort', 'Stort'], ['budget', 'Efter budget']].map(([k, t]) => <button key={k} className={lage === k ? 'on' : ''} onClick={() => setLage(k)}>{t}</button>)}</div>
+          </div>
+          {lage === 'budget' && (
+            <div className="sb-rad"><span className="sb-l">Budget</span>
+              <div className="sb-budget"><input type="range" min={50} max={2000} step={25} value={budget} onChange={(e) => setBudget(Number(e.target.value))} /><b>{budget} kr</b></div>
+            </div>
+          )}
+          <div className="sb-rad"><span className="sb-l">Spikar</span>
+            <div className="steg sb-steg-knappar">{[null, 0, 1, 2, 3, 4].filter((x) => x == null || x <= avd.length).map((x) => <button key={String(x)} type="button" className={antalSpik === x ? 'on' : ''} onClick={() => { setAntalSpik(x); setManuellt({}); }}>{x == null ? 'Auto' : x}</button>)}</div>
+          </div>
+          <div className="sb-summa">
+            <div><small>Rader</small><b>{rader.toLocaleString('sv-SE')}</b></div>
+            <div className={lage === 'budget' && kostnad > budget ? 'over' : ''}><small>Kostnad</small><b>{kr(kostnad)}</b></div>
+            <div><small>Alla rätt enligt din %</small><b>{traff == null ? '–' : (traff * 100).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' %'}</b></div>
+          </div>
         </div>
       </section>
 
-      {tomma.length > 0 && <div className="msg err" style={{ marginTop: 12 }}>Ingen häst vald i {tomma.join(', ')}. Systemet är inte komplett förrän alla avdelningar har minst en häst.</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 14, marginTop: 16 }}>
+      {tomma.length > 0 && !(kalla === 'egen' && avd.every((a) => !a.o.length)) && <div className="msg err" style={{ marginTop: 12 }}>Ingen häst vald i {tomma.join(', ')}. Systemet är inte komplett förrän alla avdelningar har minst en häst.</div>}
+      <div className="sb-steg"><div className="sb-rubrik"><span>{sn(4)}</span>Hästar<small className="muted" style={{ fontWeight: 400, fontSize: 13 }}>Tryck för att ta med eller ta bort</small></div></div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 14 }}>
         {avd.map((a, i) => (
           <section key={a.l.avd} className="card" style={{ overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', background: '#16352a', color: '#fff' }}>
@@ -285,8 +298,9 @@ export default function System() {
         ))}
       </div>
 
+      {kanRed && <div className="sb-steg"><div className="sb-rubrik"><span>{sn(5)}</span>Reducera<small className="muted" style={{ fontWeight: 400, fontSize: 13 }}>Valfritt</small></div></div>}
       {kanRed && (
-        <section className="card pad red-ruta">
+        <section className="card pad red-ruta" style={{ marginTop: 0 }}>
           <label className="red-pa">
             <input type="checkbox" checked={red} onChange={(e) => setRed(e.target.checked)} />
             <span><b>Reducera systemet</b><small>Ta bort de rader du tror minst på. Av: ett vanligt system med alla rader.</small></span>

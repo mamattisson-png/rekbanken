@@ -1309,3 +1309,24 @@ html[data-tema="mork"] .ex-ruta{background:#1a201d;border-color:#2a322e}html[dat
 .st-tid{display:flex;justify-content:space-between;font-size:11.5px;color:#8a958f;margin-top:2px}
 html[data-tema="mork"] .speltrend{background:#1a201d;border-color:#2a322e}
 .hrad.notis-hast{box-shadow:inset 4px 0 0 #e8833a;background:#fffaf3}html[data-tema="mork"] .hrad.notis-hast{background:#2a2118}
+
+/* Bygg system: steg */
+.sb-intro{max-width:760px;margin:6px 0 4px}
+.sb-steg{margin-top:20px}
+.sb-rubrik{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;margin-bottom:10px}
+.sb-rubrik span{width:24px;height:24px;border-radius:50%;background:#16352a;color:#fff;font-size:12.5px;display:grid;place-items:center}
+.sb-seg{display:flex;flex-wrap:nowrap;max-width:100%;overflow-x:auto}.sb-seg button{white-space:nowrap;flex:1 1 auto}
+@media (max-width:640px){.sb-seg button{padding-left:10px;padding-right:10px;font-size:14px}}
+.sb-forkl{margin:8px 0 0;font-size:13.5px;max-width:760px}
+.sb-tom{margin-top:10px;background:#fdf6ec;border:1px solid #f1dfc4;border-radius:12px;padding:12px 14px;font-size:14px}
+.sb-tom button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#9a4f12;text-decoration:underline;cursor:pointer}
+.sb-inst{padding:6px 18px 16px}
+.sb-rad{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f1efe8}
+.sb-l{font-weight:700;font-size:14px}
+.sb-budget{display:flex;align-items:center;gap:12px}.sb-budget input{flex:1;min-height:0;padding:0}.sb-budget b{width:70px;text-align:right}
+.sb-steg-knappar{max-width:380px}
+.sb-summa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.sb-summa>div{background:#f4f2ec;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column}.sb-summa small{color:#6b7871;font-size:12px}.sb-summa b{font-size:21px}
+.sb-summa>div.over{background:#f6dddd}
+@media (max-width:640px){.sb-rad{grid-template-columns:1fr;gap:8px}.sb-summa b{font-size:18px}.sb-summa small{font-size:11px}}
+html[data-tema="mork"] .sb-summa>div{background:#202723}html[data-tema="mork"] .sb-rad{border-color:#2a322e}html[data-tema="mork"] .sb-tom{background:#2a2118;border-color:#4a3a28}
