@@ -483,7 +483,9 @@ html[data-tema="mork"] .hi:hover{background:#26322c}
 .hk2-odds div{color:#6b7871;font-size:12.5px;margin-top:2px}
 .hk2-pill{display:inline-flex;align-items:center;gap:4px;margin-top:12px;height:32px;padding:0 10px 0 14px;border-radius:999px;background:#f1efe8;color:#16352a !important;font-weight:600;font-size:13px;text-decoration:none}
 .hk2-pill:hover{background:#e8e5dc}
-.hk2-info{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#f1efe8;color:#6b7871;font-size:10.5px;font-weight:700;margin-left:6px;vertical-align:1px;cursor:help;font-style:normal}
+.hk2-info-w{position:relative;display:inline-block;text-transform:none;letter-spacing:0;font-weight:400}
+.hk2-info{display:inline-grid;place-items:center;width:18px;height:18px;padding:0;border-radius:50%;border:1.5px solid #9fb0a7;background:#fff;color:#16352a;font:italic 700 11px Georgia,serif;margin-left:6px;vertical-align:1px;cursor:pointer;text-transform:none}
+.hk2-info-text{position:absolute;left:0;top:24px;z-index:20;width:min(300px,78vw);background:#16352a;color:#f4f2ec;font-size:13px;line-height:1.45;padding:10px 12px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);text-transform:none;letter-spacing:0;font-weight:400}
 .hk2-bed{display:grid;grid-template-columns:250px 1fr;gap:28px;margin-top:20px}
 .hk2-ord-etikett{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b7871}
 .hk2-ord{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:24px;font-weight:700;line-height:1.15;margin:6px 0 12px;color:#16352a}
@@ -535,7 +537,7 @@ html[data-tema="mork"] .hk2-hero{background:#1a201d;border-color:transparent}
 html[data-tema="mork"] .hk2-lopp,html[data-tema="mork"] .hk2-odds b,html[data-tema="mork"] .hk2-ord,html[data-tema="mork"] .hk2-kh h3,html[data-tema="mork"] .hk2-varde b{color:#e3e8e5}
 html[data-tema="mork"] .hk2-etikett,html[data-tema="mork"] .hk2-odds div,html[data-tema="mork"] .hk2-ord-etikett,html[data-tema="mork"] .hk2-kh>span,html[data-tema="mork"] .hk2-tr .v,html[data-tema="mork"] .hk2-skal p,html[data-tema="mork"] .hk2-rkh{color:#8d9993}
 html[data-tema="mork"] .hk2-pill{background:#202723;color:#e3e8e5 !important}
-html[data-tema="mork"] .hk2-info{background:#202723;color:#8d9993}
+html[data-tema="mork"] .hk2-info{background:#1a221e;color:#f4f2ec;border-color:#4c5852}
 html[data-tema="mork"] .hk2-skala i{background:#2a322e}html[data-tema="mork"] .hk2-skala i.p{background:#7cc39a}
 html[data-tema="mork"] .hk2-varde,html[data-tema="mork"] .hk2-rkny{background:#202723;color:#8d9993}
 html[data-tema="mork"] .hk2-text,html[data-tema="mork"] .hk2-rkt{color:#d3dad6}
@@ -1293,3 +1295,4 @@ html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="
 .ex-oenig{margin-top:10px;background:#fdf3e6;border-left:4px solid #e8833a;border-radius:10px;padding:10px 12px;font-size:13.5px}
 .ex-hastrad{margin:8px 0;font-size:14px;color:#3d4a44}.ex-hastrad b{color:#16352a}
 html[data-tema="mork"] .ex-ruta{background:#1a201d;border-color:#2a322e}html[data-tema="mork"] .ex-rad,html[data-tema="mork"] .ex-hast{color:#e3e8e5}html[data-tema="mork"] .ex-hast{border-color:#2a322e}html[data-tema="mork"] .ex-tips a{color:#e3e8e5}
+.hk2-kh .hk2-info-text{left:auto;right:0}

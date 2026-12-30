@@ -115,7 +115,16 @@ export function Brickor({ lista, max = 8 }) {
   if (!lista?.length) return null;
   return <span className="hk2-br">{lista.slice(0, max).map((p, i) => <span key={i} className={p === 'g' || p === 'd' ? 'x' : typeof p === 'number' && p >= 1 && p <= 3 ? 'g' : ''}>{p === 0 ? '0' : p}</span>)}</span>;
 }
-const Info = ({ t }) => <span className="hk2-info" title={t} aria-label={t}>i</span>;
+// Liten i-knapp: på datorn visas texten när man pekar, på mobilen när man trycker
+function Info({ t }) {
+  const [vis, setVis] = useState(false);
+  return (
+    <span className="hk2-info-w">
+      <button type="button" className="hk2-info" title={t} aria-label="Förklaring" aria-expanded={vis} onClick={() => setVis((x) => !x)}>i</button>
+      {vis && <span className="hk2-info-text" role="note" onClick={() => setVis(false)}>{t}</span>}
+    </span>
+  );
+}
 
 // Dagens lopp mot hästens facit: en rad per villkor med vad som gäller idag och hur det har gått förut
 function facitRader(a, idag, idagVader) {
