@@ -588,7 +588,7 @@ export default function Omgang() {
                                   {bd.nyckel.senast.length > 0 && <span>Senast <b>{bd.nyckel.senast.join(' · ')}</b></span>}
                                 </div>
                               ) : <p className="hrad-ut-text">{bd.text}</p>}
-                              {bd.galopp && <div className={'galopp-rad' + (bd.galopp.andrat ? ' andrat' : '')}><b>{bd.galopp.t}</b><span>{bd.galopp.d}</span></div>}
+                              {bd.galopp && <div className={'galopp-rad' + (bd.galopp.andrat ? ' andrat' : '')}><b>{bd.galopp.t}</b><span>{bd.galopp.d}</span><a className="galopp-sok" href={'https://www.google.com/search?q=' + encodeURIComponent('"' + h.name + '" intervju')} target="_blank" rel="noopener noreferrer">Sök intervju ↗</a></div>}
                               <div className="hrad-ut-skal">
                                 {bd.skal?.rader?.length ? (<>
                                   {bd.chans != null && <div className="vf-sum-kort">Analysen {Math.round(bd.chans * 100)} % · oddset {Math.round(bd.skal.oddsChans * 100)} %</div>}

@@ -1262,3 +1262,4 @@ html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="
 .galopp-rad{display:flex;flex-direction:column;gap:2px;margin:10px 0;padding:10px 12px;border-radius:10px;background:#fbeaea;border-left:4px solid #b3413a;font-size:14px}
 .galopp-rad b{color:#8b1d1d}.galopp-rad span{color:#5b3a37}
 .galopp-rad.andrat{background:#fdf3e6;border-left-color:#e8833a}.galopp-rad.andrat b{color:#9a4f12}
+.galopp-sok{align-self:flex-start;margin-top:4px;font-weight:700;font-size:13px;color:#9a4f12}
