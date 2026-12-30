@@ -1300,3 +1300,4 @@ html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="
 .ex-hastrad{margin:8px 0;font-size:14px;color:#3d4a44}.ex-hastrad b{color:#16352a}
 html[data-tema="mork"] .ex-ruta{background:#1a201d;border-color:#2a322e}html[data-tema="mork"] .ex-lista{background:#161b18;border-color:#2a322e}html[data-tema="mork"] .ex-kallor{background:#26302b;color:#c4cdc8}html[data-tema="mork"] .ex-rad,html[data-tema="mork"] .ex-hast{color:#e3e8e5}html[data-tema="mork"] .ex-hast{border-color:#2a322e}html[data-tema="mork"] .ex-tips a{color:#e3e8e5}
 .hk2-kh .hk2-info-text{left:auto;right:0}
+.sys-kalla{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}.sys-kalla>span:first-child{font-weight:700}

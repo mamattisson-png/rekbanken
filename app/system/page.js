@@ -12,6 +12,8 @@ import SpelKort from '@/components/SpelKort';
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a', '': '#9aa59f' };
 import { byggAtgFil, kanFil, laddaNer } from '../../lib/atgFil';
 import { reducera } from '../../lib/reducera';
+import { experterFor } from '@/lib/experter';
+import { bedomOmgang } from '@/lib/bedomningLogg';
 const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 1, GS75: 1, DD: 5, LD: 5 };
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const kr = (n) => n.toLocaleString('sv-SE', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
@@ -25,6 +27,8 @@ export default function System() {
   const [lage, setLage] = useState('budget');
   const [budget, setBudget] = useState(300);
   const [manuellt, setManuellt] = useState({}); // avd:nr -> true/false
+  const [kalla, setKalla] = useState('egen'); // vad A, B och C kommer från: egen rankning, experterna eller analysen
+  const [extern, setExtern] = useState({}); // { experter: {...}, analys: {...} } per spel
   const [kopierat, setKopierat] = useState(false);
   const [filFel, setFilFel] = useState('');
   const [filKlar, setFilKlar] = useState(false);
@@ -64,6 +68,13 @@ export default function System() {
     try { localStorage.setItem('system:' + spelId, JSON.stringify({ lage, budget, manuellt })); } catch {}
   }, [spelId, lage, budget, manuellt]);
 
+  useEffect(() => {
+    if (!spel?.lopp || !date || kalla === 'egen' || extern[kalla + spelId]) return;
+    const klar = (v) => setExtern((e) => ({ ...e, [kalla + spelId]: v || {} }));
+    if (kalla === 'experter') experterFor(date, spel.lopp).then(klar).catch(() => klar({}));
+    else bedomOmgang(spel, date).then(klar).catch(() => klar({}));
+  }, [kalla, spel, date, spelId]);
+
   const typ = spel?.typ || 'V75';
   const pris = RADPRIS[typ] ?? 1;
 
@@ -72,8 +83,25 @@ export default function System() {
     if (!spel || ant === undefined) return [];
     const st = tillState(ant?.text || '', spel);
     const rank = ant?.meta?.rank || {}, procent = ant?.meta?.procent || {};
+    const ext = kalla === 'egen' ? null : extern[kalla + spelId];
+    // Gör om experternas poäng eller analysens vinstchans till A, B och C med procent
+    const grupper = (l, lista) => {
+      const sum = lista.reduce((t, x) => t + Math.max(0, x.v), 0) || 1;
+      let ack = 0;
+      return lista.filter((x) => x.v > 0).sort((a, b) => b.v - a.v).map((x, i, arr) => {
+        const p = Math.round((x.v / sum) * 100);
+        const g = i === 0 || x.v >= arr[0].v * 0.6 ? 'A' : ack < 75 ? 'B' : 'C';
+        ack += p;
+        return { h: l.hastar.find((h) => h.nr === x.nr), g, r: i + 1, p };
+      }).filter((x) => x.h && !x.h.struken);
+    };
     return spel.lopp.map((l) => {
-      const o = rankOrdning(l, st, rank).filter((x) => !x.h.struken).map((x) => ({ ...x, p: procent[l.avd + ':' + x.h.nr] || 0 }));
+      const o = kalla === 'egen'
+        ? rankOrdning(l, st, rank).filter((x) => !x.h.struken).map((x) => ({ ...x, p: procent[l.avd + ':' + x.h.nr] || 0 }))
+        : kalla === 'experter'
+          ? (ext?.[l.avd]?.rank?.length ? grupper(l, ext[l.avd].rank.map((r) => ({ nr: r.nr, v: r.poang })))
+            : grupper(l, l.hastar.filter((h) => !h.struken).map((h) => ({ nr: h.nr, v: Number(h.spelprocent) || 0 }))))
+          : grupper(l, l.hastar.filter((h) => !h.struken).map((h) => ({ nr: h.nr, v: ext?.[l.avd + ':' + h.nr]?.chans || 0 })));
       const A = o.filter((x) => x.g === 'A');
       const spik = A.length === 1 && A[0].p >= 30 ? A[0].h.nr : null;
       // Hästar som inte är rankade går att trycka in för hand. De väljs aldrig automatiskt.
@@ -81,9 +109,9 @@ export default function System() {
       const ovr = l.hastar.filter((h) => !h.struken && !rankade.has(h.nr))
         .map((h) => ({ h, g: '', r: null, p: 0, spelad: h.spelprocent }))
         .sort((x, y) => (y.spelad || 0) - (x.spelad || 0) || x.h.nr - y.h.nr);
-      return { l, o, ovr, alla: [...o, ...ovr], spik };
+      return { l, o, ovr, alla: [...o, ...ovr], spik, utanTips: kalla === 'experter' && ext && !ext[l.avd]?.rank?.length };
     });
-  }, [spel, ant]);
+  }, [spel, ant, kalla, extern, spelId]);
 
   // Grundval efter läge
   const val = useMemo(() => {
@@ -148,10 +176,16 @@ export default function System() {
       <Tillbaka />
       <div className="eyebrow" style={{ marginTop: 8 }}>System</div>
       <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
-        <h1>Färdigt system från dina A, B och C</h1>
+        <h1>{kalla === 'experter' ? 'Färdigt system från experternas tips' : kalla === 'analys' ? 'Färdigt system från analysen' : 'Färdigt system från dina A, B och C'}</h1>
         <Nedrakning start={(spelLista || []).find((x) => x.id === spelId)?.start || spel?.lopp?.[0]?.start} />
       </div>
-      <p className="muted" style={{ maxWidth: 760 }}>Rekbanken gör om din rankning till ett system. Välj storlek eller en budget, och klicka på hästar för att ta med eller ta bort dem.</p>
+      <p className="muted" style={{ maxWidth: 760 }}>Rekbanken gör om {kalla === 'experter' ? 'tipsen på nätet' : kalla === 'analys' ? 'analysens vinstchans' : 'din rankning'} till ett system. Välj storlek eller en budget, och klicka på hästar för att ta med eller ta bort dem.</p>
+      <div className="sys-kalla">
+        <span>Utgå från</span>
+        <div className="segment">{[['egen', 'Min rankning'], ['experter', 'Experterna'], ['analys', 'Analysen']].map(([k, t]) => <button key={k} className={kalla === k ? 'on' : ''} onClick={() => { setKalla(k); setManuellt({}); }}>{t}</button>)}</div>
+        {kalla !== 'egen' && !extern[kalla + spelId] && <span className="muted">Hämtar …</span>}
+        {kalla === 'experter' && extern[kalla + spelId] && !Object.keys(extern[kalla + spelId]).length && <span className="muted">Inga tips hittades för den här omgången än.</span>}
+      </div>
 
       {spelLista && spelLista.length > 1 && <section className="spel-rad" style={{ marginTop: 12 }}><SpelKort spelLista={spelLista} spelId={spelId} onValj={setSpelId} /></section>}
 
@@ -182,7 +216,8 @@ export default function System() {
               <span style={{ fontSize: 12, color: '#c9d6cf', flex: 1 }}>{a.l.distans} m · {a.l.startmetod}</span>
               <span style={{ background: per[i].length === 1 ? '#e8833a' : 'rgba(255,255,255,.15)', borderRadius: 10, padding: '2px 9px', fontSize: 12, fontWeight: 800 }}>{per[i].length === 1 ? 'Spik' : `${per[i].length} hästar`}</span>
             </div>
-            {!a.o.length && <div className="muted" style={{ padding: '10px 12px', fontSize: 13, background: '#fdf6ec' }}>Ingen rankning i avdelningen. Tryck på hästarna du vill ha med, eller ranka på Omgång.</div>}
+            {a.utanTips && <div className="muted" style={{ padding: '8px 12px', fontSize: 12.5, background: '#fdf6ec' }}>Inga tips för avdelningen. Hästarna är ordnade efter spelprocenten.</div>}
+            {!a.o.length && <div className="muted" style={{ padding: '10px 12px', fontSize: 13, background: '#fdf6ec' }}>{kalla === 'experter' ? 'Inga tips för avdelningen. Tryck på hästarna du vill ha med.' : kalla === 'analys' ? 'Ingen analys för avdelningen än. Tryck på hästarna du vill ha med.' : 'Ingen rankning i avdelningen. Tryck på hästarna du vill ha med, eller ranka på Omgång.'}</div>}
             {a.alla.map((x, j) => {
               const k = a.l.avd + ':' + x.h.nr, pa = !!val[k];
               const forstaOvr = x.g === '' && a.o.length > 0 && j === a.o.length;
