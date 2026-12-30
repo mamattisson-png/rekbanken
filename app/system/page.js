@@ -69,9 +69,11 @@ export default function System() {
   }, [spelId, lage, budget, manuellt]);
 
   useEffect(() => {
-    if (!spel?.lopp || !date || kalla === 'egen' || extern[kalla + spelId]) return;
-    const klar = (v) => setExtern((e) => ({ ...e, [kalla + spelId]: v || {} }));
-    if (kalla === 'experter') experterFor(date, spel.lopp).then(klar).catch(() => klar({}));
+    // Analysen behövs även för egen rankning: den avgör spikar när du inte har satt egna procent
+    const k = kalla === 'egen' ? 'analys' : kalla;
+    if (!spel?.lopp || !date || extern[k + spelId]) return;
+    const klar = (v) => setExtern((e) => ({ ...e, [k + spelId]: v || {} }));
+    if (k === 'experter') experterFor(date, spel.lopp).then(klar).catch(() => klar({}));
     else bedomOmgang(spel, date).then(klar).catch(() => klar({}));
   }, [kalla, spel, date, spelId]);
 
@@ -102,13 +104,23 @@ export default function System() {
           ? (ext?.[l.avd]?.rank?.length ? grupper(l, ext[l.avd].rank.map((r) => ({ nr: r.nr, v: r.poang })))
             : grupper(l, l.hastar.filter((h) => !h.struken).map((h) => ({ nr: h.nr, v: Number(h.spelprocent) || 0 }))))
           : grupper(l, l.hastar.filter((h) => !h.struken).map((h) => ({ nr: h.nr, v: ext?.[l.avd + ':' + h.nr]?.chans || 0 })));
+      // Spik: en ensam A-häst som är tydligt starkast. Med egna procent krävs minst 30 %.
+      // Utan egna procent används analysens vinstchans: minst 35 %, eller minst 25 % och dubbelt så stor som näst bästa.
       const A = o.filter((x) => x.g === 'A');
-      const spik = A.length === 1 && A[0].p >= 30 ? A[0].h.nr : null;
+      const ana = extern['analys' + spelId];
+      const chans = (nr) => ana?.[l.avd + ':' + nr]?.chans ?? null;
+      const tydlig = (nr) => {
+        const c = chans(nr); if (c == null) return false;
+        const andra = l.hastar.filter((h) => !h.struken && h.nr !== nr).map((h) => chans(h.nr) || 0).sort((a, b) => b - a)[0] || 0;
+        return c >= 0.35 || (c >= 0.25 && c >= andra * 2);
+      };
+      const spik = A.length === 1 && (A[0].p >= 30 || (kalla === 'egen' && !A[0].p && tydlig(A[0].h.nr))) ? A[0].h.nr : null;
       // Hästar som inte är rankade går att trycka in för hand. De väljs aldrig automatiskt.
       const rankade = new Set(o.map((x) => x.h.nr));
       const ovr = l.hastar.filter((h) => !h.struken && !rankade.has(h.nr))
         .map((h) => ({ h, g: '', r: null, p: 0, spelad: h.spelprocent }))
         .sort((x, y) => (y.spelad || 0) - (x.spelad || 0) || x.h.nr - y.h.nr);
+      for (const x of o) x.ch = chans(x.h.nr);
       return { l, o, ovr, alla: [...o, ...ovr], spik, utanTips: kalla === 'experter' && ext && !ext[l.avd]?.rank?.length };
     });
   }, [spel, ant, kalla, extern, spelId]);
@@ -131,9 +143,10 @@ export default function System() {
     if (lage === 'budget') {
       // Lägg till B och sedan C, högst procent först, så länge kostnaden ryms i budgeten
       const kost = () => avd.reduce((t, a) => t * Math.max(1, a.alla.filter((x) => v[a.l.avd + ':' + x.h.nr]).length), 1) * pris;
-      const kand = avd.flatMap((a) => a.o.filter((x) => !v[a.l.avd + ':' + x.h.nr] && manuellt[a.l.avd + ':' + x.h.nr] !== false && x.g !== 'A' && !(a.spik && x.p < 10)).map((x) => ({ a, x })))
-        .sort((p, q) => (p.x.g > q.x.g) - (p.x.g < q.x.g) || q.x.p - p.x.p);
-      for (const { a, x } of kand) { const k = a.l.avd + ':' + x.h.nr; v[k] = true; if (kost() > budget) delete v[k]; }
+      // Spikarna står kvar: budgeten är ett tak och fyller bara de andra avdelningarna. Vill du gardera en spik klickar du in hästen.
+      const kand = (medSpik) => avd.filter((a) => !!a.spik === medSpik).flatMap((a) => a.o.filter((x) => !v[a.l.avd + ':' + x.h.nr] && manuellt[a.l.avd + ':' + x.h.nr] !== false && x.g !== 'A' && (!a.spik || x.g === 'B')).map((x) => ({ a, x })))
+        .sort((p, q) => (p.x.g > q.x.g) - (p.x.g < q.x.g) || q.x.p - p.x.p || (q.x.ch || 0) - (p.x.ch || 0));
+      for (const medSpik of [false]) for (const { a, x } of kand(medSpik)) { const k = a.l.avd + ':' + x.h.nr; v[k] = true; if (kost() > budget) delete v[k]; }
     }
     for (const [k, b] of Object.entries(manuellt)) { if (b) v[k] = true; else delete v[k]; }
     return v;
@@ -227,7 +240,7 @@ export default function System() {
                   <span style={{ width: 20, height: 20, borderRadius: 5, border: `2px solid ${GF[x.g]}`, background: pa ? GF[x.g] : '#fff', color: '#fff', fontSize: 13, display: 'grid', placeItems: 'center', flex: 'none' }}>{pa ? '✓' : ''}</span>
                   <span style={{ fontSize: 11, fontWeight: 800, color: GF[x.g], width: 12 }}>{x.g}</span>
                   <b style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.h.nr} {x.h.name}</b>
-                  <span className="muted" style={{ fontSize: 12 }}>{x.p ? x.p + ' %' : x.g === '' && x.spelad != null ? `spelad ${fmtProcent(x.spelad)}` : ''}</span>
+                  <span className="muted" style={{ fontSize: 12 }}>{x.p ? x.p + ' %' : x.g && x.ch != null ? `analys ${Math.round(x.ch * 100)} %` : x.g === '' && x.spelad != null ? `spelad ${fmtProcent(x.spelad)}` : ''}</span>
                 </button></div>
               );
             })}
