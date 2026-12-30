@@ -20,10 +20,11 @@ export default function Om() {
       </header>
 
       <section className="om-hero">
+        <div className="om-privat">Privat app · bara via inbjudan från en vän</div>
         <h1>Bygg bättre travsystem</h1>
-        <p>Rekbanken är en gratis app som hjälper dig att välja hästar när du spelar på trav. Allt du behöver inför spelet, samlat på ett ställe.</p>
+        <p>Rekbanken är en gratis app som hjälper dig att välja hästar när du spelar på trav. Den sprids bara mellan vänner: ju färre som spelar på samma hästar, desto bättre odds för dem som är med.</p>
         <div className="om-knappar">
-          <Link href="/login" className="om-cta">Kom igång gratis</Link>
+          <Link href="/login" className="om-cta">Jag har fått en inbjudan</Link>
         </div>
         <div className="om-siffror">
           <div><b>470 000</b><span>starter att jämföra med</span></div>
@@ -41,7 +42,7 @@ export default function Om() {
 
       <section className="om-slut">
         <h2>Gratis att använda</h2>
-        <p>Rekbanken är byggd av travfolk, för travfolk.</p>
+        <p>Rekbanken är byggd av travfolk, för travfolk. Har du fått länken av en vän är du välkommen in.</p>
         <Link href="/login" className="om-cta">Skapa konto</Link>
         <p className="om-ansvar">Bedömningen är ett hjälpmedel, inte ett löfte. Spela bara för pengar du har råd att förlora. Behöver du stöd: stodlinjen.se, 020-81 91 00.</p>
         <p className="om-ansvar"><Link href="/integritet">Integritetspolicy</Link></p>

@@ -1247,3 +1247,7 @@ html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="
 .red-res{margin-top:14px;background:#f4f2ec;border-radius:12px;padding:14px 16px;font-size:14.5px}
 .red-res b{font-size:16px}.red-res>div:first-child b{font-size:24px}.red-res s{color:#7a8780}
 .red-mat{height:10px;border-radius:5px;background:#e2ddd2;overflow:hidden;margin:10px 0 6px}.red-mat i{display:block;height:100%;background:#1f6b45}
+
+.valk-lag{display:block!important}
+.valk-lag,.om-privat{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#e8833a;margin-bottom:8px}
+.valkommen{max-width:400px}
