@@ -87,6 +87,11 @@ export default function Tips() {
       <h1>Tips från nätet</h1>
       <p className="muted" style={{ marginTop: 6 }}>Veckans omgångar med länkar till gratis tips från andra sajter. Tryck på ett tips för att läsa det hos källan.</p>
 
+      <section className="card pad atg-lag">
+        <div><div className="atg-lag-etikett">Spela i lag på ATG</div><b>Instagib</b><span className="muted">Köp en andel i lagets spel. Du loggar in och betalar hos ATG.</span></div>
+        <a className="btn" href="https://www.atg.se/tillsammans/lagsida/230364" target="_blank" rel="noopener noreferrer">Köp andel <span aria-hidden>↗</span></a>
+      </section>
+
       <div className="tips-vaxel">
         {[['tips', 'Tips'], ['sajter', 'Fler sajter']].map(([k, t]) => (
           <button key={k} className={vy === k ? 'on' : ''} onClick={() => setVy(k)}>{t}</button>
