@@ -1277,10 +1277,14 @@ html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="
 .galopp-sok{align-self:flex-start;margin-top:4px;font-weight:700;font-size:13px;color:#9a4f12}
 
 /* Experternas ranking */
-.ex-ruta{margin:4px 0 14px;border:1px solid #e6e2d8;border-radius:12px;background:#fff}
-.ex-rad{width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 12px;border:0;background:none;font:inherit;font-size:14px;color:#16352a;cursor:pointer;text-align:left}
-.ex-mu{color:#6b7871;font-size:13px}.ex-pil{margin-left:auto;color:#6b7871}
-.ex-lista{padding:0 12px 12px}.ex-forkl{margin-bottom:6px}
+.ex-ruta{margin:10px 16px 6px;border:1px solid #e9e5da;border-radius:14px;background:#faf8f3;overflow:hidden}
+.ex-rad{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;background:none;font:inherit;font-size:14.5px;color:#16352a;cursor:pointer;text-align:left}
+.ex-ikon{width:34px;height:34px;flex:none;border-radius:10px;background:#16352a;display:grid;place-items:center}.ex-ikon svg{width:18px;height:18px;fill:none;stroke:#f4f2ec;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.ex-txt{flex:1;min-width:0;display:flex;flex-direction:column}.ex-txt small{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b7871}
+.ex-txt>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-kallor{flex:none;font-size:12.5px;font-weight:700;color:#3d4a44;background:#ecebe6;border-radius:999px;padding:3px 9px}
+.ex-mu{color:#6b7871;font-size:13px}.ex-pil{width:18px;height:18px;flex:none;fill:none;stroke:#6b7871;stroke-width:2;transition:transform .15s}.ex-ruta.oppen .ex-pil{transform:rotate(180deg)}
+.ex-lista{padding:4px 12px 12px;border-top:1px solid #ebe7dc;background:#fff}.ex-forkl{margin-bottom:6px}
 .ex-hast{width:100%;display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 0;border:0;border-top:1px solid #f1efe8;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .ex-hast.vald{background:#faf9f6}
 .ex-nr{width:26px;height:26px;border-radius:7px;background:#16352a;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
@@ -1294,5 +1298,5 @@ html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="
 .ex-las{margin-left:auto;color:#9a4f12;font-weight:700;font-size:12.5px}
 .ex-oenig{margin-top:10px;background:#fdf3e6;border-left:4px solid #e8833a;border-radius:10px;padding:10px 12px;font-size:13.5px}
 .ex-hastrad{margin:8px 0;font-size:14px;color:#3d4a44}.ex-hastrad b{color:#16352a}
-html[data-tema="mork"] .ex-ruta{background:#1a201d;border-color:#2a322e}html[data-tema="mork"] .ex-rad,html[data-tema="mork"] .ex-hast{color:#e3e8e5}html[data-tema="mork"] .ex-hast{border-color:#2a322e}html[data-tema="mork"] .ex-tips a{color:#e3e8e5}
+html[data-tema="mork"] .ex-ruta{background:#1a201d;border-color:#2a322e}html[data-tema="mork"] .ex-lista{background:#161b18;border-color:#2a322e}html[data-tema="mork"] .ex-kallor{background:#26302b;color:#c4cdc8}html[data-tema="mork"] .ex-rad,html[data-tema="mork"] .ex-hast{color:#e3e8e5}html[data-tema="mork"] .ex-hast{border-color:#2a322e}html[data-tema="mork"] .ex-tips a{color:#e3e8e5}
 .hk2-kh .hk2-info-text{left:auto;right:0}

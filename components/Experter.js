@@ -14,8 +14,10 @@ export default function Experter({ data, chans }) {
   return (
     <div className={'ex-ruta' + (oppen ? ' oppen' : '')}>
       <button type="button" className="ex-rad" onClick={() => setOppen((x) => !x)} aria-expanded={oppen}>
-        <b>Experterna:</b>{etta ? <span>{etta.nr} {etta.namn} 1:a</span> : <span>inga tydliga favoriter</span>}
-        <span className="ex-mu">· {data.kallor} {data.kallor === 1 ? 'källa har' : 'källor har'} tipsat</span><span className="ex-pil" aria-hidden>{oppen ? '▴' : '▾'}</span>
+        <span className="ex-ikon" aria-hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></svg></span>
+        <span className="ex-txt"><small>Experterna</small><span>{etta ? <>Mest tippad: <b>{etta.nr} {etta.namn}</b></> : 'Inga tydliga favoriter'}</span></span>
+        <span className="ex-kallor">{data.kallor} {data.kallor === 1 ? 'källa' : 'källor'}</span>
+        <svg className="ex-pil" viewBox="0 0 24 24" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {oppen && (
         <div className="ex-lista">
