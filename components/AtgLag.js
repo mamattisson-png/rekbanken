@@ -24,19 +24,22 @@ export default function AtgLag() {
   };
   if (lag === null) return null;
   return (
-    <section className="card pad atg-lag">
+    <section className="card atg-lag">
       <div className="atg-lag-topp">
-        <div><div className="atg-lag-etikett">Dina lag på ATG</div><span className="muted">Köp en andel i lagets spel. Du loggar in och betalar hos ATG.</span></div>
-        {!visa && <button type="button" className="btn alt" onClick={() => setVisa(true)}>+ Lägg till lag</button>}
+        <span className="atg-lag-ikon" aria-hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.5"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 15.2c.8-.6 1.6-.9 2.5-.9 2 0 3.6 1.4 4 3.7"/></svg></span>
+        <div className="atg-lag-text"><b>Dina lag på ATG</b><span>{lag.length ? 'Tryck på ett lag för att köpa en andel hos ATG.' : 'Spelar du i ett lag på ATG Tillsammans? Lägg till det här.'}</span></div>
+        {!visa && <button type="button" className="atg-lag-ny" onClick={() => setVisa(true)}>+ Lägg till</button>}
       </div>
-      {lag.length === 0 && !visa && <p className="muted" style={{ margin: '10px 0 0' }}>Spelar du i ett lag på ATG Tillsammans? Lägg till det här, så kommer du till laget med ett klick.</p>}
-      {lag.map((l) => (
-        <div key={l.id} className="atg-lag-rad">
-          <b>{l.namn}</b>
-          <button type="button" className="atg-lag-bort" onClick={() => spara(lag.filter((x) => x.id !== l.id))} aria-label={`Ta bort ${l.namn}`}>Ta bort</button>
-          <a className="btn" href={`https://www.atg.se/tillsammans/lagsida/${l.id}`} target="_blank" rel="noopener noreferrer">Köp andel <span aria-hidden>↗</span></a>
+      {lag.length > 0 && (
+        <div className="atg-lag-lista">
+          {lag.map((l) => (
+            <div key={l.id} className="atg-lag-rad">
+              <a href={`https://www.atg.se/tillsammans/lagsida/${l.id}`} target="_blank" rel="noopener noreferrer"><b>{l.namn}</b><span>Köp andel ↗</span></a>
+              <button type="button" className="atg-lag-bort" onClick={() => spara(lag.filter((x) => x.id !== l.id))} aria-label={`Ta bort ${l.namn}`}>×</button>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
       {visa && (
         <form className="atg-lag-form" onSubmit={laggTill}>
           <input placeholder="Lagets namn" value={namn} onChange={(e) => setNamn(e.target.value)} />
