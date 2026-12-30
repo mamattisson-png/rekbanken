@@ -11,6 +11,8 @@ import { sparStatistik, MIN_SPAR, procent, underlagText } from '@/lib/travstat';
 import { sparaOdds, oddsHistorik, forandring } from '@/lib/oddshistorik';
 import { atgLopp } from '@/lib/atglank';
 import { rekarFor } from '@/lib/namn';
+import Experter from '@/components/Experter';
+import { experterFor } from '@/lib/experter';
 import { parseStartList, ratingClass, bokstav, fmtDate, fmtOdds, fmtProcent, horseKey, infoRad, skrivenText } from '@/lib/rek';
 import HastInfo from '@/components/HastInfo';
 import OmgangInsikter from '@/components/OmgangInsikter';
@@ -118,6 +120,14 @@ export default function Omgang() {
   // Appens bedömning av varje häst: sparas före start (för facit på Uppföljning) och ger skrällarm
   useEffect(() => { sparaTipsIBakgrunden(); }, []);
   const [bedMap, setBedMap] = useState({});
+  const [experter, setExperter] = useState({});
+  useEffect(() => {
+    setExperter({});
+    if (!atgSpel?.lopp || !date) return;
+    let av = false;
+    experterFor(date, atgSpel.lopp).then((m) => { if (!av) setExperter(m); }).catch(() => {});
+    return () => { av = true; };
+  }, [atgSpel, date]);
   useEffect(() => {
     if (mode !== 'atg' || !atgSpel?.lopp) return;
     let av = false;
@@ -481,6 +491,7 @@ export default function Omgang() {
                   </div>
                 );
               })()}
+              {mode === 'atg' && experter[race.avd] && <Experter data={experter[race.avd]} chans={new Map(race.horses.map((h) => [h.nr, bedMap[race.avd + ':' + h.nr]?.chans]).filter((x) => x[1] != null))} />}
               {mode === 'atg' && atgSpel && <div className="hrad-th"><span /><span>Häst</span><span>Odds</span><span>{atgSpel.typ} %</span><span>Din rank</span></div>}
               {[...race.horses].sort((a, b) => (a.struken ? 1 : 0) - (b.struken ? 1 : 0)).filter((h) => !h.struken || visaStrukna).map((h) => {
                 const alla = reks[h.key] || [];
@@ -588,6 +599,7 @@ export default function Omgang() {
                                   {bd.nyckel.senast.length > 0 && <span>Senast <b>{bd.nyckel.senast.join(' · ')}</b></span>}
                                 </div>
                               ) : <p className="hrad-ut-text">{bd.text}</p>}
+                              {(() => { const e = experter[race.avd]?.rank.find((r) => r.nr === h.nr); return e?.plats ? <div className="ex-hastrad"><b>Experterna: {e.plats}:a i loppet</b> · {e.antal} av {experter[race.avd].kallor} {experter[race.avd].kallor === 1 ? 'källa' : 'källor'} tipsar {h.name}</div> : null; })()}
                               {bd.galopp && <div className={'galopp-rad' + (bd.galopp.andrat ? ' andrat' : '')}><b>{bd.galopp.t}</b><span>{bd.galopp.d}</span><a className="galopp-sok" href={'https://www.google.com/search?q=' + encodeURIComponent('"' + h.name + '" intervju')} target="_blank" rel="noopener noreferrer">Sök intervju ↗</a></div>}
                               <div className="hrad-ut-skal">
                                 {bd.skal?.rader?.length ? (<>
