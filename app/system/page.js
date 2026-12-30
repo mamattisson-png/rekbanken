@@ -18,6 +18,13 @@ const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 1, G
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const kr = (n) => n.toLocaleString('sv-SE', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
 
+const flyttaDag = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('sv-SE'); };
+const dagRubrik = (d) => {
+  const sk = Math.round((new Date(d + 'T12:00:00') - new Date(idag() + 'T12:00:00')) / 864e5);
+  const v = new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+  return (sk === 0 ? 'Idag, ' : sk === 1 ? 'Imorgon, ' : sk === -1 ? 'Igår, ' : '') + v;
+};
+
 export default function System() {
   const [date, setDate] = useState(null);
   const [spelLista, setSpelLista] = useState(null);
@@ -56,7 +63,15 @@ export default function System() {
 
 
   useEffect(() => { const q = new URLSearchParams(location.search); setDate(q.get('date') || idag()); if (q.get('game')) setSpelId(q.get('game')); }, []);
-  useEffect(() => { if (!date) return; fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => { setSpelLista(d.spel || []); setSpelId((x) => x || d.spel?.[0]?.id); }); }, [date]);
+  useEffect(() => {
+    if (!date) return;
+    fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => {
+      const l = d.spel || [];
+      setSpelLista(l);
+      // Behåll valt spel om det finns den här dagen, annars första spelet som inte är avgjort
+      setSpelId((x) => (l.some((s) => s.id === x) ? x : (l.find((s) => s.status !== 'results') || l[0])?.id || null));
+    });
+  }, [date]);
   useEffect(() => {
     if (!spelId) return;
     fetch('/api/atg/omgang?game=' + encodeURIComponent(spelId)).then((r) => r.json()).then(setSpel);
@@ -228,7 +243,7 @@ export default function System() {
     return () => clearTimeout(t);
   }, [systemNyckel, spelId]);
 
-  const sn = (i) => (spelLista && spelLista.length > 1 ? i : i - 1); // stegnummer: utan val av omgång börjar det på 1
+  const sn = (i) => i;
   return (
     <main style={{ maxWidth: 1340 }}>
       <Tillbaka />
@@ -238,11 +253,16 @@ export default function System() {
       </div>
       <p className="muted sb-intro">Välj omgång, vad systemet ska utgå från och hur stort det ska vara. Du kan alltid klicka hästar in och ut längre ner.</p>
 
-      {spelLista && spelLista.length > 1 && (
-        <section className="sb-steg"><div className="sb-rubrik"><span>1</span>Omgång</div>
-          <div className="spel-rad"><SpelKort spelLista={spelLista} spelId={spelId} onValj={setSpelId} /></div>
-        </section>
-      )}
+      <section className="sb-steg"><div className="sb-rubrik"><span>1</span>Omgång</div>
+        {date && <div className="sb-dag">
+          <button type="button" aria-label="Föregående dag" onClick={() => { setDate(flyttaDag(date, -1)); setManuellt({}); }}>‹</button>
+          <b>{dagRubrik(date)}</b>
+          <button type="button" aria-label="Nästa dag" onClick={() => { setDate(flyttaDag(date, 1)); setManuellt({}); }}>›</button>
+          {date !== idag() && <button type="button" className="sb-idag" onClick={() => setDate(idag())}>Idag</button>}
+        </div>}
+        {spelLista && spelLista.length > 0 ? <div className="spel-rad"><SpelKort spelLista={spelLista} spelId={spelId} onValj={setSpelId} /></div>
+          : spelLista && <p className="muted">Inga spel den här dagen.</p>}
+      </section>
 
       <section className="sb-steg"><div className="sb-rubrik"><span>{sn(2)}</span>Utgå från</div>
         <div className="segment sb-seg">{[['egen', 'Min rankning'], ['varde', 'Värde'], ['experter', 'Experterna'], ['analys', 'Analysen']].map(([k, t]) => <button key={k} className={kalla === k ? 'on' : ''} onClick={() => { setKalla(k); setManuellt({}); }}>{t}</button>)}</div>
