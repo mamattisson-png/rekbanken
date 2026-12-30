@@ -6,14 +6,14 @@ const Klocka = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" /></svg>
 );
 
-// Notis när ett värdespel fortfarande håller en stund före start. Gäller den enhet där den slås på.
+// Notis när ett värdespel fortfarande håller en stund före spelstopp (då loppet startar). Gäller den enhet där den slås på.
 export default function VardeNotis() {
   const [lage, setLage] = useState(undefined); // undefined = laddar, null = av, { minuter } = på
   const [kan, setKan] = useState(true);
   const [ios, setIos] = useState(false);
   const [fel, setFel] = useState('');
   const [jobbar, setJobbar] = useState(false);
-  const [minuter, setMinuter] = useState(60);
+  const [minuter, setMinuter] = useState(10);
 
   useEffect(() => {
     setKan(stodsPush());
@@ -41,12 +41,14 @@ export default function VardeNotis() {
         {kan ? (
           <span className="vn-text">
             Notis
-            <select className="vn-min" value={minuter} aria-label="Hur långt före start"
+            <select className="vn-min" value={minuter} aria-label="Hur långt före spelstopp"
               onChange={(e) => { const m = +e.target.value; setMinuter(m); if (pa) andraMinuter(m); }}>
               <option value={60}>60 min</option>
               <option value={30}>30 min</option>
+              <option value={15}>15 min</option>
+              <option value={10}>10 min</option>
             </select>
-            före start
+            före spelstopp
           </span>
         ) : (
           <span className="vn-text vn-ios">Lägg Rekbanken på hemskärmen för att få notiser</span>

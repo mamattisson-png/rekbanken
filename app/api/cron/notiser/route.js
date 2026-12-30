@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 // GET /api/cron/notiser  (körs var femte minut av Supabase pg_cron, se supabase/notiser.sql)
-// Räknar om analysen med dagens odds för lopp som startar om ungefär 30 eller 60 minuter,
+// Räknar om analysen med dagens odds för lopp som startar om ungefär 10, 15, 30 eller 60 minuter (det användaren valt),
 // och skickar en notis för varje lopp där ett värdespel fortfarande håller. Samma lopp skickas bara en gång per enhet.
 const ORDNING = ['V86', 'V85', 'V75', 'GS75', 'V65', 'V64', 'V5', 'V4', 'V3', 'DD', 'LD'];
 const rang = (typ) => { const i = ORDNING.indexOf(typ); return i < 0 ? 99 : i; };
