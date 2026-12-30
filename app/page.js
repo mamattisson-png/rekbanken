@@ -110,6 +110,7 @@ export default function Omgang() {
   const [reks, setReks] = useState({});
   const [helaRek, setHelaRek] = useState(null);
   const [utfalld, setUtfalld] = useState(null); // hästrad som är utfälld
+  const [notisHast, setNotisHast] = useState([]); // hästar från en notis: markeras, och den första fälls ut
   const [skriverFor, setSkriverFor] = useState(null);
   // Grupp (A, B, C) per häst, som rankningspanelen berättar
   const [rankLage, setRankLage] = useState({ grupper: {}, last: false });
@@ -122,6 +123,17 @@ export default function Omgang() {
   useEffect(() => { sparaTipsIBakgrunden(); }, []);
   const [bedMap, setBedMap] = useState({});
   const [experter, setExperter] = useState({});
+  // Från en notis: fäll ut den första hästen och scrolla dit när avdelningen visas
+  useEffect(() => {
+    if (!notisHast.length || !atgSpel?.lopp) return;
+    const avdNr = fran.current.avd || Number(new URLSearchParams(window.location.search).get('avd'));
+    const l = atgSpel.lopp.find((x) => x.avd === avdNr);
+    const h = l?.hastar.find((x) => x.nr === notisHast[0]);
+    if (!h) return;
+    setUtfalld(h.key);
+    const t = setTimeout(() => document.getElementById('hrad-' + h.nr)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 600);
+    return () => clearTimeout(t);
+  }, [notisHast, atgSpel]);
   useEffect(() => {
     setExperter({});
     if (!atgSpel?.lopp || !date) return;
@@ -170,6 +182,7 @@ export default function Omgang() {
     } catch {}
     if (q.get('date') && !gammal) setDate(q.get('date'));
     fran.current = gammal ? { game: null, avd: null } : { game: q.get('game'), avd: Number(q.get('avd')) || null };
+    if (!gammal && q.get('hast')) setNotisHast(q.get('hast').split(',').map(Number).filter(Boolean));
     setRedo(true);
     const saved = localStorage.getItem('startlista');
     if (saved) { setText(saved); setEditing(false); }
@@ -506,7 +519,7 @@ export default function Omgang() {
                 const nyKusk = h.kusk && forra.get(h.key)?.kusk && forra.get(h.key).kusk !== h.kusk && !h.struken;
                 const bev = bevakadeSet.has(h.key);
                 return (
-                  <div key={h.nr + h.key} className={'hrad' + (last || andras.length ? '' : ' none') + (mode === 'atg' && atgSpel ? ' med-abc' : '') + (h.struken ? ' struken' : '')}>
+                  <div key={h.nr + h.key} id={'hrad-' + h.nr} className={'hrad' + (notisHast.includes(h.nr) && fran.current.avd === race.avd ? ' notis-hast' : '') + (last || andras.length ? '' : ' none') + (mode === 'atg' && atgSpel ? ' med-abc' : '') + (h.struken ? ' struken' : '')}>
                     {mode === 'atg' && atgSpel && (
                       <div className="hrad-abc" aria-label={'Ranka ' + h.name}>
                         {!h.struken && ['A', 'B', 'C'].map((g) => (

@@ -1308,3 +1308,4 @@ html[data-tema="mork"] .ex-ruta{background:#1a201d;border-color:#2a322e}html[dat
 .speltrend svg{display:block;width:100%;height:64px;margin-top:6px}
 .st-tid{display:flex;justify-content:space-between;font-size:11.5px;color:#8a958f;margin-top:2px}
 html[data-tema="mork"] .speltrend{background:#1a201d;border-color:#2a322e}
+.hrad.notis-hast{box-shadow:inset 4px 0 0 #e8833a;background:#fffaf3}html[data-tema="mork"] .hrad.notis-hast{background:#2a2118}

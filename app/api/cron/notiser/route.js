@@ -78,7 +78,7 @@ export async function GET(req) {
       const titel = `🐎 Värdespel om ${m} min · ${l.bana} ${l.titel}`;
       const text = varde.map(({ h, chans }) => `${h.nr} ${h.name} ${kr(h.odds)} · analysen ${Math.round(chans * 100)} %, oddset ${Math.round(100 / h.odds)} %`).join('\n');
       const nyckel = `${l.bana}|${l.start}|${m}`;
-      const url = `/?date=${datum}&game=${encodeURIComponent(spel.id)}&avd=${l.avd}`;
+      const url = `/?date=${datum}&game=${encodeURIComponent(spel.id)}&avd=${l.avd}&hast=${varde.map(({ h }) => h.nr).join(',')}`;
       for (const enh of enheter.filter((x) => x.minuter === m)) {
         const { data: ny } = await db.rpc('cron_push_markera', { p_nyckel: hemlig, p_endpoint: enh.endpoint, p_lopp: nyckel });
         if (!ny) continue;
