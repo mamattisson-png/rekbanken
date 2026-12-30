@@ -1252,6 +1252,9 @@ html[data-tema="mork"] .lopp-i{background:#1a221e;color:#f4f2ec}html[data-tema="
 .valk-lag,.om-privat{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#e8833a;margin-bottom:8px}
 .valkommen{max-width:400px}
 
-.atg-lag{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0 6px;flex-wrap:wrap}
-.atg-lag>div{display:flex;flex-direction:column;gap:2px;min-width:0}.atg-lag b{font-size:18px}.atg-lag .muted{font-size:13.5px}
+.atg-lag{margin:16px 0 6px}
+.atg-lag-topp{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.atg-lag-topp>div{display:flex;flex-direction:column;gap:2px}.atg-lag .muted{font-size:13.5px}
+.atg-lag-rad{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f1efe8;margin-top:10px}.atg-lag-rad b{flex:1;font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.atg-lag-bort{border:0;background:none;color:#8a958f;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+.atg-lag-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.atg-lag-form input{flex:1 1 200px}.atg-lag-form small,.atg-lag-form .msg{flex-basis:100%}
 .atg-lag-etikett{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#e8833a}
