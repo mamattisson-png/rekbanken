@@ -116,12 +116,14 @@ export default function System() {
       let ack = 0;
       return lista.filter((x) => x.v > 0).sort((a, b) => b.v - a.v).map((x, i, arr) => {
         const p = Math.round((x.v / sum) * 100);
-        const g = i === 0 || x.v >= arr[0].v * 0.6 ? 'A' : ack < 75 ? 'B' : 'C';
+        // A: bästa hästen och de som ligger nära den. B: tills hästarna täcker 85 %. C: resten med minst 1 %.
+        const g = i === 0 || x.v >= arr[0].v * 0.6 ? 'A' : ack < 85 ? 'B' : 'C';
         ack += p;
         return { h: l.hastar.find((h) => h.nr === x.nr), g, r: i + 1, p };
-      }).filter((x) => x.h && !x.h.struken);
+      }).filter((x) => x.h && !x.h.struken && (x.g !== 'C' || x.p >= 1));
     };
     return spel.lopp.map((l) => {
+      let utanAnalys = false;
       // Värde: din procent (annars analysens) mot hur hästen spelas, V-procenten och vinnaroddset.
       // Spelvärd = din chans är minst 1,25 gånger spelets och minst 8 %. A = mest värde, B = övriga spelvärda, C = din starkaste häst som säkring.
       const anaV = extern['analys' + spelId];
@@ -143,7 +145,14 @@ export default function System() {
         : kalla === 'experter'
           ? (ext?.[l.avd]?.rank?.length ? grupper(l, ext[l.avd].rank.map((r) => ({ nr: r.nr, v: r.poang })))
             : grupper(l, l.hastar.filter((h) => !h.struken).map((h) => ({ nr: h.nr, v: Number(h.spelprocent) || 0 }))))
-          : grupper(l, l.hastar.filter((h) => !h.struken).map((h) => ({ nr: h.nr, v: ext?.[l.avd + ':' + h.nr]?.chans || 0 })));
+          : (() => {
+            // Analysen kräver riktiga odds. Har bara några hästar en vinstchans än ordnas avdelningen efter spelprocenten.
+            const kvar = l.hastar.filter((h) => !h.struken);
+            const med = kvar.filter((h) => ext?.[l.avd + ':' + h.nr]?.chans != null);
+            if (med.length >= kvar.length / 2) return grupper(l, kvar.map((h) => ({ nr: h.nr, v: (ext?.[l.avd + ':' + h.nr]?.chans || 0) * 100 })));
+            utanAnalys = true;
+            return grupper(l, kvar.map((h) => ({ nr: h.nr, v: Number(h.spelprocent) || 0 })));
+          })();
       // Spik: en ensam A-häst som är tydligt starkast. Med egna procent krävs minst 30 %.
       // Utan egna procent används analysens vinstchans: minst 35 %, eller minst 25 % och dubbelt så stor som näst bästa.
       const A = o.filter((x) => x.g === 'A');
@@ -168,7 +177,7 @@ export default function System() {
       const varden = o.map(vd).sort((a, b) => b - a);
       const styrka = !o.length ? -1e6 : (A.length === 1 ? 1000 : A.length ? 0 : -1000) + (varden[0] || 0) - (varden[1] || 0);
       const topp = bas.length ? [...bas].sort((a, b) => vd(b) - vd(a))[0].h.nr : null;
-      return { l, o, ovr, alla: [...o, ...ovr], spik, styrka, topp, utanTips: kalla === 'experter' && ext && !ext[l.avd]?.rank?.length };
+      return { l, o, ovr, alla: [...o, ...ovr], spik, styrka, topp, utanAnalys, utanTips: kalla === 'experter' && ext && !ext[l.avd]?.rank?.length };
     });
   }, [spel, ant, kalla, extern, spelId]);
 
@@ -310,6 +319,7 @@ export default function System() {
               <span style={{ fontSize: 12, color: '#c9d6cf', flex: 1 }}>{a.l.distans} m · {a.l.startmetod}</span>
               <span style={{ background: per[i].length === 1 ? '#e8833a' : 'rgba(255,255,255,.15)', borderRadius: 10, padding: '2px 9px', fontSize: 12, fontWeight: 800 }}>{per[i].length === 1 ? 'Spik' : `${per[i].length} hästar`}</span>
             </div>
+            {a.utanAnalys && <div className="muted" style={{ padding: '8px 12px', fontSize: 12.5, background: '#fdf6ec' }}>Analysen behöver riktiga odds, och de finns inte än. Hästarna är ordnade efter spelprocenten tills vidare.</div>}
             {a.utanTips && <div className="muted" style={{ padding: '8px 12px', fontSize: 12.5, background: '#fdf6ec' }}>Inga tips för avdelningen. Hästarna är ordnade efter spelprocenten.</div>}
             {!a.o.length && <div className="muted" style={{ padding: '10px 12px', fontSize: 13, background: '#fdf6ec' }}>{kalla === 'experter' ? 'Inga tips för avdelningen. Tryck på hästarna du vill ha med.' : kalla === 'analys' ? 'Ingen analys för avdelningen än. Tryck på hästarna du vill ha med.' : 'Ingen rankning i avdelningen. Tryck på hästarna du vill ha med, eller ranka på Omgång.'}</div>}
             {a.alla.map((x, j) => {
