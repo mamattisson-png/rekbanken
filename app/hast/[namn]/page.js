@@ -120,7 +120,16 @@ export default function Hast({ params }) {
   }, [egna]);
 
   const dbPerDag = useMemo(() => new Map((dbStarter || []).map((x) => [x.datum, x])), [dbStarter]);
+  // ATG saknar ofta historik för utländska hästar. Då byggs kurvan av starterna i travdatabasen.
+  const historikEllerDb = useMemo(() => {
+    if (historik) return historik;
+    const db = (dbStarter || []).filter((x) => x.res && x.res !== 'struken');
+    if (db.length < 2) return null;
+    return db.map((x) => ({ datum: x.datum, res: x.res, plats: x.plats || null, bana: x.bana, odds: x.odds, distans: x.distans, spar: x.spar,
+      metod: x.startmetod || null, kusk: x.kusk, km: x.km_tid || null }));
+  }, [historik, dbStarter]);
   const form = useMemo(() => {
+    const historik = historikEllerDb;
     if (historik) {
       const rekDatum = new Map();
       for (const r of reks || []) if (r.race_date) rekDatum.set(r.race_date, rekDatum.get(r.race_date) === 'egen' || !r.forfattare ? 'egen' : 'annan');
@@ -152,7 +161,7 @@ export default function Hast({ params }) {
       vinster: lista.filter((s) => s.plats === 1).length,
       rekAntal: lista.length, rekTopp3: lista.filter((s) => s.plats && s.plats <= 3).length
     };
-  }, [reks, historik, dbPerDag]);
+  }, [reks, historikEllerDb, dbPerDag]);
 
   const ord = useMemo(() => {
     const text = egna.map((r) => (r.comment || '').toLowerCase()).join(' ');
