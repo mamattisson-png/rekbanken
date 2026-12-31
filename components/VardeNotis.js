@@ -22,11 +22,14 @@ export default function VardeNotis() {
   }, []);
 
   const vaxla = async () => {
+    // Reglaget flyttas direkt. Registreringen sker i bakgrunden och reglaget går tillbaka om den misslyckas.
+    const fore = lage;
     setJobbar(true); setFel('');
+    setLage(fore ? null : { minuter });
     try {
-      if (lage) { await slaAvNotiser(); setLage(null); }
-      else { await slaPaNotiser(minuter); setLage({ minuter }); }
-    } catch (e) { setFel(e.message); }
+      if (fore) await slaAvNotiser();
+      else await slaPaNotiser(minuter);
+    } catch (e) { setLage(fore); setFel(e.message); }
     setJobbar(false);
   };
 
@@ -54,7 +57,7 @@ export default function VardeNotis() {
           <span className="vn-text vn-ios">Lägg Rekbanken på hemskärmen för att få notiser</span>
         )}
         {kan && (
-          <button type="button" role="switch" aria-checked={pa} aria-label="Notiser om värdespel" className="vn-brytare" disabled={jobbar} onClick={vaxla}>
+          <button type="button" role="switch" aria-checked={pa} aria-label="Notiser om värdespel" className="vn-brytare" aria-busy={jobbar} onClick={() => { if (!jobbar) vaxla(); }}>
             <span />
           </button>
         )}
