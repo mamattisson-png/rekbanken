@@ -16,7 +16,8 @@ import { reducera, slaIhop } from '../../lib/reducera';
 import { experterFor } from '@/lib/experter';
 import { sparaSpelat } from '@/lib/spelade';
 import { bedomOmgang } from '@/lib/bedomningLogg';
-const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 1, GS75: 1, DD: 5, LD: 5 };
+// Radpris per spelform. V4 bekräftad mot ATG:s filinlämning 2026-12-31 (50 rader = 100 kr). ATG:s egen kostnad vid uppladdningen gäller alltid.
+const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 2, GS75: 1, DD: 5, LD: 5 };
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const kr = (n) => n.toLocaleString('sv-SE', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
 
