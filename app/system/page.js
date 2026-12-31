@@ -40,7 +40,7 @@ export default function System() {
   const laddad = useRef(null); // vilket spels sparade val som är inlästa
   const [klar, setKlar] = useState(false); // false = startläget (välj spel och grund), true = systemet
   const [ark, setArk] = useState(null); // vilket ark som är öppet: spel, kalla, storlek, spik, red
-  const [redOpen, setRedOpen] = useState(null); // vilket villkor som är utfällt i arket Smalna av
+  const [redOpen, setRedOpen] = useState(null); // vilket villkor som är utfällt i arket Reducera
   const [meny, setMeny] = useState(false);
   const [kalla, setKalla] = useState('egen'); // vad A, B och C kommer från: egen rankning, experterna eller analysen
   const [extern, setExtern] = useState({}); // { experter: {...}, analys: {...} } per spel
@@ -391,7 +391,11 @@ export default function System() {
 
   return (
     <main style={{ maxWidth: 1340 }} className="bs">
-      <Tillbaka />
+      {klar ? (
+        <button type="button" className="tillbaka-lank" onClick={() => { setKlar(false); window.scrollTo(0, 0); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Tillbaka
+        </button>
+      ) : <Tillbaka />}
       {!klar ? (
         <div className="bs-start">
           <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, marginTop: 8 }}>
@@ -412,14 +416,14 @@ export default function System() {
       ) : (
         <>
           <div className="bs-topp">
-            <button type="button" className="bs-spelpill" onClick={() => setArk('spel')}>‹ {typ}{spelNu?.bana ? ' · ' + spelNu.bana : spel?.bana ? ' · ' + spel.bana : ''}</button>
+            <button type="button" className="bs-spelpill" onClick={() => setArk('spel')}>{typ}{spelNu?.bana ? ' · ' + spelNu.bana : spel?.bana ? ' · ' + spel.bana : ''} <span aria-hidden>▾</span></button>
             <Nedrakning start={spelNu?.start || spel?.lopp?.[0]?.start} />
           </div>
           <div className="bs-chips">
             <button type="button" className="bs-chip" onClick={() => setArk('kalla')}><span>{kallaNu[2]}</span> {kallaNu[1]}</button>
             <button type="button" className="bs-chip" onClick={() => setArk('storlek')}>{storlekTxt}</button>
             <button type="button" className="bs-chip" onClick={() => setArk('spik')}>{spikTxt}</button>
-            {kanRed && <button type="button" className={'bs-chip' + (red ? ' orange' : ' ljus')} onClick={() => { setRed(true); setArk('red'); }}>{red ? `Reducerat · ${rader.toLocaleString('sv-SE')} rader` : '+ Smalna av'}</button>}
+            {kanRed && <button type="button" className={'bs-chip' + (red ? ' orange' : ' ljus')} onClick={() => { setRed(true); setArk('red'); }}>{red ? `Reducerat · ${rader.toLocaleString('sv-SE')} rader` : '+ Reducera'}</button>}
             <button type="button" className={'bs-chip ljus' + (flik === 'live' ? ' on' : '')} onClick={() => setFlik(flik === 'live' ? 'hastar' : 'live')}>Följ live{live.antal > 0 ? ` · ${live.antal}/${avd.length}` : ''}</button>
             <div className="bs-menyw">
               <button type="button" className="bs-chip ljus bs-prick" aria-label="Fler val" onClick={() => setMeny((m) => !m)}>⋯</button>
@@ -462,14 +466,14 @@ export default function System() {
             <div className="bs-dim" onClick={() => setArk(null)}>
               <div className="bs-ark" role="dialog" onClick={(e) => e.stopPropagation()}>
                 <div className="bs-grepp" />
-                <div className="bs-arkhuvud"><h2>{{ spel: 'Byt spel', kalla: 'Bygg på', storlek: 'Storlek', spik: 'Spikar', red: 'Smalna av' }[ark]}</h2><button type="button" onClick={() => setArk(null)}>Klar</button></div>
+                <div className="bs-arkhuvud"><h2>{{ spel: 'Byt spel', kalla: 'Bygg på', storlek: 'Storlek', spik: 'Spikar', red: 'Reducera' }[ark]}</h2><button type="button" onClick={() => setArk(null)}>Klar</button></div>
                 {ark === 'spel' && dagVal}
                 {ark === 'kalla' && kallaVal}
                 {ark === 'storlek' && storlekVal}
                 {ark === 'spik' && spikVal}
                 {ark === 'red' && (
                   <>
-                    <p className="muted" style={{ margin: '0 0 10px' }}>Spela färre rader men behåll de bästa.</p>
+                    <p className="muted" style={{ margin: '0 0 10px' }}>Ett reducerat system spelar färre rader men behåller de bästa. Välj villkor nedan, så tas raderna som inte klarar dem bort.</p>
                     <div className="bs-fore">
                       <div><small>Utan villkor</small><b>{fulltRader.toLocaleString('sv-SE')} rader</b></div>
                       <span>→</span>
