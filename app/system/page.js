@@ -14,6 +14,7 @@ const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a', '': '#9aa59f' };
 import { byggAtgFil, kanFil, laddaNer } from '../../lib/atgFil';
 import { reducera, slaIhop } from '../../lib/reducera';
 import { experterFor } from '@/lib/experter';
+import { sparaSpelat } from '@/lib/spelade';
 import { bedomOmgang } from '@/lib/bedomningLogg';
 const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 1, GS75: 1, DD: 5, LD: 5 };
 const idag = () => new Date().toLocaleDateString('sv-SE');
@@ -72,6 +73,9 @@ export default function System() {
     setFilFel('');
     laddaNer(f);
     setFilKlar(true);
+    // Spara systemet för vinstgrafen under Analys
+    const kuponger = redRes?.rader ? slaIhop(redRes.rader) : [per.map((x) => x.map((y) => y.h.nr).sort((p, q) => p - q))];
+    sparaSpelat({ spelId, datum: date, bana: spel?.lopp?.[0]?.bana, typ, pris, kostnad, rader, kuponger }).catch(() => {});
     return true;
   }
 

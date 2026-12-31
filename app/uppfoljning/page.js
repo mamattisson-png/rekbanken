@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { raknaUppfoljning } from '@/lib/uppfoljning';
 import BedomningFacit from '@/components/BedomningFacit';
 import TipsFacit from '@/components/TipsFacit';
+import MinaSystem from '@/components/MinaSystem';
 import AnalysFlikar from '@/components/AnalysFlikar';
 import { ratingClass, bokstav, fmtOdds } from '@/lib/rek';
 
@@ -62,7 +63,7 @@ export default function Uppfoljning() {
 
   const u = useMemo(() => (spel && ant ? raknaUppfoljning(spel, ant) : null), [spel, ant]);
 
-  if (omgangar && omgangar.length === 0) return <main><AnalysFlikar /><h1>Uppföljning</h1><BedomningFacit /><TipsFacit /><p className="muted">Inga omgångar sparade i Ny rek än.</p></main>;
+  if (omgangar && omgangar.length === 0) return <main><AnalysFlikar /><h1>Uppföljning</h1><MinaSystem /><BedomningFacit /><TipsFacit /><p className="muted">Inga omgångar sparade i Ny rek än.</p></main>;
 
   return (
     <main style={{ maxWidth: 1216 }}><AnalysFlikar />
@@ -70,7 +71,7 @@ export default function Uppfoljning() {
       <p className="muted" style={{ margin: "6px 0 0" }}>Först hur analysen och tipsarna har träffat över alla omgångar. Längre ner kan du välja en omgång och se hur dina rekar gick.</p>
 
       <h2 className="upp-del">Över alla omgångar</h2>
-      <BedomningFacit /><TipsFacit />
+      <MinaSystem /><BedomningFacit /><TipsFacit />
 
       <div className="upp-omg">
         <div>

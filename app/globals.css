@@ -1396,3 +1396,18 @@ html[data-tema="mork"] .rn-live>div{background:#202723}
 .red-l .hk2-info,.sb-l .hk2-info,.sb-rubrik .hk2-info{margin-left:6px}
 @media (max-width:760px){.info-w .hk2-info-text{position:fixed;left:16px;right:16px;width:auto;top:22%;z-index:60;font-size:14px}}
 .info-w .hk2-info-text{font-weight:400;letter-spacing:0;text-transform:none}
+
+/* Dina spelade system */
+.ms{margin:14px 0}.ms-h{display:flex;align-items:center;margin:0 0 12px;font-size:20px}
+.ms-summa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ms-summa>div{background:#f4f2ec;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column}.ms-summa small{color:#6b7871;font-size:12px}.ms-summa b{font-size:20px}
+.ms-summa .plus b,.ms-res b.plus{color:#1f6b45}.ms-summa .minus b{color:#a64a4a}
+.ms-graf{margin-top:12px}.ms-graf svg{width:100%;height:140px;display:block;background:#faf9f6;border-radius:10px}
+.ms-leg{display:flex;gap:16px;font-size:12px;color:#6b7871;margin-top:6px}.ms-leg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.ms-lista{margin-top:12px}
+.ms-rad{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f1efe8}
+.ms-rad>div:first-child{flex:1;display:flex;flex-direction:column}.ms-rad small{color:#6b7871;font-size:12.5px}
+.ms-res{text-align:right;display:flex;flex-direction:column}
+.ms-bort{border:0;background:none;color:#8a958f;font-size:20px;cursor:pointer;padding:0 4px}
+@media(max-width:640px){.ms-summa{grid-template-columns:repeat(2,1fr)}}
+html[data-tema="mork"] .ms-summa>div{background:#202723}html[data-tema="mork"] .ms-graf svg{background:#161b18}html[data-tema="mork"] .ms-rad{border-color:#2a322e}
