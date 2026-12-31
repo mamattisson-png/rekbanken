@@ -1496,7 +1496,7 @@ html[data-tema="mork"] .bs-fore,html[data-tema="mork"] .bs-villkor{background:va
 .bs-ark .spel-rad{margin-bottom:6px}
 
 /* Inbjudan */
-.inb{min-height:100vh;display:grid;place-items:center;padding:32px 18px;background:radial-gradient(120% 80% at 50% 0%,#23493b 0%,#16352a 55%,#0f2720 100%);max-width:none}
+.inb{margin:0 !important;width:100%;min-height:100dvh;display:grid;place-items:center;padding:32px 18px;background:radial-gradient(120% 80% at 50% 0%,#23493b 0%,#16352a 55%,#0f2720 100%);max-width:none}
 .inb-kort{width:100%;max-width:460px;background:#f6f4ef;color:#16352a;border-radius:28px;padding:34px 28px 26px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .inb-logga{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}.inb-logga img{width:28px;height:28px}
 .inb-etikett{display:inline-block;margin:26px 0 10px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#e8833a;border:1px solid #e8833a;border-radius:999px;padding:5px 11px}
