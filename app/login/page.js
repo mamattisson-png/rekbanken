@@ -4,6 +4,7 @@ import GoogleKnapp, { GOOGLE_CLIENT_ID } from '@/components/GoogleKnapp';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase, sattKomIhag, komIhag } from '@/lib/supabase';
+import { lasKod, sparaKod } from '@/lib/inbjudan';
 
 export default function Login() {
   const router = useRouter();
@@ -19,7 +20,13 @@ export default function Login() {
   useEffect(() => {
     setMinns(komIhag());
     try { const e = localStorage.getItem('rekbanken-epost'); if (e) setEmail(e); } catch {}
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('kod')) sparaKod(q.get('kod'));
+    setKod(lasKod());
+    if (q.get('skapa')) setLage('skapa');
   }, []);
+  const [kod, setKod] = useState('');
+  const [kodIn, setKodIn] = useState('');
 
   async function submit(e) {
     e.preventDefault();
@@ -72,12 +79,22 @@ export default function Login() {
   return (
     <main style={{ maxWidth: 440, paddingTop: 72 }}>
       <div className="login-logga"><img src="/logga-r-gron.svg" alt="" /><span className="logo-streck" aria-hidden="true" /><h1>Rekbanken</h1></div>
-      <p className="muted">Bygg bättre travsystem.</p>
+      <p className="muted">Bygg bättre travsystem. Bara för inbjudna.</p>
       <div className="card" style={{ overflow: 'hidden' }}>
         <div style={{ display: 'flex', background: '#faf9f6', borderBottom: '1px solid #ebe8df' }}>
           {flik('in', 'Logga in')}
           {flik('skapa', 'Skapa konto')}
         </div>
+        {lage === 'skapa' && !kod ? (
+          <div className="pad" style={{ display: 'grid', gap: 12 }}>
+            <b>Rekbanken är bara för inbjudna</b>
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>För att skapa ett konto behöver du en inbjudan från någon som redan använder Rekbanken. Öppna länken du fått, eller skriv in koden här.</p>
+            <form onSubmit={(e) => { e.preventDefault(); if (kodIn.trim().length >= 6) { sparaKod(kodIn); setKod(kodIn.trim().toUpperCase()); } }} style={{ display: 'grid', gap: 10 }}>
+              <label>Inbjudningskod<input value={kodIn} onChange={(e) => setKodIn(e.target.value.toUpperCase())} placeholder="Till exempel K7MQ2XPA" autoCapitalize="characters" required /></label>
+              <button className="btn">Fortsätt</button>
+            </form>
+          </div>
+        ) : <>
         {lage !== 'glomt' && (
           <div className="pad" style={{ paddingBottom: 0 }}>
             {GOOGLE_CLIENT_ID ? (
@@ -109,8 +126,9 @@ export default function Login() {
           </button>
           {lage === 'in' && <button type="button" onClick={() => { setLage('glomt'); setErr(''); setInfo(''); }} style={{ background: 'none', border: 0, color: '#16352a', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 14 }}>Glömt lösenord?</button>}
           {lage === 'glomt' && <button type="button" onClick={() => { setLage('in'); setErr(''); setInfo(''); }} style={{ background: 'none', border: 0, color: '#16352a', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 14 }}>Tillbaka till inloggning</button>}
-          {lage === 'skapa' && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Varje konto har sina egna rekar. Ingen annan kan se dem.</p>}
+          {lage === 'skapa' && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Du har en inbjudan. Varje konto har sina egna rekar, och ingen annan kan se dem.</p>}
         </form>
+        </>}
       </div>
       <p className="login-om"><Link href="/om">Vad är Rekbanken?</Link></p>
     </main>

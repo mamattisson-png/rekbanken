@@ -1494,3 +1494,24 @@ html[data-tema="mork"] .bs-fore,html[data-tema="mork"] .bs-villkor{background:va
 .bs-sek{border:1px solid var(--line);background:transparent;color:inherit}
 .bs-prim{border:0;background:var(--orange);color:#fff}
 .bs-ark .spel-rad{margin-bottom:6px}
+
+/* Inbjudan */
+.inb{min-height:100vh;display:grid;place-items:center;padding:32px 18px;background:radial-gradient(120% 80% at 50% 0%,#23493b 0%,#16352a 55%,#0f2720 100%);max-width:none}
+.inb-kort{width:100%;max-width:460px;background:#f6f4ef;color:#16352a;border-radius:28px;padding:34px 28px 26px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.inb-logga{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}.inb-logga img{width:28px;height:28px}
+.inb-etikett{display:inline-block;margin:26px 0 10px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#e8833a;border:1px solid #e8833a;border-radius:999px;padding:5px 11px}
+.inb h1{font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;color:#16352a}
+.inb-ingress{font-size:17px;line-height:1.45;margin:0 0 22px;color:#2c4a3e}
+.inb-lista{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:14px}
+.inb-lista li{padding-left:22px;position:relative}
+.inb-lista li::before{content:'';position:absolute;left:0;top:7px;width:9px;height:9px;border-radius:50%;background:#e8833a}
+.inb-lista b{display:block;font-size:15px}.inb-lista span{display:block;font-size:14px;color:#5b6b63;margin-top:2px;line-height:1.4}
+.inb-knapp{display:block;text-align:center;background:#e8833a;color:#fff;font-weight:800;font-size:17px;border-radius:16px;padding:16px;text-decoration:none}
+.inb-lank{display:block;text-align:center;margin-top:12px;font-size:14px;color:#16352a}
+.inb-saknas{background:#fff6ec;color:#7a4a1c;border-radius:12px;padding:12px;font-size:14px}
+.inb-fot{margin:22px 0 0;font-size:12.5px;color:#7b8a83;line-height:1.45}
+.inb-grind{max-width:440px;padding-top:72px}
+.bj-rad{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.bj-rad code{font-size:15px;font-weight:700;letter-spacing:.06em;flex:1}
+.bj-knapp{border:1px solid var(--orange);color:var(--orange);background:transparent;border-radius:10px;padding:6px 12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.bj-ta{border:0;background:transparent;font-size:20px;color:var(--muted);cursor:pointer}

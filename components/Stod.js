@@ -43,10 +43,10 @@ export function Valkommen({ onStang }) {
   return (
     <div className="stod-bakgrund" onClick={onStang}>
       <div className="stod-ruta card pad valkommen" role="dialog" aria-modal="true" aria-label="Välkommen till Rekbanken" onClick={(e) => e.stopPropagation()}>
-        <div className="valk-lag">Privat app</div>
-        <b style={{ fontSize: 22 }}>Välkommen till Rekbanken</b>
-        <p style={{ margin: '10px 0 8px' }}>Du har hittat ett av de bästa gratis verktygen för travspel.</p>
-        <p className="muted" style={{ margin: '0 0 16px' }}>Rekbanken sprids bara mellan vänner. Ju färre som spelar på samma hästar, desto bättre odds för dig, så tänk efter innan du tipsar någon.</p>
+        <div className="valk-lag">Bara för inbjudna</div>
+        <b style={{ fontSize: 22 }}>Välkommen in</b>
+        <p style={{ margin: '10px 0 8px' }}>Grattis, du har fått tillgång till ett av de vassaste gratisverktygen för travspel.</p>
+        <p className="muted" style={{ margin: '0 0 16px' }}>Rekbanken sprids bara mellan vänner. Du kan själv bjuda in några få under Inställningar, men tänk efter: ju färre som spelar på samma hästar, desto mer betalar de när de går in.</p>
         <button type="button" className="btn" style={{ width: '100%' }} onClick={onStang}>Sätt igång</button>
       </div>
     </div>

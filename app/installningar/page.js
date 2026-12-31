@@ -2,6 +2,7 @@
 import Tillbaka from '@/components/Tillbaka';
 import Link from 'next/link';
 import VardeNotis from '@/components/VardeNotis';
+import BjudIn from '@/components/BjudIn';
 import { useEffect, useState } from 'react';
 import { lasStreamInst, sparaStreamInst, STANDARD } from '@/lib/streamInst';
 import { TEMAN, lasTema, sattTema } from '@/lib/tema';
@@ -52,6 +53,7 @@ export default function Installningar() {
       <div className="eyebrow">Inställningar</div>
       <h1>Stream-läget</h1>
       <p className="muted">Sparas på ditt konto och följer med till datorn du streamar från.</p>
+      <BjudIn />
       <section className="card pad" style={{ display: 'grid', gap: 16, marginTop: 16 }}>
         <label>Programnamn (visas överst och på start- och slutbilden)<input value={inst.program} onChange={set('program')} placeholder="t.ex. Travpuls" /></label>
         <div className="flex" style={{ alignItems: 'flex-end', gap: 16 }}>

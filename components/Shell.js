@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { autoResultat } from '@/lib/results';
 import { senastSett, nyaSedan } from '@/lib/nyheter';
 import StodRuta, { arMobil, swishLank, Valkommen } from '@/components/Stod';
+import { arMedlem, anvandKod, lasKod, glomKod, sparaKod } from '@/lib/inbjudan';
 
 export default function Shell({ children }) {
   const path = usePathname();
@@ -19,12 +20,30 @@ export default function Shell({ children }) {
   }, []);
 
   useEffect(() => {
-    if (session === null && path !== '/login' && path !== '/nytt-losenord' && path !== '/om' && path !== '/integritet') router.replace('/om');
+    if (session === null && path !== '/login' && path !== '/nytt-losenord' && path !== '/om' && path !== '/integritet' && path !== '/inbjudan') router.replace('/om');
   }, [session, path, router]);
 
   useEffect(() => {
     if (session) autoResultat().catch(() => {});
   }, [session]);
+
+  // Bara för inbjudna: kontot måste vara medlem. En sparad kod från inbjudningslänken används först.
+  const [medlem, setMedlem] = useState(undefined);
+  const uid = session?.user?.id;
+  useEffect(() => {
+    if (!uid) return;
+    let av = false;
+    (async () => {
+      try { if (localStorage.getItem('rekbanken-medlem') === uid) { setMedlem(true); return; } } catch {}
+      let ok = await arMedlem();
+      if (!ok && lasKod()) { ok = await anvandKod(lasKod()).catch(() => false); if (ok) { glomKod(); try { localStorage.removeItem('valkommen-sett'); } catch {} } }
+      if (ok) try { localStorage.setItem('rekbanken-medlem', uid); } catch {}
+      if (!av) setMedlem(ok);
+    })();
+    return () => { av = true; };
+  }, [uid]);
+  const [grindKod, setGrindKod] = useState('');
+  const [grindFel, setGrindFel] = useState('');
 
   // Länken Omgång tar dig tillbaka till den omgång och avdelning du senast tittade på
   const [omgangUrl, setOmgangUrl] = useState('/');
@@ -79,8 +98,24 @@ export default function Shell({ children }) {
   }, [path]);
 
 
-  if (path === '/login' || path === '/nytt-losenord' || path === '/om' || path === '/integritet') return children;
+  if (path === '/login' || path === '/nytt-losenord' || path === '/om' || path === '/integritet' || path === '/inbjudan') return children;
   if (!session) return <main className="muted">Laddar…</main>;
+  if (medlem === undefined) return <main className="muted">Laddar…</main>;
+  if (medlem === false) return (
+    <main className="inb-grind">
+      <div className="login-logga"><img src="/logga-r-gron.svg" alt="" /><span className="logo-streck" aria-hidden="true" /><h1>Rekbanken</h1></div>
+      <div className="card pad" style={{ display: 'grid', gap: 14 }}>
+        <b style={{ fontSize: 20 }}>Rekbanken är bara för inbjudna</b>
+        <p className="muted" style={{ margin: 0 }}>Du är inloggad som {session.user.email}, men kontot har ingen inbjudan. Skriv in koden från din inbjudningslänk, eller be någon som redan använder Rekbanken att bjuda in dig.</p>
+        <form onSubmit={async (e) => { e.preventDefault(); setGrindFel(''); try { const ok = await anvandKod(grindKod); if (ok) { try { localStorage.setItem('rekbanken-medlem', uid); localStorage.removeItem('valkommen-sett'); } catch {} setMedlem(true); } else setGrindFel('Koden gäller inte. Den kan redan vara använd.'); } catch (er) { setGrindFel(er.message); } }} style={{ display: 'grid', gap: 10 }}>
+          <label>Inbjudningskod<input value={grindKod} onChange={(e) => setGrindKod(e.target.value.toUpperCase())} placeholder="Till exempel K7MQ2XPA" autoCapitalize="characters" required /></label>
+          {grindFel && <div className="msg err">{grindFel}</div>}
+          <button className="btn">Gå med</button>
+        </form>
+        <button type="button" onClick={() => supabase.auth.signOut()} style={{ background: 'none', border: 0, textDecoration: 'underline', cursor: 'pointer', font: 'inherit', color: 'inherit', fontSize: 14 }}>Logga ut</button>
+      </div>
+    </main>
+  );
   if (path === '/stream' || path === '/lordag') return children;
 
   const epost = session?.user?.email || '';
