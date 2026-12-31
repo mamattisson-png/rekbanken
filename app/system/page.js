@@ -11,7 +11,7 @@ import SpelKort from '@/components/SpelKort';
 // Färdigt system från din rankning (A, B, C) och procent i Ny rek
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a', '': '#9aa59f' };
 import { byggAtgFil, kanFil, laddaNer } from '../../lib/atgFil';
-import { reducera } from '../../lib/reducera';
+import { reducera, slaIhop } from '../../lib/reducera';
 import { experterFor } from '@/lib/experter';
 import { bedomOmgang } from '@/lib/bedomningLogg';
 const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 1, GS75: 1, DD: 5, LD: 5 };
@@ -249,6 +249,7 @@ export default function System() {
         poangMin: tal(poangMin), poangMax: tal(poangMax), minUtd, utdFaktor: pris * toppAndel, felsteg });
   }, [red, kanRed, JSON.stringify(per.map((x) => x.map((y) => y.h.nr + y.g))), minA, maxC, spelMin, spelMax, felsteg, minExp, utgang, extern, spelId, poangG, poangEgen, poangMin, poangMax, minUtd, pris]);
   const redOk = redRes && !redRes.fel;
+  const antalKuponger = useMemo(() => (redOk && redRes.rader.length ? slaIhop(redRes.rader).length : null), [redRes]);
   const rader = redOk ? redRes.rader.length : fulltRader;
   const kostnad = rader * pris;
   const allaHarProcent = avd.length > 0 && avd.every((a) => a.o.some((x) => x.p));
@@ -444,6 +445,7 @@ export default function System() {
 
       <div className="rn-summa">
         <div><small>{red && redOk ? 'Ram' : 'Rader'}</small><b>{fulltRader.toLocaleString('sv-SE')}</b></div>
+        {red && redOk && antalKuponger != null && <div><small>Kuponger i filen</small><b>{antalKuponger.toLocaleString('sv-SE')}</b></div>}
         {red && redOk && <div><small>Spel efter reducering</small><b>{rader.toLocaleString('sv-SE')} · {Math.round((rader / Math.max(1, fulltRader)) * 100)} %</b></div>}
         <div className={lage === 'budget' && kostnad > budget ? 'over' : ''}><small>Kostnad</small><b>{kr(kostnad)}</b></div>
         {red && redOk && redRes.minUtd != null && rader > 0 && <div><small>Minsta utdelning</small><b>≈ {(redRes.minUtd >= 1000 ? Math.round(redRes.minUtd / 100) * 100 : Math.round(redRes.minUtd / 10) * 10).toLocaleString('sv-SE')} kr</b></div>}
