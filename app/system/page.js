@@ -346,8 +346,6 @@ export default function System() {
           <button type="button" aria-label="Nästa dag" onClick={() => setDate(flyttaDag(date, 1))}>›</button>
           {date !== idag() && <button type="button" className="sb-idag" onClick={() => setDate(idag())}>Idag</button>}
         </div>}
-        {spelLista && spelLista.length > 0 ? <div className="spel-rad"><SpelKort spelLista={spelLista} spelId={spelId} onValj={setSpelId} /></div>
-          : spelLista && <p className="muted">Inga spel den här dagen.</p>}
         {spelLista && spelLista.length > 0 ? <div className="spel-rad"><SpelKort spelLista={spelLista} spelId={spelId} onValj={(id) => { setSpelId(id); if (ark === 'spel') setArk(null); }} /></div>
           : spelLista && <p className="muted">Inga spel den här dagen.</p>}
     </>
