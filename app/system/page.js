@@ -12,7 +12,7 @@ import Info from '@/components/Info';
 // Färdigt system från din rankning (A, B, C) och procent i Ny rek
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a', '': '#9aa59f' };
 import { byggAtgFil, kanFil, laddaNer } from '../../lib/atgFil';
-import { reducera, slaIhop } from '../../lib/reducera';
+import { reducera, slaIhop, skrallKorr } from '../../lib/reducera';
 import { experterFor } from '@/lib/experter';
 import { sparaSpelat } from '@/lib/spelade';
 import { bedomOmgang } from '@/lib/bedomningLogg';
@@ -147,14 +147,18 @@ export default function System() {
       // Spelvärd = din chans är minst 1,25 gånger spelets och minst 8 %. A = mest värde, B = övriga spelvärda, C = din starkaste häst som säkring.
       const anaV = extern['analys' + spelId];
       const varde = () => {
-        const lista = l.hastar.filter((h) => !h.struken).map((h) => {
+        // Vinnaroddset är den bästa skattningen av verklig chans, V-procenten styr utdelningen. Värde = chans mot V-procent.
+        const kvar = l.hastar.filter((h) => !h.struken);
+        const oddsSum = kvar.reduce((t, h) => t + (Number(h.odds) > 1 && Number(h.odds) < 99.99 ? 1 / Number(h.odds) : 0), 0);
+        const lista = kvar.map((h) => {
           const egen = procent[l.avd + ':' + h.nr];
-          const min = egen != null && egen > 0 ? egen : anaV?.[l.avd + ':' + h.nr]?.chans != null ? anaV[l.avd + ':' + h.nr].chans * 100 : null;
-          const vp = Number(h.spelprocent) || null, op = Number(h.odds) > 1 ? 100 / Number(h.odds) : null;
-          const spelet = vp && op ? (vp + op) / 2 : vp || op;
-          return { h, min, vp, op, kvot: min != null && spelet ? min / spelet : null, egen: egen != null && egen > 0 };
+          const op = oddsSum && Number(h.odds) > 1 && Number(h.odds) < 99.99 ? (100 / Number(h.odds)) / oddsSum : null;
+          const raw = egen != null && egen > 0 ? egen : anaV?.[l.avd + ':' + h.nr]?.chans != null ? anaV[l.avd + ':' + h.nr].chans * 100 : op;
+          const min = raw != null ? skrallKorr(raw) : null;
+          const vp = Number(h.spelprocent) || null;
+          return { h, min, vp, op, kvot: min != null && vp ? min / vp : null, egen: egen != null && egen > 0 };
         }).filter((x) => x.min != null);
-        const vard = lista.filter((x) => x.kvot >= 1.25 && x.min >= 8).sort((a, b) => b.kvot * b.min - a.kvot * a.min);
+        const vard = lista.filter((x) => x.kvot >= 1.25 && x.min >= 5).sort((a, b) => b.kvot * b.min - a.kvot * a.min);
         const sak = lista.filter((x) => !vard.includes(x)).sort((a, b) => b.min - a.min)[0];
         return [...vard.map((x, i) => ({ ...x, g: i === 0 ? 'A' : 'B' })), ...(sak ? [{ ...sak, g: 'C' }] : [])]
           .map((x, i) => ({ h: x.h, g: x.g, r: i + 1, p: Math.round(x.min), vp: x.vp, op: x.op, kvot: x.kvot }));
@@ -324,11 +328,11 @@ export default function System() {
           : spelLista && <p className="muted">Inga spel den här dagen.</p>}
       </section>
 
-      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(2)}</span>Utgå från<Info t="Här väljer du var startförslaget kommer ifrån: vilka hästar som blir A, B och C och därmed vilka som väljs från början. Min rankning: dina egna A, B och C från Omgång. Värde: hästar där din procent, eller analysens, är tydligt högre än hur hästen spelas. Experterna: de hästar tipsen på nätet nämner mest. Analysen: Rekbankens egen vinstchans. I nästa steg kan du alltid ändra fritt." /></div>
+      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(2)}</span>Utgå från<Info t="Här väljer du var startförslaget kommer ifrån: vilka hästar som blir A, B och C och därmed vilka som väljs från början. Min rankning: dina egna A, B och C från Omgång. Värde: hästar som är underspelade i V-potten, där chansen är tydligt högre än V-procenten. Experterna: de hästar tipsen på nätet nämner mest. Analysen: Rekbankens egen vinstchans. I nästa steg kan du alltid ändra fritt." /></div>
         <div className="segment sb-seg">{[['egen', 'Min rankning'], ['varde', 'Värde'], ['experter', 'Experterna'], ['analys', 'Analysen']].map(([k, t]) => <button key={k} className={kalla === k ? 'on' : ''} onClick={() => { setKalla(k); setManuellt({}); }}>{t}</button>)}</div>
         <p className="muted sb-forkl">
           {kalla === 'egen' && 'Dina A, B och C från Omgång. Har du satt egna procent används de, annars analysens vinstchans för spikarna.'}
-          {kalla === 'varde' && 'Hästar där din procent (eller analysens) är tydligt högre än hur hästen spelas, både V-procenten och vinnaroddset.'}
+          {kalla === 'varde' && 'Hästar som är underspelade i V-potten: deras chans (din procent, annars analysens, annars vinnaroddsets) är tydligt högre än V-procenten. Skrällar under 5 % räknas inte, eftersom de oftast är överspelade.'}
           {kalla === 'experter' && 'De hästar som tipsen på nätet nämner mest. Spik är bäst, sedan drag och skräll.'}
           {kalla === 'analys' && 'Rekbankens egen vinstchans för varje häst. Störst chans blir A.'}
           {kalla !== 'egen' && !extern[(kalla === 'varde' ? 'analys' : kalla) + spelId] && ' Hämtar …'}
@@ -400,7 +404,7 @@ export default function System() {
                   <div className="red-tal"><input inputMode="numeric" placeholder="lägst" value={spelMin} onChange={(e) => setSpelMin(e.target.value.replace(/\D/g, ''))} /><span>–</span><input inputMode="numeric" placeholder="högst" value={spelMax} onChange={(e) => setSpelMax(e.target.value.replace(/\D/g, ''))} /><span>%</span></div>
                   <small className="muted">Högst tar bort de rena favoritraderna, lägst de mest osannolika skrällraderna.</small></div>}
                 {flik === 'auto' && (
-                  <div className="red-v"><div className="red-l">Låt Rekbanken välja raderna<Info t="Rekbanken räknar ut varje rads chans att gå in genom att multiplicera hästarnas vinstchans (dina procent, annars analysens, annars spelprocenten). Mest chans: tar raderna med störst chans tills budgeten är slut, för bästa möjligheten till alla rätt. Mest värde: tar raderna där chansen gånger ungefärlig utdelning är störst, alltså kombinationer som spelarna har undervärderat. Andra villkor du satt gäller först, sedan väljs de bästa raderna bland dem som är kvar." /></div>
+                  <div className="red-v"><div className="red-l">Låt Rekbanken välja raderna<Info t="Rekbanken räknar ut varje rads chans att gå in genom att multiplicera hästarnas vinstchans (dina procent, annars analysens, annars spelprocenten). Mest chans: tar raderna med störst chans tills budgeten är slut, för bästa möjligheten till alla rätt. Mest värde: tar raderna som är mest underspelade i V-potten, alltså där hästarnas chans är högst jämfört med V-procenten. Skrällar justeras ner, eftersom de enligt arkivet vinner mer sällan än oddset säger. Andra villkor du satt gäller först, sedan väljs de bästa raderna bland dem som är kvar." /></div>
                     <div className="steg rn-utd">{[[null, 'Av'], ['chans', 'Mest chans'], ['varde', 'Mest värde']].map(([k, t]) => <button key={String(k)} type="button" className={autoMal === k ? 'on' : ''} onClick={() => setAutoMal(k)}>{t}</button>)}</div>
                     {autoMal && <>
                       <div className="red-l" style={{ marginTop: 12 }}>Budget</div>
@@ -492,7 +496,7 @@ export default function System() {
                   <span style={{ width: 20, height: 20, borderRadius: 5, border: `2px solid ${GF[x.g]}`, background: pa ? GF[x.g] : '#fff', color: '#fff', fontSize: 13, display: 'grid', placeItems: 'center', flex: 'none' }}>{pa ? '✓' : ''}</span>
                   <span style={{ fontSize: 11, fontWeight: 800, color: GF[x.g], width: 12 }}>{x.g}</span>
                   <b style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.h.nr} {x.h.name}</b>
-                  <span className="muted" style={{ fontSize: 12 }}>{kalla === 'varde' && x.g ? `${x.p} mot ${Math.round(((x.vp || 0) + (x.op || 0)) / ((x.vp ? 1 : 0) + (x.op ? 1 : 0) || 1))} %` : x.p ? x.p + ' %' : x.g && x.ch != null ? `analys ${Math.round(x.ch * 100)} %` : x.g === '' && x.spelad != null ? `spelad ${fmtProcent(x.spelad)}` : ''}</span>
+                  <span className="muted" style={{ fontSize: 12 }}>{kalla === 'varde' && x.g ? `${x.p} mot ${Math.round(x.vp || 0)} %` : x.p ? x.p + ' %' : x.g && x.ch != null ? `analys ${Math.round(x.ch * 100)} %` : x.g === '' && x.spelad != null ? `spelad ${fmtProcent(x.spelad)}` : ''}</span>
                 </button></div>
               );
             })}
