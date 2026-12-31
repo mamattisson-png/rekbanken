@@ -1413,3 +1413,23 @@ html[data-tema="mork"] .rn-live>div{background:#202723}
 html[data-tema="mork"] .ms-summa>div{background:#202723}html[data-tema="mork"] .ms-graf svg{background:#161b18}html[data-tema="mork"] .ms-rad{border-color:#2a322e}
 .sb-varning{background:#fdf0e2;border-color:#efc79a}
 .lt-utl{color:#9a4f12;font-weight:700}
+
+/* Så fungerar Rekbanken */
+.sf{max-width:980px}
+.sf-data{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.sf-data>div{background:#16352a;color:#fff;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}
+.sf-data b{font-size:30px;letter-spacing:-.02em}.sf-data span{opacity:.75;font-size:13.5px}
+.sf-data-text{max-width:720px;margin:12px 0 0}
+.sf-delar{display:flex;flex-direction:column;gap:18px;margin-top:28px}
+.sf-del{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;background:#fff;border:1px solid #e6e2d8;border-radius:18px;padding:18px}
+.sf-del:nth-child(even) .sf-bild{order:2}
+.sf-bild{background:#f4f2ec;border-radius:14px;padding:14px;display:flex;justify-content:center}
+.sf-bild img{max-width:100%;max-height:340px;border-radius:10px;box-shadow:0 6px 20px rgba(22,53,42,.12)}
+.sf-text h2{margin:0 0 6px;font-size:22px}.sf-text p{margin:0;color:#5b6b63;font-size:15.5px;line-height:1.5}
+.sf-fakta-rubrik{margin:32px 0 4px}
+.sf-fakta{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.sf-fakta>div{background:#fff;border:1px solid #e6e2d8;border-left:4px solid #e8833a;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.sf-fakta b{font-size:15px}.sf-fakta span{color:#5b6b63;font-size:13.5px}
+.sf-fot{margin:28px 0 10px;font-size:12.5px}
+@media(max-width:700px){.sf-data{grid-template-columns:1fr 1fr}.sf-data>div:last-child{grid-column:1/-1}.sf-data b{font-size:24px}.sf-del{grid-template-columns:1fr;gap:14px;padding:14px}.sf-del:nth-child(even) .sf-bild{order:0}}
+html[data-tema="mork"] .sf-del,html[data-tema="mork"] .sf-fakta>div{background:#1a201d;border-color:#2a322e}html[data-tema="mork"] .sf-bild{background:#202723}

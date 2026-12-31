@@ -30,7 +30,10 @@ export default function MinaSystem() {
   ) : null;
 
   const klara = lista.filter((x) => x.res.avgjort);
+  // Netto räknas bara på avgjorda system; insatsen visar alla, så att dagens spel syns direkt
+  const insatsAlla = lista.reduce((t, x) => t + (x.s.kostnad || 0), 0);
   const insats = klara.reduce((t, x) => t + (x.s.kostnad || 0), 0), vinst = klara.reduce((t, x) => t + x.res.vinst, 0);
+  const vantar = lista.length - klara.length;
   // Kurva: ackumulerad insats och vinst över avgjorda system
   let ai = 0, av = 0;
   const pts = klara.map((x) => { ai += x.s.kostnad || 0; av += x.res.vinst; return { ai, av }; });
@@ -41,10 +44,10 @@ export default function MinaSystem() {
     <section className="card pad ms">
       <h2 className="ms-h">Dina spelade system<Info t="Systemen du laddat ner till ATG från Bygg system, räknade mot resultaten. Vinsten räknas från ATG:s utdelning för varje antal rätt. Insatsen är systemets kostnad, så en nedladdning som du inte spelade räknas ändå: ta bort den med ×." /></h2>
       <div className="ms-summa">
-        <div><small>Insats</small><b>{kr(insats)}</b></div>
+        <div><small>Insats</small><b>{kr(insatsAlla)}</b></div>
         <div><small>Vinst</small><b>{kr(vinst)}</b></div>
-        <div className={vinst - insats >= 0 ? 'plus' : 'minus'}><small>Netto</small><b>{vinst - insats >= 0 ? '+' : '−'}{kr(Math.abs(vinst - insats))}</b></div>
-        <div><small>Avgjorda system</small><b>{klara.length}</b></div>
+        <div className={!klara.length ? '' : vinst - insats >= 0 ? 'plus' : 'minus'}><small>Netto, avgjorda</small><b>{!klara.length ? '–' : (vinst - insats >= 0 ? '+' : '−') + kr(Math.abs(vinst - insats))}</b></div>
+        <div><small>Väntar på resultat</small><b>{vantar} {vantar === 1 ? 'system' : 'system'}</b></div>
       </div>
       {pts.length >= 2 && (
         <div className="ms-graf">
