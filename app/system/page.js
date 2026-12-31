@@ -7,6 +7,7 @@ import { tillState, rankOrdning } from '@/lib/anteckning';
 import { fmtProcent } from '@/lib/rek';
 import Nedrakning from '@/components/Nedrakning';
 import SpelKort from '@/components/SpelKort';
+import Info from '@/components/Info';
 
 // Färdigt system från din rankning (A, B, C) och procent i Ny rek
 const GF = { A: '#2f5a46', B: '#c98a4b', C: '#8b3a3a', '': '#9aa59f' };
@@ -304,7 +305,7 @@ export default function System() {
       </div>
       <p className="muted sb-intro">Välj omgång, vad systemet ska utgå från och hur stort det ska vara. Du kan alltid klicka hästar in och ut längre ner.</p>
 
-      <section className="sb-steg"><div className="sb-rubrik"><span>1</span>Omgång</div>
+      <section className="sb-steg"><div className="sb-rubrik"><span>1</span>Omgång<Info t="Välj dag med pilarna och sedan vilket spel systemet gäller. Avgjorda spel samlas bakom en knapp. Byter du spel nollställs dina klick, utgångar och egna poäng." /></div>
         {date && <div className="sb-dag">
           <button type="button" aria-label="Föregående dag" onClick={() => { setDate(flyttaDag(date, -1)); setManuellt({}); }}>‹</button>
           <b>{dagRubrik(date)}</b>
@@ -315,7 +316,7 @@ export default function System() {
           : spelLista && <p className="muted">Inga spel den här dagen.</p>}
       </section>
 
-      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(2)}</span>Utgå från</div>
+      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(2)}</span>Utgå från<Info t="Här väljer du var startförslaget kommer ifrån: vilka hästar som blir A, B och C och därmed vilka som väljs från början. Min rankning: dina egna A, B och C från Omgång. Värde: hästar där din procent, eller analysens, är tydligt högre än hur hästen spelas. Experterna: de hästar tipsen på nätet nämner mest. Analysen: Rekbankens egen vinstchans. I nästa steg kan du alltid ändra fritt." /></div>
         <div className="segment sb-seg">{[['egen', 'Min rankning'], ['varde', 'Värde'], ['experter', 'Experterna'], ['analys', 'Analysen']].map(([k, t]) => <button key={k} className={kalla === k ? 'on' : ''} onClick={() => { setKalla(k); setManuellt({}); }}>{t}</button>)}</div>
         <p className="muted sb-forkl">
           {kalla === 'egen' && 'Dina A, B och C från Omgång. Har du satt egna procent används de, annars analysens vinstchans för spikarna.'}
@@ -330,24 +331,24 @@ export default function System() {
         )}
       </section>
 
-      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(3)}</span>Storlek och spikar</div>
+      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(3)}</span>Storlek och spikar<Info t="Bestämmer hur många av förslagets hästar som tas med. Storleken och spikarna gäller själva urvalet, innan någon reducering." /></div>
         <div className="card sb-inst">
-          <div className="sb-rad"><span className="sb-l">Storlek</span>
+          <div className="sb-rad"><span className="sb-l">Storlek<Info t="Litet: i stort sett bara A-hästarna. Mellan: A och de starkaste B. Stort: A och alla B. Efter budget: A-hästarna först, sedan B och C i tur och ordning så länge kostnaden ryms i budgeten." /></span>
             <div className="segment sb-seg">{[['litet', 'Litet'], ['mellan', 'Mellan'], ['stort', 'Stort'], ['budget', 'Efter budget']].map(([k, t]) => <button key={k} className={lage === k ? 'on' : ''} onClick={() => setLage(k)}>{t}</button>)}</div>
           </div>
           {lage === 'budget' && (
-            <div className="sb-rad"><span className="sb-l">Budget</span>
+            <div className="sb-rad"><span className="sb-l">Budget<Info t="Högsta kostnad för systemet. Budgeten är ett tak: hästar läggs till så länge det ryms, men spikar garderas aldrig automatiskt. Vill du gardera en spik trycker du in hästen själv." /></span>
               <div className="sb-budget"><input type="range" min={50} max={2000} step={25} value={budget} onChange={(e) => setBudget(Number(e.target.value))} /><b>{budget} kr</b></div>
             </div>
           )}
-          <div className="sb-rad"><span className="sb-l">Spikar</span>
+          <div className="sb-rad"><span className="sb-l">Spikar<Info t="En spik är en avdelning med bara en häst. Auto: Rekbanken spikar en ensam A-häst som är tydligt starkast (minst 30 % enligt dig, eller enligt analysen). 0–4: så många spikar, i de avdelningar där bästa hästen är mest självklar." /></span>
             <div className="steg sb-steg-knappar">{[null, 0, 1, 2, 3, 4].filter((x) => x == null || x <= avd.length).map((x) => <button key={String(x)} type="button" className={antalSpik === x ? 'on' : ''} onClick={() => { setAntalSpik(x); setManuellt({}); }}>{x == null ? 'Auto' : x}</button>)}</div>
           </div>
         </div>
       </section>
 
       {tomma.length > 0 && !(kalla === 'egen' && avd.every((a) => !a.o.length)) && <div className="msg err" style={{ marginTop: 12 }}>Ingen häst vald i {tomma.join(', ')}. Systemet är inte komplett förrän alla avdelningar har minst en häst.</div>}
-      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(4)}</span>Hästar och reducering</div>
+      <section className="sb-steg"><div className="sb-rubrik"><span>{sn(4)}</span>Justera och reducera<Info t="Här finjusterar du förslaget från steg 2 och 3. Tryck på hästar för att ta med eller ta bort dem. Vanligt system spelar alla kombinationer av de valda hästarna. Reducerat tar bort rader med villkor i flikarna, så att systemet blir billigare men ändå innehåller de rader du tror mest på." /></div>
         <div className="rn-topp">
           <div className="segment sb-seg">{[['rutnat', 'Rutnät'], ['kort', 'Kort']].map(([k, t]) => <button key={k} className={vy === k ? 'on' : ''} onClick={() => bytVy(k)}>{t}</button>)}</div>
           {kanRed && <div className="segment sb-seg">{[[false, 'Vanligt system'], [true, 'Reducerat']].map(([k, t]) => <button key={t} className={red === k ? 'on' : ''} onClick={() => setRed(k)}>{t}</button>)}</div>}
@@ -356,10 +357,10 @@ export default function System() {
           <>
             <div className="rn-flikar">{[['hastar', 'Hästar', 0], ...(red && kanRed ? [ ['utg', 'Utgångar', Object.values(utgang).filter(Boolean).length], ['abc', 'ABC', (minA != null) + (maxC != null)], ['spel', 'Spelprocent', (spelMin !== '') + (spelMax !== '')], ['exp', 'Experterna', minExp != null ? 1 : 0], ['poang', 'Poäng', (poangMin !== '') + (poangMax !== '')], ['utd', 'Utdelning', minUtd != null ? 1 : 0]] : []), ['live', 'Följ live', live.antal || 0]].map(([k, t, n]) => (
               <button key={k} type="button" className={flik === k ? 'on' : ''} onClick={() => setFlik(k)}>{t}{n > 0 && <span className="rn-antal">{n}</span>}</button>
-            ))}</div>
+            ))}<Info hoger t="Hästar: välj hästar. Utgångar: markera hästar där minst en måste vinna. ABC: hur många A och C en rad får ha. Spelprocent: radens sammanlagda spelprocent. Experterna: minst så många hästar som tipsen nämner. Poäng: poäng per häst och vilken summa en rad ska ha. Utdelning: ta bort rader som betalar för lite. Följ live: se hur systemet står sig när loppen avgörs. Den orange siffran visar hur många villkor fliken har påslagna." /></div>
             {flik === 'live' && (
               <div className="card rn-panel">
-                <div className="red-v"><div className="red-l">Följ systemet live</div>
+                <div className="red-v"><div className="red-l">Följ systemet live<Info t="Visar hur ditt system står sig medan loppen avgörs. Rader med alla rätt hittills: rader där varje avgjord avdelning har rätt vinnare. Rader med ett fel: rader som missat exakt en vinnare, vilket ofta ger utdelning på lägre vinstklasser. Riktiga vinnare hämtas från ATG. Du kan också trycka på hästar för att testa påhittade vinnare, de räknas bara här." /></div>
                   {live.antal > 0 ? (
                     <div className="rn-live">
                       <div><small>Avgjorda avdelningar</small><b>{live.antal} av {avd.length}</b></div>
@@ -374,21 +375,21 @@ export default function System() {
             {red && kanRed && !['hastar', 'live'].includes(flik) && (
               <div className="card rn-panel">
                 {flik === 'utg' && (vy === 'rutnat'
-                  ? <div className="red-v"><div className="red-l">Utgång: minst en av dessa ska vinna</div><small className="muted">Tryck på hästar i rutnätet för att markera dem som utgång, till exempel dina skrällar. Rader där ingen av dem vinner tas bort.{Object.values(utgang).some(Boolean) && <> <button type="button" className="utg-rensa" onClick={() => setUtgang({})}>Rensa</button></>}</small></div>
-                  : <div className="red-v"><div className="red-l">Utgång: minst en av dessa ska vinna</div>
+                  ? <div className="red-v"><div className="red-l">Utgång: minst en av dessa ska vinna<Info t="Markera hästar, till exempel dina skrällar eller de du tror allra mest på. Varje rad måste ha med minst en av dem, annars tas raden bort. Bra när du tror att minst en av några osäkra hästar vinner men inte vet vilken." /></div><small className="muted">Tryck på hästar i rutnätet för att markera dem som utgång, till exempel dina skrällar. Rader där ingen av dem vinner tas bort.{Object.values(utgang).some(Boolean) && <> <button type="button" className="utg-rensa" onClick={() => setUtgang({})}>Rensa</button></>}</small></div>
+                  : <div className="red-v"><div className="red-l">Utgång: minst en av dessa ska vinna<Info t="Markera hästar, till exempel dina skrällar eller de du tror allra mest på. Varje rad måste ha med minst en av dem, annars tas raden bort. Bra när du tror att minst en av några osäkra hästar vinner men inte vet vilken." /></div>
                   <div className="utg-lista">{per.map((x, i) => x.length > 1 && (
                     <div key={i} className="utg-avd"><span>{avd[i]?.l.avd}</span>{x.map((y) => { const k = avd[i].l.avd + ':' + y.h.nr; return <button key={k} type="button" className={utgang[k] ? 'on' : ''} onClick={() => setUtgang((u) => ({ ...u, [k]: !u[k] }))} title={y.h.name}>{y.h.nr}</button>; })}</div>
                   ))}</div>
                   <small className="muted">Markera till exempel dina skrällar. Rader där ingen av dem vinner tas bort.{Object.values(utgang).some(Boolean) && <> <button type="button" className="utg-rensa" onClick={() => setUtgang({})}>Rensa</button></>}</small></div>)}
-                {flik === 'abc' && <div className="rn-par"><div className="red-v"><div className="red-l">Minst A-hästar per rad</div>
+                {flik === 'abc' && <div className="rn-par"><div className="red-v"><div className="red-l">Minst A-hästar per rad<Info t="Varje rad måste innehålla minst så många A-hästar. Tar bort rader där för många av dina favoriter förlorar samtidigt." /></div>
                   <div className="steg">{[null, 1, 2, 3, 4, 5, 6, 7, 8].filter((x) => x == null || x <= avd.length).map((x) => <button key={String(x)} className={minA === x ? 'on' : ''} onClick={() => setMinA(x)}>{x == null ? 'Av' : x}</button>)}</div></div>
-                <div className="red-v"><div className="red-l">Högst C-hästar per rad</div>
+                <div className="red-v"><div className="red-l">Högst C-hästar per rad<Info t="En rad får innehålla högst så många C-hästar. Tar bort rader med många skrällar samtidigt, som sällan går in." /></div>
                   <div className="steg">{[0, 1, 2, 3, null].map((x) => <button key={String(x)} className={maxC === x ? 'on' : ''} onClick={() => setMaxC(x)}>{x == null ? 'Av' : x}</button>)}</div></div></div>}
-                {flik === 'spel' && <div className="red-v"><div className="red-l">Summa spelprocent per rad</div>
+                {flik === 'spel' && <div className="red-v"><div className="red-l">Summa spelprocent per rad<Info t="Lägger ihop hur mycket varje häst på raden är spelad. Högst tar bort raderna med bara favoriter, som betalar lite. Lägst tar bort rader med så många skrällar att de nästan aldrig går in." /></div>
                   <div className="red-tal"><input inputMode="numeric" placeholder="lägst" value={spelMin} onChange={(e) => setSpelMin(e.target.value.replace(/\D/g, ''))} /><span>–</span><input inputMode="numeric" placeholder="högst" value={spelMax} onChange={(e) => setSpelMax(e.target.value.replace(/\D/g, ''))} /><span>%</span></div>
                   <small className="muted">Högst tar bort de rena favoritraderna, lägst de mest osannolika skrällraderna.</small></div>}
                 {flik === 'poang' && (
-                  <div className="red-v"><div className="red-l">Poäng per häst</div>
+                  <div className="red-v"><div className="red-l">Poäng per häst<Info t="Ge A, B och C poäng, till exempel 3, 2 och 1, och bestäm vilken summa en rad ska ha. Det fungerar som ABC men är mer flexibelt: en rad med en skräll kan väga upp en annan med bara favoriter. Tryck på en häst i rutnätet för att ge just den egna poäng." /></div>
                     <div className="rn-par">{['A', 'B', 'C'].map((g) => (
                       <div key={g} className="rn-poang"><span className={'rn-g g' + g}>{g}</span>
                         <div className="steg">{[0, 1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={poangG[g] === n ? 'on' : ''} onClick={() => setPoangG((p) => ({ ...p, [g]: n }))}>{n}</button>)}</div></div>
@@ -399,16 +400,16 @@ export default function System() {
                   </div>
                 )}
                 {flik === 'utd' && (
-                  <div className="red-v"><div className="red-l">Minsta utdelning per rad</div>
+                  <div className="red-v"><div className="red-l">Minsta utdelning per rad<Info t="Tar bort rader som skulle betala mindre än gränsen om de gick in. Utdelningen uppskattas från spelprocenten: ju fler som spelar en rad, desto mindre betalar den. Det är en ungefärlig siffra som blir säkrare närmare spelstopp." /></div>
                     <div className="steg rn-utd">{[null, 100, 250, 500, 1000, 2500, 5000].map((n) => <button key={String(n)} type="button" className={minUtd === n ? 'on' : ''} onClick={() => setMinUtd(n)}>{n == null ? 'Av' : n.toLocaleString('sv-SE') + ' kr'}</button>)}</div>
                     <small className="muted">Tar bort rader som skulle betala mindre än så här om de gick in, oftast de rena favoritraderna. Utdelningen är en uppskattning från spelprocenten och blir säkrare närmare spelstopp.</small>
                   </div>
                 )}
-                {flik === 'exp' && <div className="red-v"><div className="red-l">Minst av experternas hästar per rad</div>
+                {flik === 'exp' && <div className="red-v"><div className="red-l">Minst av experternas hästar per rad<Info t="Varje rad måste innehålla minst så många hästar som tipsen på nätet nämner. Bra om du vill bygga på din egen rankning men ändå inte gå helt emot experterna." /></div>
                   <div className="steg">{[null, 1, 2, 3, 4].filter((x) => x == null || x <= avd.length).map((x) => <button key={String(x)} className={minExp === x ? 'on' : ''} onClick={() => setMinExp(x)}>{x == null ? 'Av' : x}</button>)}</div>
                   {minExp != null && extern['experter' + spelId] && !Object.keys(extern['experter' + spelId]).length && <small className="muted">Inga tips hittades för omgången, så villkoret används inte.</small>}
                   {minExp == null && <small className="muted">Hästar som tipsen på nätet nämner.</small>}</div>}
-                <div className="red-v rn-fel"><div className="red-l">Får bryta villkoren</div>
+                <div className="red-v rn-fel"><div className="red-l">Får bryta villkoren<Info t="Hur många villkor en rad får bryta och ändå vara kvar. Aldrig: raden måste klara alla villkor. 1 gång: raden får missa ett villkor. Det gör systemet större men mer förlåtande när en sak inte går som du tänkt." /></div>
                   <div className="steg">{[0, 1, 2].map((x) => <button key={x} className={felsteg === x ? 'on' : ''} onClick={() => setFelsteg(x)}>{x === 0 ? 'Aldrig' : x + ' gång' + (x > 1 ? 'er' : '')}</button>)}</div></div>
               </div>
             )}
@@ -481,13 +482,13 @@ export default function System() {
       {vy === 'rutnat' && <p className="muted rn-hjalp">{flik === 'live' ? 'Tryck på en häst för att låtsas att den vinner.' : red && flik === 'utg' ? 'Tryck på hästar för att markera dem som utgång.' : red && flik === 'poang' ? 'Tryck på en häst för att ändra dess poäng (0–5).' : 'Tryck i en ruta för att ta med eller ta bort hästen. Hästarna står i ordning efter spelprocent.'} Linjen under visar A, B eller C.</p>}
 
       <div className="rn-summa">
-        <div><small>{red && redOk ? 'Ram' : 'Rader'}</small><b>{fulltRader.toLocaleString('sv-SE')}</b></div>
-        {red && redOk && antalKuponger != null && <div><small>Kuponger i filen</small><b>{antalKuponger.toLocaleString('sv-SE')}</b></div>}
-        {red && redOk && <div><small>Spel efter reducering</small><b>{rader.toLocaleString('sv-SE')} · {Math.round((rader / Math.max(1, fulltRader)) * 100)} %</b></div>}
+        <div><small>{red && redOk ? 'Ram' : 'Rader'}<Info t="Ram: alla kombinationer av de hästar du valt, det fulla systemet. Utan reducering är det också antalet rader du spelar." /></small><b>{fulltRader.toLocaleString('sv-SE')}</b></div>
+        {red && redOk && antalKuponger != null && <div><small>Kuponger i filen<Info t="Så många kuponger ATG-filen får. Raderna slås ihop till små garderingar, och varje rad finns i exakt en kupong, så priset blir detsamma som för raderna." /></small><b>{antalKuponger.toLocaleString('sv-SE')}</b></div>}
+        {red && redOk && <div><small>Spel efter reducering<Info t="Raderna som är kvar efter dina villkor, och hur stor andel av ramen det är." /></small><b>{rader.toLocaleString('sv-SE')} · {Math.round((rader / Math.max(1, fulltRader)) * 100)} %</b></div>}
         <div className={lage === 'budget' && kostnad > budget ? 'over' : ''}><small>Kostnad</small><b>{kr(kostnad)}</b></div>
-        {red && redOk && redRes.minUtd != null && rader > 0 && <div><small>Minsta utdelning</small><b>≈ {(redRes.minUtd >= 1000 ? Math.round(redRes.minUtd / 100) * 100 : Math.round(redRes.minUtd / 10) * 10).toLocaleString('sv-SE')} kr</b></div>}
-        {red && redOk && redRes.andelChans != null ? <div><small>Behåller av chansen</small><b>{Math.round(redRes.andelChans * 100)} %</b></div>
-          : <div><small>Alla rätt enligt din %</small><b>{traff == null ? '–' : (traff * 100).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' %'}</b></div>}
+        {red && redOk && redRes.minUtd != null && rader > 0 && <div><small>Minsta utdelning<Info t="Ungefär vad den sämst betalande raden som är kvar skulle ge om den gick in, uppskattat från spelprocenten." /></small><b>≈ {(redRes.minUtd >= 1000 ? Math.round(redRes.minUtd / 100) * 100 : Math.round(redRes.minUtd / 10) * 10).toLocaleString('sv-SE')} kr</b></div>}
+        {red && redOk && redRes.andelChans != null ? <div><small>Behåller av chansen<Info t="Hur stor del av systemets sammanlagda vinstchans som finns kvar efter reduceringen, räknat på dina procent eller spelprocenten. 80 % av chansen för 30 % av kostnaden är en bra reducering." /></small><b>{Math.round(redRes.andelChans * 100)} %</b></div>
+          : <div><small>Alla rätt enligt din %<Info t="Chansen att systemet får alla rätt, räknat på de procent du satt på hästarna. Visas bara när du har satt egna procent." /></small><b>{traff == null ? '–' : (traff * 100).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' %'}</b></div>}
         <button type="button" className="rn-spela" onClick={() => document.querySelector('.sys-ruta')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Till ATG ↓</button>
       </div>
 
