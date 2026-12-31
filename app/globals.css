@@ -1439,3 +1439,58 @@ html[data-tema="mork"] .sf-del,html[data-tema="mork"] .sf-fakta>div{background:#
 .sb-mina-nollst{font-size:13px;padding:4px 10px;border-radius:8px;border:1px solid var(--linje,#ddd);background:transparent;color:inherit;cursor:pointer}
 .sb-mina ul{list-style:none;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 14px;font-size:14px}
 .sb-mina li span{display:block;font-size:12px;opacity:.65}
+
+/* Bygg system: nytt flöde (startläge, chips, ark) */
+.bs-fraga{margin:6px 0 4px}
+.bs-lbl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px}
+.bs-start{max-width:720px}
+.bs-kallor{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.bs-kalla{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card,#fff);border:2px solid transparent;border-radius:18px;padding:14px 16px;font:inherit;color:inherit;cursor:pointer}
+html[data-tema="mork"] .bs-kalla{background:var(--green2)}
+.bs-kalla b{display:block;font-size:16px}.bs-kalla small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.bs-kalla.on{border-color:var(--green)}
+.bs-ik{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(22,53,42,.08);display:grid;place-items:center;font-size:18px;font-weight:800}
+.bs-kalla.on .bs-ik{background:#16352a;color:#fff}
+.bs-nasta{display:block;width:100%;margin:22px 0 10px;height:54px;border:0;border-radius:16px;background:var(--orange);color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.bs-nasta:disabled{opacity:.5}
+.bs-topp{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.bs-spelpill{background:var(--card,#fff);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:14px;color:inherit;cursor:pointer}
+html[data-tema="mork"] .bs-spelpill{background:var(--green2)}
+.bs-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 12px;align-items:center}
+.bs-chip{border:0;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;font-weight:600;background:#16352a;color:#fff;cursor:pointer;white-space:nowrap}
+.bs-chip.ljus{background:transparent;color:inherit;border:1px dashed var(--line)}
+.bs-chip.ljus.on{border-style:solid;border-color:var(--orange);color:var(--orange)}
+.bs-chip.orange{background:var(--orange)}
+.bs-prick{padding:9px 12px;font-weight:800}
+.bs-menyw{position:relative}
+.bs-meny{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:6px;min-width:230px}
+html[data-tema="mork"] .bs-meny{background:var(--green2)}
+.bs-meny button{display:block;width:100%;text-align:left;border:0;background:transparent;font:inherit;font-size:14px;color:inherit;padding:10px 12px;border-radius:10px;cursor:pointer}
+.bs-meny button:hover{background:rgba(0,0,0,.05)}.bs-meny .fara{color:#b5482a}
+.bs-band{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff6ec;color:#7a4a1c;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.bs-band button,.bs-klar{border:0;background:var(--orange);color:#fff;border-radius:10px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+.bs-lage{margin-bottom:12px}.bs-klar{margin-top:10px}
+.bs-dim{position:fixed;inset:0;z-index:100;background:rgba(19,48,42,.5);display:flex;align-items:flex-end;justify-content:center}
+.bs-ark{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));animation:bsUpp .18s ease-out}
+@media (min-width:900px){.bs-dim{align-items:center}.bs-ark{border-radius:24px;max-height:84vh}}
+@keyframes bsUpp{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.bs-grepp{width:44px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 10px}
+.bs-arkhuvud{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.bs-arkhuvud h2{margin:0;font-size:22px}
+.bs-arkhuvud button{border:0;background:transparent;font:inherit;font-weight:700;color:var(--orange);font-size:15px;cursor:pointer}
+.bs-fore{display:flex;align-items:center;gap:12px;background:var(--card,#fff);border-radius:16px;padding:12px 14px}
+html[data-tema="mork"] .bs-fore,html[data-tema="mork"] .bs-villkor{background:var(--green2)}
+.bs-fore div{flex:1}.bs-fore small{display:block;font-size:12px;color:var(--muted)}.bs-fore b{font-size:19px}.bs-fore>span{color:var(--orange);font-size:20px}
+.bs-full{display:flex}.bs-full button{flex:1}
+.bs-villkor{background:var(--card,#fff);border-radius:14px;overflow:hidden}
+.bs-vr+.bs-vr{border-top:1px solid var(--line)}
+.bs-vrknapp{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;background:transparent;font:inherit;color:inherit;font-size:15px;padding:13px 14px;cursor:pointer;text-align:left}
+.bs-vrknapp b{color:var(--orange);font-size:14px}.bs-vrknapp i{font-style:normal;color:var(--muted);font-size:14px}
+.bs-vrinnehall{padding:0 14px 14px}
+.bs-vrinnehall .red-v{padding:0;border:0;background:transparent}
+.bs-markera{display:inline-block;margin:4px 0 6px;border:1px solid var(--orange);color:var(--orange);background:transparent;border-radius:10px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer}
+.bs-arkfot{display:flex;gap:10px;margin-top:16px}
+.bs-arkfot button{flex:1;height:48px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer}
+.bs-sek{border:1px solid var(--line);background:transparent;color:inherit}
+.bs-prim{border:0;background:var(--orange);color:#fff}
+.bs-ark .spel-rad{margin-bottom:6px}
