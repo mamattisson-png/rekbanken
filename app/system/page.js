@@ -48,9 +48,14 @@ export default function System() {
   const [felsteg, setFelsteg] = useState(0);
   const [minExp, setMinExp] = useState(null); // minst så många av experternas hästar per rad
   const [utgang, setUtgang] = useState({}); // avd:nr -> true: minst en av dem måste vinna
-  useEffect(() => { setUtgang({}); }, [spelId]);
+  useEffect(() => { setUtgang({}); setPoangEgen({}); }, [spelId]);
   const [antalSpik, setAntalSpik] = useState(null);
   const [vy, setVy] = useState('rutnat'); // rutnät eller kort
+  const [poangG, setPoangG] = useState({ A: 3, B: 2, C: 1 }); // poäng per grupp
+  const [poangEgen, setPoangEgen] = useState({}); // avd:nr -> egna poäng, satta i rutnätet
+  const [poangMin, setPoangMin] = useState('');
+  const [poangMax, setPoangMax] = useState('');
+  const [minUtd, setMinUtd] = useState(null); // ta bort rader som ungefär betalar mindre än så här
   const [flik, setFlik] = useState('hastar');
   const [visaAlla, setVisaAlla] = useState({});
   useEffect(() => { try { const v = localStorage.getItem('system-vy'); if (v) setVy(v); } catch {} }, []);
@@ -226,15 +231,23 @@ export default function System() {
   const tomma = avd.filter((a, i) => !per[i].length).map((a) => a.l.titel);
   const fulltRader = per.reduce((t, x) => t * Math.max(1, x.length), 1);
   const kanRed = kanFil(typ) && !['DD', 'LD'].includes(String(typ).toUpperCase());
+  const poangFor = (k, g) => poangEgen[k] ?? poangG[g] ?? 0;
+  // Högsta vinstklassens ungefärliga andel av omsättningen: spel med en vinstklass får hela återbetalningen
+  const toppAndel = /^V[345]$/.test(String(typ).toUpperCase()) ? 0.65 : 0.4;
+  const poangSpann = per.length && per.every((x) => x.length) ? per.reduce((t, x, i) => {
+    const v = x.map((y) => poangFor(avd[i]?.l.avd + ':' + y.h.nr, y.g)); return [t[0] + Math.min(...v), t[1] + Math.max(...v)];
+  }, [0, 0]) : null;
   const redRes = useMemo(() => {
     if (!red || !kanRed || tomma.length) return null;
     const tal = (v) => (v === '' || v == null ? null : Number(v));
     const ex = extern['experter' + spelId] || {};
     const utgPa = Object.values(utgang).some(Boolean);
     return reducera(per.map((x, i) => x.map((y) => ({ nr: y.h.nr, g: y.g, p: y.p, spelad: y.h.spelprocent ?? y.spelad ?? 0,
-      exp: !!ex[avd[i]?.l.avd]?.rank.some((r) => r.nr === y.h.nr && r.plats), utg: !!utgang[avd[i]?.l.avd + ':' + y.h.nr] }))),
-      { minA, maxC, spelMin: tal(spelMin), spelMax: tal(spelMax), minExp: minExp != null && Object.keys(ex).length ? minExp : null, utgang: utgPa, felsteg });
-  }, [red, kanRed, JSON.stringify(per.map((x) => x.map((y) => y.h.nr + y.g))), minA, maxC, spelMin, spelMax, felsteg, minExp, utgang, extern, spelId]);
+      exp: !!ex[avd[i]?.l.avd]?.rank.some((r) => r.nr === y.h.nr && r.plats), utg: !!utgang[avd[i]?.l.avd + ':' + y.h.nr],
+      poang: poangFor(avd[i]?.l.avd + ':' + y.h.nr, y.g) }))),
+      { minA, maxC, spelMin: tal(spelMin), spelMax: tal(spelMax), minExp: minExp != null && Object.keys(ex).length ? minExp : null, utgang: utgPa,
+        poangMin: tal(poangMin), poangMax: tal(poangMax), minUtd, utdFaktor: pris * toppAndel, felsteg });
+  }, [red, kanRed, JSON.stringify(per.map((x) => x.map((y) => y.h.nr + y.g))), minA, maxC, spelMin, spelMax, felsteg, minExp, utgang, extern, spelId, poangG, poangEgen, poangMin, poangMax, minUtd, pris]);
   const redOk = redRes && !redRes.fel;
   const rader = redOk ? redRes.rader.length : fulltRader;
   const kostnad = rader * pris;
@@ -317,7 +330,7 @@ export default function System() {
         </div>
         {red && kanRed && (
           <>
-            <div className="rn-flikar">{[['hastar', 'Hästar', 0], ['utg', 'Utgångar', Object.values(utgang).filter(Boolean).length], ['abc', 'ABC', (minA != null) + (maxC != null)], ['spel', 'Spelprocent', (spelMin !== '') + (spelMax !== '')], ['exp', 'Experterna', minExp != null ? 1 : 0]].map(([k, t, n]) => (
+            <div className="rn-flikar">{[['hastar', 'Hästar', 0], ['utg', 'Utgångar', Object.values(utgang).filter(Boolean).length], ['abc', 'ABC', (minA != null) + (maxC != null)], ['spel', 'Spelprocent', (spelMin !== '') + (spelMax !== '')], ['exp', 'Experterna', minExp != null ? 1 : 0], ['poang', 'Poäng', (poangMin !== '') + (poangMax !== '')], ['utd', 'Utdelning', minUtd != null ? 1 : 0]].map(([k, t, n]) => (
               <button key={k} type="button" className={flik === k ? 'on' : ''} onClick={() => setFlik(k)}>{t}{n > 0 && <span className="rn-antal">{n}</span>}</button>
             ))}</div>
             {flik !== 'hastar' && (
@@ -336,6 +349,23 @@ export default function System() {
                 {flik === 'spel' && <div className="red-v"><div className="red-l">Summa spelprocent per rad</div>
                   <div className="red-tal"><input inputMode="numeric" placeholder="lägst" value={spelMin} onChange={(e) => setSpelMin(e.target.value.replace(/\D/g, ''))} /><span>–</span><input inputMode="numeric" placeholder="högst" value={spelMax} onChange={(e) => setSpelMax(e.target.value.replace(/\D/g, ''))} /><span>%</span></div>
                   <small className="muted">Högst tar bort de rena favoritraderna, lägst de mest osannolika skrällraderna.</small></div>}
+                {flik === 'poang' && (
+                  <div className="red-v"><div className="red-l">Poäng per häst</div>
+                    <div className="rn-par">{['A', 'B', 'C'].map((g) => (
+                      <div key={g} className="rn-poang"><span className={'rn-g g' + g}>{g}</span>
+                        <div className="steg">{[0, 1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={poangG[g] === n ? 'on' : ''} onClick={() => setPoangG((p) => ({ ...p, [g]: n }))}>{n}</button>)}</div></div>
+                    ))}</div>
+                    <div className="red-l" style={{ marginTop: 12 }}>Radens summa ska vara</div>
+                    <div className="red-tal"><input inputMode="numeric" placeholder="lägst" value={poangMin} onChange={(e) => setPoangMin(e.target.value.replace(/\D/g, ''))} /><span>–</span><input inputMode="numeric" placeholder="högst" value={poangMax} onChange={(e) => setPoangMax(e.target.value.replace(/\D/g, ''))} /><span>poäng</span></div>
+                    <small className="muted">{poangSpann ? `Med hästarna du valt kan en rad få ${poangSpann[0]}–${poangSpann[1]} poäng. ` : ''}{vy === 'rutnat' ? 'Tryck på en häst i rutnätet för att ge just den egna poäng.' : ''}{Object.keys(poangEgen).length > 0 && <> <button type="button" className="utg-rensa" onClick={() => setPoangEgen({})}>Återställ egna poäng</button></>}</small>
+                  </div>
+                )}
+                {flik === 'utd' && (
+                  <div className="red-v"><div className="red-l">Minsta utdelning per rad</div>
+                    <div className="steg rn-utd">{[null, 100, 250, 500, 1000, 2500, 5000].map((n) => <button key={String(n)} type="button" className={minUtd === n ? 'on' : ''} onClick={() => setMinUtd(n)}>{n == null ? 'Av' : n.toLocaleString('sv-SE') + ' kr'}</button>)}</div>
+                    <small className="muted">Tar bort rader som skulle betala mindre än så här om de gick in, oftast de rena favoritraderna. Utdelningen är en uppskattning från spelprocenten och blir säkrare närmare spelstopp.</small>
+                  </div>
+                )}
                 {flik === 'exp' && <div className="red-v"><div className="red-l">Minst av experternas hästar per rad</div>
                   <div className="steg">{[null, 1, 2, 3, 4].filter((x) => x == null || x <= avd.length).map((x) => <button key={String(x)} className={minExp === x ? 'on' : ''} onClick={() => setMinExp(x)}>{x == null ? 'Av' : x}</button>)}</div>
                   {minExp != null && extern['experter' + spelId] && !Object.keys(extern['experter' + spelId]).length && <small className="muted">Inga tips hittades för omgången, så villkoret används inte.</small>}
@@ -367,10 +397,10 @@ export default function System() {
                       const sk = x.h.skor, barf = sk && sk.fram === false && sk.bak === false ? 'barfota' : sk?.fram === false ? 'barfota fram' : sk?.bak === false ? 'barfota bak' : null;
                       return (
                         <button key={k} type="button" className={'rn-c g' + (x.g || '-') + (pa ? ' on' : '') + (u ? ' utg' : '')}
-                          onClick={() => (red && flik === 'utg' ? setUtgang((m) => ({ ...m, [k]: !m[k] })) : vaxla(k))}>
+                          onClick={() => (red && flik === 'utg' ? setUtgang((m) => ({ ...m, [k]: !m[k] })) : red && flik === 'poang' ? setPoangEgen((m) => ({ ...m, [k]: (poangFor(k, x.g) + 1) % 6 })) : vaxla(k))}>
                           <span className="rn-c1"><span>{x.h.spelprocent != null ? fmtProcent(x.h.spelprocent) : '–'}</span>{x.g && <i className="rn-g">{x.g}</i>}</span>
                           <span className="rn-c2"><b>{x.h.nr}</b><span>{x.h.name}</span></span>
-                          <span className="rn-c3">{barf && <i className={'rn-sko' + (sk.bytt_fram || sk.bytt_bak ? ' bytt' : '')}>{barf}</i>}{u && <i className="rn-u">utgång</i>}{x.p ? <i className="rn-p">{kalla === 'experter' ? 'tips' : kalla === 'analys' ? 'analys' : 'din'} {x.p} %</i> : null}</span>
+                          <span className="rn-c3">{barf && <i className={'rn-sko' + (sk.bytt_fram || sk.bytt_bak ? ' bytt' : '')}>{barf}</i>}{u && <i className="rn-u">utgång</i>}{red && flik === 'poang' && <i className={'rn-po' + (poangEgen[k] != null ? ' egen' : '')}>{poangFor(k, x.g)} p</i>}{x.p ? <i className="rn-p">{kalla === 'experter' ? 'tips' : kalla === 'analys' ? 'analys' : 'din'} {x.p} %</i> : null}</span>
                         </button>
                       );
                     })}
@@ -410,12 +440,13 @@ export default function System() {
         ))}
       </div>
       )}
-      {vy === 'rutnat' && <p className="muted rn-hjalp">{red && flik === 'utg' ? 'Tryck på hästar för att markera dem som utgång.' : 'Tryck i en ruta för att ta med eller ta bort hästen. Hästarna står i ordning efter spelprocent.'} Linjen under visar A, B eller C.</p>}
+      {vy === 'rutnat' && <p className="muted rn-hjalp">{red && flik === 'utg' ? 'Tryck på hästar för att markera dem som utgång.' : red && flik === 'poang' ? 'Tryck på en häst för att ändra dess poäng (0–5).' : 'Tryck i en ruta för att ta med eller ta bort hästen. Hästarna står i ordning efter spelprocent.'} Linjen under visar A, B eller C.</p>}
 
       <div className="rn-summa">
         <div><small>{red && redOk ? 'Ram' : 'Rader'}</small><b>{fulltRader.toLocaleString('sv-SE')}</b></div>
         {red && redOk && <div><small>Spel efter reducering</small><b>{rader.toLocaleString('sv-SE')} · {Math.round((rader / Math.max(1, fulltRader)) * 100)} %</b></div>}
         <div className={lage === 'budget' && kostnad > budget ? 'over' : ''}><small>Kostnad</small><b>{kr(kostnad)}</b></div>
+        {red && redOk && redRes.minUtd != null && rader > 0 && <div><small>Minsta utdelning</small><b>≈ {(redRes.minUtd >= 1000 ? Math.round(redRes.minUtd / 100) * 100 : Math.round(redRes.minUtd / 10) * 10).toLocaleString('sv-SE')} kr</b></div>}
         {red && redOk && redRes.andelChans != null ? <div><small>Behåller av chansen</small><b>{Math.round(redRes.andelChans * 100)} %</b></div>
           : <div><small>Alla rätt enligt din %</small><b>{traff == null ? '–' : (traff * 100).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' %'}</b></div>}
         <button type="button" className="rn-spela" onClick={() => document.querySelector('.sys-ruta')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Till ATG ↓</button>

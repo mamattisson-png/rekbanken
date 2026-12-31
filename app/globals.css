@@ -1380,3 +1380,7 @@ html[data-tema="mork"] .sb-summa>div{background:#202723}html[data-tema="mork"] .
   .rn-avd{width:70px;padding:6px 8px}.rn-avd b{font-size:13px}.rn-c{width:112px}
 }
 html[data-tema="mork"] .rn-skroll{background:#1a201d;border-color:#2a322e}html[data-tema="mork"] .rn-c{background:#161b18;border-color:#2a322e;color:#7d8983}html[data-tema="mork"] .rn-c.on{background:#1f2622;color:#e3e8e5}html[data-tema="mork"] .rn-rad{border-color:#2a322e}html[data-tema="mork"] .rn-flikar button{background:#1a201d;color:#e3e8e5;border-color:#2a322e}html[data-tema="mork"] .rn-flikar button.on{background:#e3e8e5;color:#16352a}html[data-tema="mork"] .rn-fler{background:#161b18;border-color:#2a322e}
+
+.rn-poang{display:flex;align-items:center;gap:8px}.rn-poang .steg{flex:1}.rn-poang .steg button{min-width:34px;flex:1}.rn-poang .rn-g{font-size:13px;padding:2px 7px}
+.rn-po{background:#16352a;color:#fff}.rn-po.egen{background:#e8833a}
+.rn-utd{flex-wrap:wrap}.rn-utd button{flex:0 0 auto;padding:7px 12px}
