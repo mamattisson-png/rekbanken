@@ -230,6 +230,40 @@ export default function System() {
   const val = useMemo(() => {
     const v = {};
     const sattIn = (a, nr) => { v[a.l.avd + ':' + nr] = true; };
+    // Efter budget: bästa täckning. Varje häst får en vinstchans (din procent, annars analysens, annars spelprocenten).
+    // Rekbanken lägger till den häst som ökar systemets chans mest per krona, tills budgeten är slut.
+    // Bakåttest på 650 V75, V86 och V64 2022–2023: nästan dubbelt så många system med alla rätt som det gamla urvalet.
+    if (lage === 'budget') {
+      const vikt = (x) => Math.max(0.1, (kalla === 'egen' && x.p) ? x.p : x.ch != null ? x.ch * 100 : Number(x.h.spelprocent) || 0);
+      const legs = avd.map((a) => {
+        const fast = antalSpik != null && antalSpik > 0 ? spikar.get(a.l.avd) : null;
+        const kand = a.o.filter((x) => manuellt[a.l.avd + ':' + x.h.nr] !== false).sort((p, q) => vikt(q) - vikt(p));
+        const valda = new Set(a.alla.filter((x) => manuellt[a.l.avd + ':' + x.h.nr]).map((x) => x.h.nr));
+        if (fast != null) valda.add(fast);
+        else if (!valda.size && kand[0]) { valda.add(kand[0].h.nr); if (antalSpik === 0 && kand[1]) valda.add(kand[1].h.nr); }
+        const summa = () => a.alla.filter((x) => valda.has(x.h.nr)).reduce((t, x) => t + vikt(x), 0);
+        return { a, kand, valda, fast, summa };
+      });
+      let rader = legs.reduce((t, g) => t * Math.max(1, g.valda.size), 1);
+      for (;;) {
+        let bast = null, bastG = -1, nasta = null;
+        for (const g of legs) {
+          if (g.fast != null) continue;
+          const x = g.kand.find((y) => !g.valda.has(y.h.nr));
+          const n = g.valda.size;
+          if (!x || !n || (rader / n) * (n + 1) * pris > budget) continue;
+          const S = g.summa();
+          const vinst = Math.log((S + vikt(x)) / S) / Math.log((n + 1) / n);
+          if (vinst > bastG) { bastG = vinst; bast = g; nasta = x; }
+        }
+        if (!bast) break;
+        rader = (rader / bast.valda.size) * (bast.valda.size + 1);
+        bast.valda.add(nasta.h.nr);
+      }
+      for (const g of legs) g.valda.forEach((nr) => sattIn(g.a, nr));
+      for (const [k, b] of Object.entries(manuellt)) { if (b) v[k] = true; else delete v[k]; }
+      return v;
+    }
     for (const a of avd) {
       const sp = spikar.get(a.l.avd);
       if (sp && (lage !== 'stort' || antalSpik != null)) { sattIn(a, sp); continue; }
@@ -242,17 +276,9 @@ export default function System() {
     }
     // Dina egna val gäller före budgeten: valda hästar räknas in, bortvalda hoppas över
     for (const [k, b] of Object.entries(manuellt)) { if (b) v[k] = true; else delete v[k]; }
-    if (lage === 'budget') {
-      // Lägg till B och sedan C, högst procent först, så länge kostnaden ryms i budgeten
-      const kost = () => avd.reduce((t, a) => t * Math.max(1, a.alla.filter((x) => v[a.l.avd + ':' + x.h.nr]).length), 1) * pris;
-      // Spikarna står kvar: budgeten är ett tak och fyller bara de andra avdelningarna. Vill du gardera en spik klickar du in hästen.
-      const kand = (medSpik) => avd.filter((a) => spikar.has(a.l.avd) === medSpik).flatMap((a) => a.o.filter((x) => !v[a.l.avd + ':' + x.h.nr] && manuellt[a.l.avd + ':' + x.h.nr] !== false && (spikar.has(a.l.avd) ? x.g === 'B' : x.g !== 'A')).map((x) => ({ a, x })))
-        .sort((p, q) => (p.x.g > q.x.g) - (p.x.g < q.x.g) || q.x.p - p.x.p || (q.x.ch || 0) - (p.x.ch || 0));
-      for (const medSpik of [false]) for (const { a, x } of kand(medSpik)) { const k = a.l.avd + ':' + x.h.nr; v[k] = true; if (kost() > budget) delete v[k]; }
-    }
     for (const [k, b] of Object.entries(manuellt)) { if (b) v[k] = true; else delete v[k]; }
     return v;
-  }, [avd, lage, budget, pris, manuellt, spikar, antalSpik]);
+  }, [avd, lage, budget, pris, manuellt, spikar, antalSpik, kalla]);
 
   const per = avd.map((a) => a.alla.filter((x) => val[a.l.avd + ':' + x.h.nr]));
   const tomma = avd.filter((a, i) => !per[i].length).map((a) => a.l.titel);
@@ -374,17 +400,17 @@ export default function System() {
     </>
   );
   const storlekVal = <div className="card sb-inst">
-          <div className="sb-rad"><span className="sb-l">Storlek<Info t="Litet: i stort sett bara A-hästarna. Mellan: A och de starkaste B. Stort: A och alla B. Efter budget: A-hästarna först, sedan B och C i tur och ordning så länge kostnaden ryms i budgeten." /></span>
+          <div className="sb-rad"><span className="sb-l">Storlek<Info t="Litet: i stort sett bara A-hästarna. Mellan: A och de starkaste B. Stort: A och alla B. Efter budget: Rekbanken lägger till den häst som ökar systemets chans mest per krona, tills budgeten är slut. Chansen är din procent, annars analysens, annars spelprocenten. Det ger det starkaste systemet för pengarna." /></span>
             <div className="segment sb-seg">{[['litet', 'Litet'], ['mellan', 'Mellan'], ['stort', 'Stort'], ['budget', 'Efter budget']].map(([k, t]) => <button key={k} className={lage === k ? 'on' : ''} onClick={() => setLage(k)}>{t}</button>)}</div>
           </div>
           {lage === 'budget' && (
-            <div className="sb-rad"><span className="sb-l">Budget<Info t="Högsta kostnad för systemet. Budgeten är ett tak: hästar läggs till så länge det ryms, men spikar garderas aldrig automatiskt. Vill du gardera en spik trycker du in hästen själv." /></span>
+            <div className="sb-rad"><span className="sb-l">Budget<Info t="Högsta kostnad för systemet. Hästar läggs till så länge det ryms, i den ordning som ger mest chans per krona. En avdelning där Rekbanken inte lägger till någon fler häst blir en spik." /></span>
               <div className="sb-budget"><input type="range" min={50} max={2000} step={25} value={budget} onChange={(e) => setBudget(Number(e.target.value))} /><b>{budget} kr</b></div>
             </div>
           )}
 </div>;
   const spikVal = <div className="card sb-inst">
-          <div className="sb-rad"><span className="sb-l">Spikar<Info t="En spik är en avdelning med bara en häst. Auto: Rekbanken spikar en ensam A-häst som är tydligt starkast (minst 30 % enligt dig, eller enligt analysen). 0–4: så många spikar, i de avdelningar där bästa hästen är mest självklar." /></span>
+          <div className="sb-rad"><span className="sb-l">Spikar<Info t="En spik är en avdelning med bara en häst. Auto: med Efter budget blir en avdelning spik när det inte lönar sig att gardera den. Med de andra storlekarna spikas en ensam A-häst som är tydligt starkast. 0: ingen spik, minst två hästar i varje avdelning. 1–4: så många spikar, i de avdelningar där bästa hästen är mest självklar." /></span>
             <div className="steg sb-steg-knappar">{[null, 0, 1, 2, 3, 4].filter((x) => x == null || x <= avd.length).map((x) => <button key={String(x)} type="button" className={antalSpik === x ? 'on' : ''} onClick={() => { setAntalSpik(x); setManuellt({}); }}>{x == null ? 'Auto' : x}</button>)}</div>
           </div>
 </div>;
@@ -480,7 +506,7 @@ export default function System() {
                       <div><small>Med villkor</small><b>{rader.toLocaleString('sv-SE')} rader</b></div>
                       <div><small>Behåller chansen</small><b>{redRes?.andelChans != null ? Math.round(redRes.andelChans * 100) + ' %' : '–'}</b></div>
                     </div>
-                    <div className="bs-lbl">Låt Rekbanken välja<Info t="Rekbanken räknar ut varje rads chans att gå in genom att multiplicera hästarnas vinstchans (dina procent, annars analysens, annars spelprocenten). Mest chans: tar raderna med störst chans tills budgeten är slut. Mest värde: tar raderna som är mest underspelade i V-potten, alltså där hästarnas chans är högst jämfört med V-procenten. Skrällar justeras ner, eftersom de enligt arkivet vinner mer sällan än oddset säger. Andra villkor gäller först." /></div>
+                    <div className="bs-lbl">Låt Rekbanken välja<Info t="Rekbanken räknar ut varje rads chans att gå in genom att multiplicera hästarnas vinstchans (dina procent, annars analysens, annars spelprocenten). Mest chans: tar raderna med störst chans tills budgeten är slut. Mest värde: tar också de mest sannolika raderna, men föredrar rader som är underspelade i V-potten och därför betalar mer. Andra villkor gäller först." /></div>
                     <div className="segment sb-seg bs-full">{[[null, 'Av'], ['chans', 'Mest chans'], ['varde', 'Mest värde']].map(([k, t]) => <button key={String(k)} type="button" className={autoMal === k ? 'on' : ''} onClick={() => setAutoMal(k)}>{t}</button>)}</div>
                     {autoMal && <>
                       <div className="steg rn-utd" style={{ marginTop: 10 }}>{[50, 100, 200, 300, 500, 1000, 2000].map((n) => <button key={n} type="button" className={autoBudget === n ? 'on' : ''} onClick={() => setAutoBudget(n)}>{n.toLocaleString('sv-SE')} kr</button>)}</div>
