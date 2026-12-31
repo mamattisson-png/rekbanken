@@ -334,6 +334,9 @@ export default function System() {
           {kalla !== 'egen' && !extern[(kalla === 'varde' ? 'analys' : kalla) + spelId] && ' Hämtar …'}
           {kalla === 'experter' && extern[kalla + spelId] && !Object.keys(extern[kalla + spelId]).length && ' Inga tips hittades för den här omgången än.'}
         </p>
+        {(kalla === 'analys' || kalla === 'varde') && spel?.lopp?.some((l) => l.land && l.land !== 'SE') && (
+          <div className="sb-tom sb-varning"><b>Utländskt lopp.</b> Analysen bygger på hästarnas tidigare starter, och för utländska hästar har Rekbanken bara de lopp som ATG har sänt. Därför är analysen osäkrare här, särskilt tidigt på dagen innan oddsen satt sig. Experterna eller din egen rankning är ofta bättre att utgå från.</div>
+        )}
         {kalla === 'egen' && avd.length > 0 && avd.every((a) => !a.o.length) && (
           <div className="sb-tom">Du har inte rankat den här omgången. Ranka hästarna på Omgång, eller låt <button type="button" onClick={() => setKalla('analys')}>analysen</button> eller <button type="button" onClick={() => setKalla('experter')}>experterna</button> välja.</div>
         )}

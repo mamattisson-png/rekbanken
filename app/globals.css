@@ -1411,3 +1411,5 @@ html[data-tema="mork"] .rn-live>div{background:#202723}
 .ms-bort{border:0;background:none;color:#8a958f;font-size:20px;cursor:pointer;padding:0 4px}
 @media(max-width:640px){.ms-summa{grid-template-columns:repeat(2,1fr)}}
 html[data-tema="mork"] .ms-summa>div{background:#202723}html[data-tema="mork"] .ms-graf svg{background:#161b18}html[data-tema="mork"] .ms-rad{border-color:#2a322e}
+.sb-varning{background:#fdf0e2;border-color:#efc79a}
+.lt-utl{color:#9a4f12;font-weight:700}

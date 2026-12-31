@@ -476,6 +476,7 @@ export default function Omgang() {
                         {tackning.typ === 'spik'
                           ? <><b className="lt-spik">Spikläge</b> · <a href={'/hast/' + encodeURIComponent(tackning.h.name)} className="etta">{tackning.h.nr} {tackning.h.name}</a> har {Math.round(tackning.p * 100)} % chans</>
                           : <><b className={tackning.typ === 'oppet' ? 'lt-oppet' : ''}>{tackning.typ === 'oppet' ? 'Öppet lopp' : 'Några hästar'}</b> · {tackning.n} hästar täcker 80 %</>}
+                        {atgSpel?.lopp?.[sel]?.land && atgSpel.lopp[sel].land !== 'SE' && <> · <span className="lt-utl" title="För utländska hästar har Rekbanken bara de lopp som ATG har sänt, så analysen bygger på färre starter.">Utländskt lopp: analysen är osäkrare</span></>}
                         {tror && <> · Analysen tror mer på <a href={'/hast/' + encodeURIComponent(tror.h.name)} className="etta">{tror.h.nr} {tror.h.name}</a> ({Math.round(tror.b.chans * 100)} % mot oddsets {Math.round(100 / tror.b.odds)} %)</>}
                       </span>
                     )}
