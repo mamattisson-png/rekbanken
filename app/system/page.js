@@ -48,7 +48,7 @@ export default function System() {
   const [felsteg, setFelsteg] = useState(0);
   const [minExp, setMinExp] = useState(null); // minst så många av experternas hästar per rad
   const [utgang, setUtgang] = useState({}); // avd:nr -> true: minst en av dem måste vinna
-  useEffect(() => { setUtgang({}); setPoangEgen({}); }, [spelId]);
+  useEffect(() => { setUtgang({}); setPoangEgen({}); setSimVinn({}); }, [spelId]);
   const [antalSpik, setAntalSpik] = useState(null);
   const [vy, setVy] = useState('rutnat'); // rutnät eller kort
   const [poangG, setPoangG] = useState({ A: 3, B: 2, C: 1 }); // poäng per grupp
@@ -56,6 +56,7 @@ export default function System() {
   const [poangMin, setPoangMin] = useState('');
   const [poangMax, setPoangMax] = useState('');
   const [minUtd, setMinUtd] = useState(null); // ta bort rader som ungefär betalar mindre än så här
+  const [simVinn, setSimVinn] = useState({}); // avd -> nr: vinnare du fyllt i själv för att se hur systemet står sig
   const [flik, setFlik] = useState('hastar');
   const [visaAlla, setVisaAlla] = useState({});
   useEffect(() => { try { const v = localStorage.getItem('system-vy'); if (v) setVy(v); } catch {} }, []);
@@ -249,6 +250,28 @@ export default function System() {
         poangMin: tal(poangMin), poangMax: tal(poangMax), minUtd, utdFaktor: pris * toppAndel, felsteg });
   }, [red, kanRed, JSON.stringify(per.map((x) => x.map((y) => y.h.nr + y.g))), minA, maxC, spelMin, spelMax, felsteg, minExp, utgang, extern, spelId, poangG, poangEgen, poangMin, poangMax, minUtd, pris]);
   const redOk = redRes && !redRes.fel;
+  // Följ live: riktiga vinnare från ATG, eller de du fyllt i själv
+  const vinnare = useMemo(() => {
+    const m = {};
+    for (const l of spel?.lopp || []) { const w = l.hastar.find((h) => h.resultat === '1'); if (w) m[l.avd] = { nr: w.nr, riktig: true }; }
+    for (const [a, nr] of Object.entries(simVinn)) if (nr != null && !m[a]?.riktig) m[a] = { nr, riktig: false };
+    return m;
+  }, [spel, simVinn]);
+  const live = useMemo(() => {
+    const avgj = avd.map((a) => vinnare[a.l.avd]?.nr ?? null);
+    const antal = avgj.filter((x) => x != null).length;
+    if (!antal || !per.length) return { antal: 0 };
+    let alla = 0, enFel = 0;
+    if (red && redOk) {
+      for (const r of redRes.rader) { const fel = r.reduce((t, nr, i) => t + (avgj[i] != null && avgj[i] !== nr ? 1 : 0), 0); if (fel === 0) alla++; else if (fel === 1) enFel++; }
+    } else {
+      const traff = per.map((x, i) => (avgj[i] == null ? x.length : x.some((y) => y.h.nr === avgj[i]) ? 1 : 0));
+      const miss = per.map((x, i) => (avgj[i] == null ? 0 : x.length - traff[i]));
+      alla = traff.reduce((t, v) => t * v, 1);
+      enFel = miss.reduce((t, m, j) => t + m * traff.reduce((q, v, i) => (i === j ? q : q * v), 1), 0);
+    }
+    return { antal, alla, enFel, totalt: red && redOk ? redRes.rader.length : fulltRader };
+  }, [vinnare, avd, per, red, redOk, redRes, fulltRader]);
   const antalKuponger = useMemo(() => (redOk && redRes.rader.length ? slaIhop(redRes.rader).length : null), [redRes]);
   const rader = redOk ? redRes.rader.length : fulltRader;
   const kostnad = rader * pris;
@@ -329,12 +352,26 @@ export default function System() {
           <div className="segment sb-seg">{[['rutnat', 'Rutnät'], ['kort', 'Kort']].map(([k, t]) => <button key={k} className={vy === k ? 'on' : ''} onClick={() => bytVy(k)}>{t}</button>)}</div>
           {kanRed && <div className="segment sb-seg">{[[false, 'Vanligt system'], [true, 'Reducerat']].map(([k, t]) => <button key={t} className={red === k ? 'on' : ''} onClick={() => setRed(k)}>{t}</button>)}</div>}
         </div>
-        {red && kanRed && (
+        {(
           <>
-            <div className="rn-flikar">{[['hastar', 'Hästar', 0], ['utg', 'Utgångar', Object.values(utgang).filter(Boolean).length], ['abc', 'ABC', (minA != null) + (maxC != null)], ['spel', 'Spelprocent', (spelMin !== '') + (spelMax !== '')], ['exp', 'Experterna', minExp != null ? 1 : 0], ['poang', 'Poäng', (poangMin !== '') + (poangMax !== '')], ['utd', 'Utdelning', minUtd != null ? 1 : 0]].map(([k, t, n]) => (
+            <div className="rn-flikar">{[['hastar', 'Hästar', 0], ...(red && kanRed ? [ ['utg', 'Utgångar', Object.values(utgang).filter(Boolean).length], ['abc', 'ABC', (minA != null) + (maxC != null)], ['spel', 'Spelprocent', (spelMin !== '') + (spelMax !== '')], ['exp', 'Experterna', minExp != null ? 1 : 0], ['poang', 'Poäng', (poangMin !== '') + (poangMax !== '')], ['utd', 'Utdelning', minUtd != null ? 1 : 0]] : []), ['live', 'Följ live', live.antal || 0]].map(([k, t, n]) => (
               <button key={k} type="button" className={flik === k ? 'on' : ''} onClick={() => setFlik(k)}>{t}{n > 0 && <span className="rn-antal">{n}</span>}</button>
             ))}</div>
-            {flik !== 'hastar' && (
+            {flik === 'live' && (
+              <div className="card rn-panel">
+                <div className="red-v"><div className="red-l">Följ systemet live</div>
+                  {live.antal > 0 ? (
+                    <div className="rn-live">
+                      <div><small>Avgjorda avdelningar</small><b>{live.antal} av {avd.length}</b></div>
+                      <div className={live.alla > 0 ? 'bra' : 'slut'}><small>Rader med alla rätt hittills</small><b>{live.alla.toLocaleString('sv-SE')} av {live.totalt.toLocaleString('sv-SE')}</b></div>
+                      <div><small>Rader med ett fel</small><b>{live.enFel.toLocaleString('sv-SE')}</b></div>
+                    </div>
+                  ) : <small className="muted">Inga lopp är avgjorda än.</small>}
+                  <small className="muted">Vinnarna fylls i av sig själv när loppen är klara. Du kan också trycka på en häst i rutnätet för att låtsas att den vinner och se hur systemet står sig.{Object.keys(simVinn).length > 0 && <> <button type="button" className="utg-rensa" onClick={() => setSimVinn({})}>Rensa dina vinnare</button></>}</small>
+                </div>
+              </div>
+            )}
+            {red && kanRed && !['hastar', 'live'].includes(flik) && (
               <div className="card rn-panel">
                 {flik === 'utg' && (vy === 'rutnat'
                   ? <div className="red-v"><div className="red-l">Utgång: minst en av dessa ska vinna</div><small className="muted">Tryck på hästar i rutnätet för att markera dem som utgång, till exempel dina skrällar. Rader där ingen av dem vinner tas bort.{Object.values(utgang).some(Boolean) && <> <button type="button" className="utg-rensa" onClick={() => setUtgang({})}>Rensa</button></>}</small></div>
@@ -397,11 +434,11 @@ export default function System() {
                       const k = a.l.avd + ':' + x.h.nr, pa = !!val[k], u = !!utgang[k];
                       const sk = x.h.skor, barf = sk && sk.fram === false && sk.bak === false ? 'barfota' : sk?.fram === false ? 'barfota fram' : sk?.bak === false ? 'barfota bak' : null;
                       return (
-                        <button key={k} type="button" className={'rn-c g' + (x.g || '-') + (pa ? ' on' : '') + (u ? ' utg' : '')}
-                          onClick={() => (red && flik === 'utg' ? setUtgang((m) => ({ ...m, [k]: !m[k] })) : red && flik === 'poang' ? setPoangEgen((m) => ({ ...m, [k]: (poangFor(k, x.g) + 1) % 6 })) : vaxla(k))}>
+                        <button key={k} type="button" className={'rn-c g' + (x.g || '-') + (pa ? ' on' : '') + (u ? ' utg' : '') + (vinnare[a.l.avd]?.nr === x.h.nr ? ' vann' : vinnare[a.l.avd] ? ' forlorat' : '')}
+                          onClick={() => (flik === 'live' ? (vinnare[a.l.avd]?.riktig ? null : setSimVinn((m) => ({ ...m, [a.l.avd]: m[a.l.avd] === x.h.nr ? null : x.h.nr }))) : red && flik === 'utg' ? setUtgang((m) => ({ ...m, [k]: !m[k] })) : red && flik === 'poang' ? setPoangEgen((m) => ({ ...m, [k]: (poangFor(k, x.g) + 1) % 6 })) : vaxla(k))}>
                           <span className="rn-c1"><span>{x.h.spelprocent != null ? fmtProcent(x.h.spelprocent) : '–'}</span>{x.g && <i className="rn-g">{x.g}</i>}</span>
                           <span className="rn-c2"><b>{x.h.nr}</b><span>{x.h.name}</span></span>
-                          <span className="rn-c3">{barf && <i className={'rn-sko' + (sk.bytt_fram || sk.bytt_bak ? ' bytt' : '')}>{barf}</i>}{u && <i className="rn-u">utgång</i>}{red && flik === 'poang' && <i className={'rn-po' + (poangEgen[k] != null ? ' egen' : '')}>{poangFor(k, x.g)} p</i>}{x.p ? <i className="rn-p">{kalla === 'experter' ? 'tips' : kalla === 'analys' ? 'analys' : 'din'} {x.p} %</i> : null}</span>
+                          <span className="rn-c3">{barf && <i className={'rn-sko' + (sk.bytt_fram || sk.bytt_bak ? ' bytt' : '')}>{barf}</i>}{vinnare[a.l.avd]?.nr === x.h.nr && <i className="rn-vann">{vinnare[a.l.avd].riktig ? 'Vann' : 'Vinner?'}</i>}{u && <i className="rn-u">utgång</i>}{red && flik === 'poang' && <i className={'rn-po' + (poangEgen[k] != null ? ' egen' : '')}>{poangFor(k, x.g)} p</i>}{x.p ? <i className="rn-p">{kalla === 'experter' ? 'tips' : kalla === 'analys' ? 'analys' : 'din'} {x.p} %</i> : null}</span>
                         </button>
                       );
                     })}
@@ -441,7 +478,7 @@ export default function System() {
         ))}
       </div>
       )}
-      {vy === 'rutnat' && <p className="muted rn-hjalp">{red && flik === 'utg' ? 'Tryck på hästar för att markera dem som utgång.' : red && flik === 'poang' ? 'Tryck på en häst för att ändra dess poäng (0–5).' : 'Tryck i en ruta för att ta med eller ta bort hästen. Hästarna står i ordning efter spelprocent.'} Linjen under visar A, B eller C.</p>}
+      {vy === 'rutnat' && <p className="muted rn-hjalp">{flik === 'live' ? 'Tryck på en häst för att låtsas att den vinner.' : red && flik === 'utg' ? 'Tryck på hästar för att markera dem som utgång.' : red && flik === 'poang' ? 'Tryck på en häst för att ändra dess poäng (0–5).' : 'Tryck i en ruta för att ta med eller ta bort hästen. Hästarna står i ordning efter spelprocent.'} Linjen under visar A, B eller C.</p>}
 
       <div className="rn-summa">
         <div><small>{red && redOk ? 'Ram' : 'Rader'}</small><b>{fulltRader.toLocaleString('sv-SE')}</b></div>

@@ -1384,3 +1384,10 @@ html[data-tema="mork"] .rn-skroll{background:#1a201d;border-color:#2a322e}html[d
 .rn-poang{display:flex;align-items:center;gap:8px}.rn-poang .steg{flex:1}.rn-poang .steg button{min-width:34px;flex:1}.rn-poang .rn-g{font-size:13px;padding:2px 7px}
 .rn-po{background:#16352a;color:#fff}.rn-po.egen{background:#e8833a}
 .rn-utd{flex-wrap:wrap}.rn-utd button{flex:0 0 auto;padding:7px 12px}
+
+.rn-live{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0}
+.rn-live>div{background:#f4f2ec;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column}.rn-live small{color:#6b7871;font-size:12px}.rn-live b{font-size:20px}
+.rn-live>div.bra{background:#dcefe3}.rn-live>div.slut{background:#f6dddd}
+.rn-vann{background:#1f6b45;color:#fff}
+.rn-c.vann{outline:2px solid #1f6b45;outline-offset:-2px}.rn-c.forlorat{opacity:.45}
+html[data-tema="mork"] .rn-live>div{background:#202723}
