@@ -57,6 +57,8 @@ export default function System() {
   const [poangMin, setPoangMin] = useState('');
   const [poangMax, setPoangMax] = useState('');
   const [minUtd, setMinUtd] = useState(null); // ta bort rader som ungefär betalar mindre än så här
+  const [autoMal, setAutoMal] = useState(null); // null, 'chans' eller 'varde'
+  const [autoBudget, setAutoBudget] = useState(200);
   const [simVinn, setSimVinn] = useState({}); // avd -> nr: vinnare du fyllt i själv för att se hur systemet står sig
   const [flik, setFlik] = useState('hastar');
   const [visaAlla, setVisaAlla] = useState({});
@@ -246,10 +248,11 @@ export default function System() {
     const utgPa = Object.values(utgang).some(Boolean);
     return reducera(per.map((x, i) => x.map((y) => ({ nr: y.h.nr, g: y.g, p: y.p, spelad: y.h.spelprocent ?? y.spelad ?? 0,
       exp: !!ex[avd[i]?.l.avd]?.rank.some((r) => r.nr === y.h.nr && r.plats), utg: !!utgang[avd[i]?.l.avd + ':' + y.h.nr],
-      poang: poangFor(avd[i]?.l.avd + ':' + y.h.nr, y.g) }))),
+      poang: poangFor(avd[i]?.l.avd + ':' + y.h.nr, y.g),
+      c: y.p || (y.ch != null ? y.ch * 100 : null) || (Number(y.h.spelprocent) || 0) }))),
       { minA, maxC, spelMin: tal(spelMin), spelMax: tal(spelMax), minExp: minExp != null && Object.keys(ex).length ? minExp : null, utgang: utgPa,
-        poangMin: tal(poangMin), poangMax: tal(poangMax), minUtd, utdFaktor: pris * toppAndel, felsteg });
-  }, [red, kanRed, JSON.stringify(per.map((x) => x.map((y) => y.h.nr + y.g))), minA, maxC, spelMin, spelMax, felsteg, minExp, utgang, extern, spelId, poangG, poangEgen, poangMin, poangMax, minUtd, pris]);
+        poangMin: tal(poangMin), poangMax: tal(poangMax), minUtd, utdFaktor: pris * toppAndel, autoMal, autoAntal: autoMal ? Math.floor(autoBudget / pris) : 0, felsteg });
+  }, [red, kanRed, JSON.stringify(per.map((x) => x.map((y) => y.h.nr + y.g))), minA, maxC, spelMin, spelMax, felsteg, minExp, utgang, extern, spelId, poangG, poangEgen, poangMin, poangMax, minUtd, pris, autoMal, autoBudget]);
   const redOk = redRes && !redRes.fel;
   // Följ live: riktiga vinnare från ATG, eller de du fyllt i själv
   const vinnare = useMemo(() => {
@@ -355,7 +358,7 @@ export default function System() {
         </div>
         {(
           <>
-            <div className="rn-flikar">{[['hastar', 'Hästar', 0], ...(red && kanRed ? [ ['utg', 'Utgångar', Object.values(utgang).filter(Boolean).length], ['abc', 'ABC', (minA != null) + (maxC != null)], ['spel', 'Spelprocent', (spelMin !== '') + (spelMax !== '')], ['exp', 'Experterna', minExp != null ? 1 : 0], ['poang', 'Poäng', (poangMin !== '') + (poangMax !== '')], ['utd', 'Utdelning', minUtd != null ? 1 : 0]] : []), ['live', 'Följ live', live.antal || 0]].map(([k, t, n]) => (
+            <div className="rn-flikar">{[['hastar', 'Hästar', 0], ...(red && kanRed ? [['auto', 'Automatiskt', autoMal ? 1 : 0], ['utg', 'Utgångar', Object.values(utgang).filter(Boolean).length], ['abc', 'ABC', (minA != null) + (maxC != null)], ['spel', 'Spelprocent', (spelMin !== '') + (spelMax !== '')], ['exp', 'Experterna', minExp != null ? 1 : 0], ['poang', 'Poäng', (poangMin !== '') + (poangMax !== '')], ['utd', 'Utdelning', minUtd != null ? 1 : 0]] : []), ['live', 'Följ live', live.antal || 0]].map(([k, t, n]) => (
               <button key={k} type="button" className={flik === k ? 'on' : ''} onClick={() => setFlik(k)}>{t}{n > 0 && <span className="rn-antal">{n}</span>}</button>
             ))}<Info hoger t="Hästar: välj hästar. Utgångar: markera hästar där minst en måste vinna. ABC: hur många A och C en rad får ha. Spelprocent: radens sammanlagda spelprocent. Experterna: minst så många hästar som tipsen nämner. Poäng: poäng per häst och vilken summa en rad ska ha. Utdelning: ta bort rader som betalar för lite. Följ live: se hur systemet står sig när loppen avgörs. Den orange siffran visar hur många villkor fliken har påslagna." /></div>
             {flik === 'live' && (
@@ -388,6 +391,16 @@ export default function System() {
                 {flik === 'spel' && <div className="red-v"><div className="red-l">Summa spelprocent per rad<Info t="Lägger ihop hur mycket varje häst på raden är spelad. Högst tar bort raderna med bara favoriter, som betalar lite. Lägst tar bort rader med så många skrällar att de nästan aldrig går in." /></div>
                   <div className="red-tal"><input inputMode="numeric" placeholder="lägst" value={spelMin} onChange={(e) => setSpelMin(e.target.value.replace(/\D/g, ''))} /><span>–</span><input inputMode="numeric" placeholder="högst" value={spelMax} onChange={(e) => setSpelMax(e.target.value.replace(/\D/g, ''))} /><span>%</span></div>
                   <small className="muted">Högst tar bort de rena favoritraderna, lägst de mest osannolika skrällraderna.</small></div>}
+                {flik === 'auto' && (
+                  <div className="red-v"><div className="red-l">Låt Rekbanken välja raderna<Info t="Rekbanken räknar ut varje rads chans att gå in genom att multiplicera hästarnas vinstchans (dina procent, annars analysens, annars spelprocenten). Mest chans: tar raderna med störst chans tills budgeten är slut, för bästa möjligheten till alla rätt. Mest värde: tar raderna där chansen gånger ungefärlig utdelning är störst, alltså kombinationer som spelarna har undervärderat. Andra villkor du satt gäller först, sedan väljs de bästa raderna bland dem som är kvar." /></div>
+                    <div className="steg rn-utd">{[[null, 'Av'], ['chans', 'Mest chans'], ['varde', 'Mest värde']].map(([k, t]) => <button key={String(k)} type="button" className={autoMal === k ? 'on' : ''} onClick={() => setAutoMal(k)}>{t}</button>)}</div>
+                    {autoMal && <>
+                      <div className="red-l" style={{ marginTop: 12 }}>Budget</div>
+                      <div className="steg rn-utd">{[50, 100, 200, 300, 500, 1000, 2000].map((n) => <button key={n} type="button" className={autoBudget === n ? 'on' : ''} onClick={() => setAutoBudget(n)}>{n.toLocaleString('sv-SE')} kr</button>)}</div>
+                      <small className="muted">Ger högst {Math.floor(autoBudget / pris).toLocaleString('sv-SE')} rader av de {fulltRader.toLocaleString('sv-SE')} i ramen. Ta med fler hästar i rutnätet så har Rekbanken fler rader att välja bland.</small>
+                    </>}
+                  </div>
+                )}
                 {flik === 'poang' && (
                   <div className="red-v"><div className="red-l">Poäng per häst<Info t="Ge A, B och C poäng, till exempel 3, 2 och 1, och bestäm vilken summa en rad ska ha. Det fungerar som ABC men är mer flexibelt: en rad med en skräll kan väga upp en annan med bara favoriter. Tryck på en häst i rutnätet för att ge just den egna poäng." /></div>
                     <div className="rn-par">{['A', 'B', 'C'].map((g) => (
