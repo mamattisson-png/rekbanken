@@ -100,7 +100,6 @@ export default function Shell({ children }) {
 
   if (path === '/login' || path === '/nytt-losenord' || path === '/om' || path === '/integritet' || path === '/inbjudan') return children;
   if (!session) return <main className="muted">Laddar…</main>;
-  if (medlem === undefined) return <main className="muted">Laddar…</main>;
   if (medlem === false) return (
     <main className="inb-grind">
       <div className="login-logga"><img src="/logga-r-gron.svg" alt="" /><span className="logo-streck" aria-hidden="true" /><h1>Rekbanken</h1></div>
