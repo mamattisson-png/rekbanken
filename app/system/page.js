@@ -1,6 +1,6 @@
 'use client';
 import Tillbaka from '@/components/Tillbaka';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { tillState, rankOrdning } from '@/lib/anteckning';
@@ -37,6 +37,7 @@ export default function System() {
   const [lage, setLage] = useState('budget');
   const [budget, setBudget] = useState(300);
   const [manuellt, setManuellt] = useState({}); // avd:nr -> true/false
+  const laddad = useRef(null); // vilket spels sparade val som är inlästa
   const [kalla, setKalla] = useState('egen'); // vad A, B och C kommer från: egen rankning, experterna eller analysen
   const [extern, setExtern] = useState({}); // { experter: {...}, analys: {...} } per spel
   const [kopierat, setKopierat] = useState(false);
@@ -51,7 +52,7 @@ export default function System() {
   const [felsteg, setFelsteg] = useState(0);
   const [minExp, setMinExp] = useState(null); // minst så många av experternas hästar per rad
   const [utgang, setUtgang] = useState({}); // avd:nr -> true: minst en av dem måste vinna
-  useEffect(() => { setUtgang({}); setPoangEgen({}); setSimVinn({}); }, [spelId]);
+  useEffect(() => { setSimVinn({}); }, [spelId]);
   const [antalSpik, setAntalSpik] = useState(null);
   const [vy, setVy] = useState('rutnat'); // rutnät eller kort
   const [poangG, setPoangG] = useState({ A: 3, B: 2, C: 1 }); // poäng per grupp
@@ -97,14 +98,23 @@ export default function System() {
     supabase.from('anteckningar').select('text, meta').eq('game_id', spelId).maybeSingle().then(({ data }) => setAnt(data || null));
     try {
       const sparat = JSON.parse(localStorage.getItem('system:' + spelId) || 'null');
-      if (sparat) { setLage(sparat.lage || 'budget'); setBudget(sparat.budget || 300); setManuellt(sparat.manuellt || {}); } else setManuellt({});
+      laddad.current = null;
+      const v = sparat || {};
+      setLage(v.lage || 'budget'); setBudget(v.budget || 300); setManuellt(v.manuellt || {});
+      setKalla(v.kalla || 'egen'); setAntalSpik(v.antalSpik ?? null); setRed(!!v.red);
+      setMinA(v.minA ?? null); setMaxC(v.maxC ?? null); setSpelMin(v.spelMin ?? ''); setSpelMax(v.spelMax ?? ''); setFelsteg(v.felsteg || 0);
+      setMinExp(v.minExp ?? null); setUtgang(v.utgang || {}); setPoangG(v.poangG || { A: 3, B: 2, C: 1 }); setPoangEgen(v.poangEgen || {});
+      setPoangMin(v.poangMin ?? ''); setPoangMax(v.poangMax ?? ''); setMinUtd(v.minUtd ?? null); setAutoMal(v.autoMal ?? null); setAutoBudget(v.autoBudget || 200);
+      setTimeout(() => { laddad.current = spelId; }, 0);
     } catch {}
     try { history.replaceState(null, '', `/system?date=${date}&game=${encodeURIComponent(spelId)}`); } catch {}
   }, [spelId, date]);
+  const allaVal = { lage, budget, manuellt, kalla, antalSpik, red, minA, maxC, spelMin, spelMax, felsteg, minExp, utgang, poangG, poangEgen, poangMin, poangMax, minUtd, autoMal, autoBudget };
   useEffect(() => {
     if (!spelId) return;
-    try { localStorage.setItem('system:' + spelId, JSON.stringify({ lage, budget, manuellt })); } catch {}
-  }, [spelId, lage, budget, manuellt]);
+    if (laddad.current !== spelId) return; // spara inte förrän det här spelets val är inlästa
+    try { localStorage.setItem('system:' + spelId, JSON.stringify(allaVal)); } catch {}
+  }, [spelId, JSON.stringify(allaVal)]);
 
   useEffect(() => {
     // Analysen behövs även för egen rankning: den avgör spikar när du inte har satt egna procent
@@ -317,15 +327,37 @@ export default function System() {
       </div>
       <p className="muted sb-intro">Välj omgång, vad systemet ska utgå från och hur stort det ska vara. Du kan alltid klicka hästar in och ut längre ner.</p>
 
-      <section className="sb-steg"><div className="sb-rubrik"><span>1</span>Omgång<Info t="Välj dag med pilarna och sedan vilket spel systemet gäller. Avgjorda spel samlas bakom en knapp. Byter du spel nollställs dina klick, utgångar och egna poäng." /></div>
+      <section className="sb-steg"><div className="sb-rubrik"><span>1</span>Omgång<Info t="Välj dag med pilarna och sedan vilket spel systemet gäller. Avgjorda spel samlas bakom en knapp. Allt du väljer sparas för varje spel för sig, så när du kommer tillbaka till ett spel ser det ut som du lämnade det." /></div>
         {date && <div className="sb-dag">
-          <button type="button" aria-label="Föregående dag" onClick={() => { setDate(flyttaDag(date, -1)); setManuellt({}); }}>‹</button>
+          <button type="button" aria-label="Föregående dag" onClick={() => setDate(flyttaDag(date, -1))}>‹</button>
           <b>{dagRubrik(date)}</b>
-          <button type="button" aria-label="Nästa dag" onClick={() => { setDate(flyttaDag(date, 1)); setManuellt({}); }}>›</button>
+          <button type="button" aria-label="Nästa dag" onClick={() => setDate(flyttaDag(date, 1))}>›</button>
           {date !== idag() && <button type="button" className="sb-idag" onClick={() => setDate(idag())}>Idag</button>}
         </div>}
         {spelLista && spelLista.length > 0 ? <div className="spel-rad"><SpelKort spelLista={spelLista} spelId={spelId} onValj={setSpelId} /></div>
           : spelLista && <p className="muted">Inga spel den här dagen.</p>}
+        {spelId && (() => {
+          const namn = { egen: 'Min rankning', varde: 'Värde', experter: 'Experterna', analys: 'Analysen' }[kalla];
+          const storlek = lage === 'budget' ? `Efter budget, ${kr(budget)}` : { litet: 'Litet', mellan: 'Mellan', stort: 'Stort' }[lage];
+          const klick = Object.keys(manuellt).length;
+          const villkor = [minA != null && `minst ${minA} A`, maxC != null && `högst ${maxC} C`, (spelMin !== '' || spelMax !== '') && 'spelprocent', minExp != null && 'experterna', Object.keys(utgang).length > 0 && 'utgångar', (poangMin !== '' || poangMax !== '') && 'poäng', minUtd != null && 'minsta utdelning', autoMal && (autoMal === 'varde' ? 'automatiskt, mest värde' : 'automatiskt, mest chans')].filter(Boolean);
+          const ndrat = kalla !== 'egen' || lage !== 'budget' || budget !== 300 || klick > 0 || antalSpik != null || red;
+          return (
+            <div className="sb-mina">
+              <div className="sb-mina-rad"><b>Dina val för det här spelet</b>{ndrat && <button type="button" className="sb-mina-nollst" onClick={() => {
+                setLage('budget'); setBudget(300); setManuellt({}); setKalla('egen'); setAntalSpik(null); setRed(false); setMinA(null); setMaxC(null); setSpelMin(''); setSpelMax(''); setFelsteg(0); setMinExp(null); setUtgang({}); setPoangG({ A: 3, B: 2, C: 1 }); setPoangEgen({}); setPoangMin(''); setPoangMax(''); setMinUtd(null); setAutoMal(null); setAutoBudget(200);
+              }}>Börja om</button>}</div>
+              <ul>
+                <li><span>Utgår från</span>{namn}</li>
+                <li><span>Storlek</span>{storlek}</li>
+                <li><span>Spikar</span>{antalSpik == null ? 'Automatiskt' : antalSpik === 0 ? 'Inga' : antalSpik}</li>
+                <li><span>Ändrat för hand</span>{klick ? `${klick} ${klick === 1 ? 'häst' : 'hästar'}` : 'Inget'}</li>
+                <li><span>System</span>{red ? (villkor.length ? 'Reducerat: ' + villkor.join(', ') : 'Reducerat, inga villkor än') : 'Vanligt'}</li>
+              </ul>
+              <small className="muted">Sparas av sig själv. Byter du spel och kommer tillbaka finns allt kvar.</small>
+            </div>
+          );
+        })()}
       </section>
 
       <section className="sb-steg"><div className="sb-rubrik"><span>{sn(2)}</span>Utgå från<Info t="Här väljer du var startförslaget kommer ifrån: vilka hästar som blir A, B och C och därmed vilka som väljs från början. Min rankning: dina egna A, B och C från Omgång. Värde: hästar som är underspelade i V-potten, där chansen är tydligt högre än V-procenten. Experterna: de hästar tipsen på nätet nämner mest. Analysen: Rekbankens egen vinstchans. I nästa steg kan du alltid ändra fritt." /></div>
