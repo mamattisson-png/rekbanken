@@ -347,6 +347,8 @@ export default function System() {
     return () => clearTimeout(t);
   }, [systemNyckel, spelId]);
 
+  // Beloppsknappar för reducerat system, efter spelformens radpris (minst fem rader per knapp)
+  const beloppVal = [10, 20, 50, 100, 200, 500, 1000].filter((n) => n >= pris * 5).slice(0, 6);
   const KALLOR_UI = [['egen', 'Min rankning', '★', 'Dina A, B och C från Omgång.'], ['varde', 'Värde', '↗', 'Hästar som spelas lägre än deras chans.'], ['experter', 'Experterna', '“', 'Hästarna tipsen nämner mest.'], ['analys', 'Analysen', '◎', 'Rekbankens egen vinstchans.']];
   const kallaNu = KALLOR_UI.find((k) => k[0] === kalla) || KALLOR_UI[0];
   const storlekTxt = lage === 'budget' ? kr(budget) : { litet: 'Litet', mellan: 'Mellan', stort: 'Stort' }[lage];
@@ -441,8 +443,13 @@ export default function System() {
           {red ? (
             <div className="card sb-inst" style={{ marginTop: 10 }}>
               <div className="sb-rad"><span className="sb-l">Vad vill du betala?<Info t="Det här är vad systemet kostar. Rekbanken väljer först ut ett stort system, ungefär tio gånger din budget, och plockar sedan ut de rader som har störst chans att gå in tills budgeten är slut." /></span>
-                <div className="steg rn-utd">{[50, 100, 200, 300, 500, 1000].map((n) => <button key={n} type="button" className={autoBudget === n ? 'on' : ''} onClick={() => { setAutoBudget(n); setBudget(n * 10); }}>{n.toLocaleString('sv-SE')} kr</button>)}</div>
+                <div className="steg rn-utd">{beloppVal.map((n) => <button key={n} type="button" className={autoBudget === n ? 'on' : ''} onClick={() => { setAutoBudget(n); setBudget(n * 10); }}>{n.toLocaleString('sv-SE')} kr</button>)}</div>
+                <label className="bs-eget">Eget belopp
+                  <input type="number" inputMode="decimal" min={pris} step="any" placeholder={`minst ${kr(pris)}`} value={beloppVal.includes(autoBudget) ? '' : autoBudget}
+                    onChange={(e) => { const n = Math.max(pris, Number(String(e.target.value).replace(',', '.')) || 0); setAutoBudget(n); setBudget(Math.max(n * 10, pris)); }} /> kr
+                </label>
               </div>
+              <small className="muted">Lägsta insats hos ATG är en rad, {kr(pris)} i {typ}. Ett reducerat system behöver några rader för att fylla sin funktion, så de minsta knapparna är anpassade efter radpriset.</small>
               <small className="muted">Du kan finjustera reduceringen med egna villkor efteråt, under Reducera.</small>
             </div>
           ) : (
@@ -525,7 +532,7 @@ export default function System() {
                     <div className="bs-lbl">Låt Rekbanken välja<Info t="Rekbanken räknar ut varje rads chans att gå in genom att multiplicera hästarnas vinstchans (dina procent, annars analysens, annars spelprocenten). Mest chans: tar raderna med störst chans tills budgeten är slut. Mest värde: tar också de mest sannolika raderna, men föredrar rader som är underspelade i V-potten och därför betalar mer. Andra villkor gäller först." /></div>
                     <div className="segment sb-seg bs-full">{[[null, 'Av'], ['chans', 'Mest chans'], ['varde', 'Mest värde']].map(([k, t]) => <button key={String(k)} type="button" className={autoMal === k ? 'on' : ''} onClick={() => setAutoMal(k)}>{t}</button>)}</div>
                     {autoMal && <>
-                      <div className="steg rn-utd" style={{ marginTop: 10 }}>{[50, 100, 200, 300, 500, 1000, 2000].map((n) => <button key={n} type="button" className={autoBudget === n ? 'on' : ''} onClick={() => setAutoBudget(n)}>{n.toLocaleString('sv-SE')} kr</button>)}</div>
+                      <div className="steg rn-utd" style={{ marginTop: 10 }}>{[...new Set([...beloppVal, 2000])].map((n) => <button key={n} type="button" className={autoBudget === n ? 'on' : ''} onClick={() => setAutoBudget(n)}>{n.toLocaleString('sv-SE')} kr</button>)}</div>
                       <small className="muted">Högst {Math.floor(autoBudget / pris).toLocaleString('sv-SE')} rader av de {fulltRader.toLocaleString('sv-SE')} i ramen.</small>
                     </>}
                     <div className="bs-lbl">Egna villkor</div>

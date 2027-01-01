@@ -1515,3 +1515,5 @@ html[data-tema="mork"] .bs-fore,html[data-tema="mork"] .bs-villkor{background:va
 .bj-rad code{font-size:15px;font-weight:700;letter-spacing:.06em;flex:1}
 .bj-knapp{border:1px solid var(--orange);color:var(--orange);background:transparent;border-radius:10px;padding:6px 12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
 .bj-ta{border:0;background:transparent;font-size:20px;color:var(--muted);cursor:pointer}
+
+.bs-eget{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}.bs-eget input{width:110px}
