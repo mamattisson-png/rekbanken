@@ -1517,3 +1517,5 @@ html[data-tema="mork"] .bs-fore,html[data-tema="mork"] .bs-villkor{background:va
 .bj-ta{border:0;background:transparent;font-size:20px;color:var(--muted);cursor:pointer}
 
 .bs-eget{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}.bs-eget input{width:110px}
+
+.google-reserv{display:block;margin:8px auto 0;background:none;border:0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
