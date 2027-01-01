@@ -30,7 +30,7 @@ export default function TipsFacit() {
     try {
       const n = await hamtaArkiv(setArkiv);
       setArkiv(`Klart: ${n.toLocaleString('sv-SE')} tippade hästar hämtade ur arkiven.`);
-      setF(await tipsFacit());
+      setF(await tipsFacit({ farsk: true }));
     } catch (e) { setArkiv('Det gick inte att spara: ' + (e.message || 'okänt fel')); }
     setKor(false);
   }
