@@ -212,7 +212,8 @@ export default function Omgang() {
 
   // Travdatabasen: fyll i de senaste dagarna i bakgrunden, en gång per besök
   useEffect(() => {
-    try { if (sessionStorage.getItem('travdata-fylld')) return; sessionStorage.setItem('travdata-fylld', '1'); } catch {}
+    // Fyller i travdatabasen högst en gång per dag och enhet (den körde förut varje gång appen öppnades, med över 100 frågor)
+    try { const d = idag(); if (localStorage.getItem('travdata-fylld') === d || sessionStorage.getItem('travdata-fylld')) return; localStorage.setItem('travdata-fylld', d); sessionStorage.setItem('travdata-fylld', '1'); } catch {}
     fyllI({ antal: 30, paus: 300 }).then(() => fyllKommande()).catch(() => {});
   }, []);
 
