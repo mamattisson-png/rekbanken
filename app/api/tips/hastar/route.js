@@ -29,5 +29,5 @@ export async function GET() {
       rader.push({ lank: t.lank, kalla: t.kalla, datum: t.datum, spel: t.spel || null, ...m });
     }
   }
-  return Response.json({ rader, tips: aktuella.length, omgangar: behov.length }, { headers: { 'Cache-Control': 's-maxage=1800' } });
+  return Response.json({ rader, tips: aktuella.length, omgangar: behov.length }, { headers: { 'Cache-Control': 's-maxage=1800, stale-while-revalidate=86400' } });
 }

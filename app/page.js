@@ -219,12 +219,14 @@ export default function Omgang() {
   // Dagens spelformer
   useEffect(() => {
     if (mode !== 'atg' || !redo) return;
-    setSpelLista(null); setAtgRaces(null); setSpelId(null); setFel('');
+    setSpelLista(null); setAtgRaces(null); setFel('');
+    // Finns spelet redan i adressen hämtas det direkt, parallellt med dagens spellista
+    if (fran.current.game && fran.current.game.includes(date)) setSpelId(fran.current.game); else setSpelId(null);
     fetch('/api/atg/omgang?date=' + date).then((r) => r.json()).then((d) => {
       if (d.error) { setFel(d.error); setSpelLista([]); return; }
       setSpelLista(d.spel);
       const onskat = fran.current.game && d.spel.find((x) => x.id === fran.current.game);
-      if (onskat) setSpelId(onskat.id); else if (d.spel.length) setSpelId(d.spel[0].id);
+      setSpelId((prev) => (prev && d.spel.some((x) => x.id === prev) ? prev : onskat ? onskat.id : d.spel[0]?.id || null));
     }).catch((e) => { setFel(String(e)); setSpelLista([]); });
   }, [date, mode, redo]);
 

@@ -49,6 +49,12 @@ export async function GET(req) {
   }
   if (logg.length) { const { data: n, error } = await db.rpc('cron_odds_spara', { p_nyckel: hemlig, p_rader: logg }); if (error) ut.fel.push('oddslogg: ' + error.message); else ut.oddslogg = n; }
 
+  // Värm upp tipsen för idag och i morgon i Vercels cache, så att Experter laddar direkt för användarna
+  try {
+    const bas = new URL(req.url).origin;
+    const imorgon = new Date(Date.now() + 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
+    if (new Date().getMinutes() % 15 < 5) await Promise.all([datum, imorgon].map((d) => fetch(`${bas}/api/tips/hastar?date=${d}`, { signal: AbortSignal.timeout(25000) }).catch(() => {})));
+  } catch {}
   const { data: enheter, error: e1 } = await db.rpc('cron_push_lista', { p_nyckel: hemlig });
   if (e1) return Response.json({ error: e1.message }, { status: 500 });
   if (!enheter?.length) return Response.json({ ...ut, enheter: 0 });
