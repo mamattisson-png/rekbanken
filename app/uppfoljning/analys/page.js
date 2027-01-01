@@ -101,14 +101,14 @@ export default function OmAnalysen() {
             <tr><td>Spår som flyttats in efter strykning</td><td>Testad. Spelarna räknar redan med flytten, så det finns inget extra att hämta. Analysen använder ändå det nya spåret.</td></tr>
             <tr><td>Tipsarnas spikar och skrällar</td><td>Testad. Analysen blev sämre. Tipsen sparas varje dag och testas igen om ungefär sex månader.</td></tr>
             <tr><td>Streck per spelform</td><td>Testad. Ingen skillnad mot att räkna strecket likadant i V75, V64, V5 och de andra.</td></tr>
-            <tr><td>Oddsrörelser före start</td><td>För lite data ännu. Den samlas in automatiskt och testas när det finns nog.</td></tr>
+            <tr><td>Oddsrörelser före start</td><td>För lite data ännu. Odds och V-procent sparas 60, 30, 15 och 5 minuter före varje svenskt lopp och testas när det finns nog.</td></tr>
             <tr><td>Loppkommentarer (dött spår, utan rygg)</td><td>Finns inte öppet att hämta. Det är just sådant som dina rekar fångar.</td></tr>
             <tr><td>Stam (far och morfar)</td><td>Visas på hästkortet men är inte testad i analysen.</td></tr>
             <tr><td>Väder och banans underlag</td><td>Inte testat.</td></tr>
             <tr><td>Starter utanför travdatabasen</td><td>Analysen ser bara starter i Sverige, Norge, Finland, Danmark och Frankrike.</td></tr>
           </tbody>
         </table></div>
-        <p className="an-liten">En mer avancerad modelltyp (gradient boosting) testades också. Den var sämre och används inte.</p>
+        <p className="an-liten">En mer avancerad modelltyp (beslutsträd, gradient boosting) testades också på lopp från 2019–2023. Den blev inte bättre och används inte.</p>
       </section>
 
       <section className="card pad an-del">
@@ -117,14 +117,15 @@ export default function OmAnalysen() {
         <div className="an-skrolla"><table className="an-tab an-varde">
           <thead><tr><th>Exempel</th><th className="r">Odds</th><th className="r">Oddset motsvarar</th><th className="r">Analysens chans</th><th className="r">Chans × odds</th><th>Värdespel?</th></tr></thead>
           <tbody>
-            <tr><td>Häst A</td><td className="r">10,00</td><td className="r">10 %</td><td className="r">13 %</td><td className="r">1,30</td><td>Ja</td></tr>
-            <tr><td>Häst B</td><td className="r">3,17</td><td className="r">32 %</td><td className="r">39 %</td><td className="r">1,24</td><td>Ja, men knappt</td></tr>
+            <tr><td>Häst A</td><td className="r">10,00</td><td className="r">10 %</td><td className="r">14 %</td><td className="r">1,40</td><td>Ja</td></tr>
+            <tr><td>Häst B</td><td className="r">3,17</td><td className="r">32 %</td><td className="r">42 %</td><td className="r">1,33</td><td>Ja, men knappt</td></tr>
             <tr><td>Häst C</td><td className="r">2,00</td><td className="r">50 %</td><td className="r">55 %</td><td className="r">1,10</td><td>Nej</td></tr>
+            <tr><td>Häst D</td><td className="r">25,00</td><td className="r">4 %</td><td className="r">6 %</td><td className="r">1,50</td><td>Nej, oddset är över 20</td></tr>
           </tbody>
         </table></div>
-        <p>Häst B visar hur känsligt det är: faller oddset till 3,05 försvinner värdespelet. Därför ändras värdespelen fram till start.</p>
+        <p>Häst B visar hur känsligt det är: faller oddset till 3,05 försvinner värdespelet. Häst D räknas inte, eftersom långskott över odds 20 inte har lönat sig i testerna. Därför ändras värdespelen fram till start.</p>
         <p><b>Tidigt odds.</b> Mer än en timme före start finns lite pengar i vinnarspelet och oddset kan ändras mycket. Då står det ”tidigt odds” vid värdespelet, med en ljusare färg. Analysen är tränad på slutodds, så det är värdespelen nära start som räknas.</p>
-        <p><b>Var de syns.</b> Fliken <Link href="/varde">Värde</Link> samlar alla värdespel idag och de tre kommande dagarna. De märks också vid hästen på Omgång och på hästkortet. Ungefär 28 hästar i veckan blir värdespel med slutodds.</p>
+        <p><b>Var de syns.</b> Fliken <Link href="/varde">Värde</Link> samlar alla värdespel idag och de tre kommande dagarna. De märks också vid hästen på Omgång och på hästkortet. Med slutodds blir ungefär 3–4 hästar i veckan värdespel i svenska lopp.</p>
       </section>
 
       <section className="card pad an-del">
@@ -145,15 +146,16 @@ export default function OmAnalysen() {
 
       <section className="card pad an-del">
         <div className="hk2-kh"><h3>Hur bra analysen är</h3><span>Lopp den inte tränats på</span></div>
-        <p>Analysen hittar vinnaren lite oftare än oddset. I ett större test på alla svenska lopp 2022–2023, lopp som analysen aldrig sett, gav värdespelen 1,35 kr per spelad krona med dagens gräns (336 spel). Testet använder oddset vid start, och det vet man inte när man spelar, så i verkligheten blir det något sämre.</p>
+        <p>Analysen hittar vinnaren lite oftare än oddset, och värdespelen har gett mer tillbaka än de kostat. Testet gäller alla 16 003 svenska lopp 2022–2023. Analysen är tränad på senare år och har aldrig sett de loppen.</p>
         <div className="at-tab v" style={{ gridTemplateColumns: 'minmax(0,1.6fr) repeat(2,minmax(0,1fr))', maxWidth: 'none' }}>
           <div className="h" /><div className="h r">Hittade vinnaren</div><div className="h r">1 kr gav</div>
-          <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">39,7 %</div><div className="r">0,89 kr</div></div>
-          <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">39,9 %</div><div className="r">0,90 kr</div></div>
-          <div className="at-rad ny"><div>Värdespel (1 752 spel)</div><div className="r">–</div><div className="r">1,20 kr</div></div>
+          <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">39,3 %</div><div className="r">0,85 kr</div></div>
+          <div className="at-rad ny"><div>Statistisk vinnare</div><div className="r">40,0 %</div><div className="r">0,89 kr</div></div>
+          <div className="at-rad ny"><div>Värdespel, dagens gräns (336 spel)</div><div className="r">17,6 %</div><div className="r">1,35 kr</div></div>
+          <div className="at-rad"><div>Värdespel, tidigare gräns 1,2 (1 277 spel)</div><div className="r">15,7 %</div><div className="r">1,04 kr</div></div>
         </div>
         <div className="at-not">
-          Testet gäller 14 174 lopp från oktober 2025 till december 2026 som analysen inte hade tränats på. Med 90 % säkerhet ligger värdespelen mellan 1,06 och 1,34 kr per spelad krona, alltså troligen över 1 kr. Testet använder slutoddset, och oddset före start ger troligen lite sämre utfall.
+          Med 90 % säkerhet ligger värdespelen med dagens gräns mellan 1,10 och 1,67 kr per spelad krona. Det är få spel, så siffran är osäker. Testet använder oddset vid start, och det vet man inte när man spelar, så i verkligheten blir det något sämre. Samma test med oddset före start görs när det finns några veckors data.
         </div>
       </section>
 
