@@ -433,8 +433,24 @@ export default function System() {
           {dagVal}
           <div className="bs-lbl">Bygg på<Info t="Var startförslaget kommer ifrån: vilka hästar som blir A, B och C och därmed vilka som väljs från början. Du kan alltid ändra hästarna fritt sedan." /></div>
           {kallaVal}
-          <div className="bs-lbl">Storlek och spikar<Info t="Hur många av förslagets hästar som tas med. Gäller själva urvalet, innan någon reducering." /></div>
-          {storlekVal}
+          <div className="bs-lbl">Typ av system<Info t="Vanligt system: alla kombinationer av hästarna du väljer, på en kupong. Reducerat system: Rekbanken väljer först ut många hästar och spelar sedan bara de rader som har störst chans att gå in, så att det ryms i din budget. Då blir det många kuponger med olika kombinationer i stället för en." /></div>
+          <div className="segment sb-seg bs-full">
+            <button type="button" className={!red ? 'on' : ''} onClick={() => { setRed(false); setAutoMal(null); }}>Vanligt system</button>
+            <button type="button" className={red ? 'on' : ''} onClick={() => { setRed(true); setAutoMal(autoMal || 'chans'); setLage('budget'); setBudget((autoBudget || 200) * 10); }}>Reducerat system</button>
+          </div>
+          {red ? (
+            <div className="card sb-inst" style={{ marginTop: 10 }}>
+              <div className="sb-rad"><span className="sb-l">Vad vill du betala?<Info t="Det här är vad systemet kostar. Rekbanken väljer först ut ett stort system, ungefär tio gånger din budget, och plockar sedan ut de rader som har störst chans att gå in tills budgeten är slut." /></span>
+                <div className="steg rn-utd">{[50, 100, 200, 300, 500, 1000].map((n) => <button key={n} type="button" className={autoBudget === n ? 'on' : ''} onClick={() => { setAutoBudget(n); setBudget(n * 10); }}>{n.toLocaleString('sv-SE')} kr</button>)}</div>
+              </div>
+              <small className="muted">Du kan finjustera reduceringen med egna villkor efteråt, under Reducera.</small>
+            </div>
+          ) : (
+            <>
+              <div className="bs-lbl">Storlek<Info t="Hur många av förslagets hästar som tas med, och alltså vad systemet kostar." /></div>
+              {storlekVal}
+            </>
+          )}
           <div style={{ height: 10 }} />
           {spikVal}
           <button type="button" className="bs-nasta" disabled={!spelId} onClick={() => { setKlar(true); window.scrollTo(0, 0); }}>Visa systemet →</button>
@@ -447,7 +463,7 @@ export default function System() {
           </div>
           <div className="bs-chips">
             <button type="button" className="bs-chip" onClick={() => setArk('kalla')}><span>{kallaNu[2]}</span> {kallaNu[1]}</button>
-            <button type="button" className="bs-chip" onClick={() => setArk('storlek')}>{storlekTxt}</button>
+            <button type="button" className="bs-chip" onClick={() => setArk('storlek')}>{red ? 'Ram ' + storlekTxt : storlekTxt}</button>
             <button type="button" className="bs-chip" onClick={() => setArk('spik')}>{spikTxt}</button>
             {kanRed && <button type="button" className={'bs-chip' + (red ? ' orange' : ' ljus')} onClick={() => { setRed(true); setArk('red'); }}>{red ? `Reducerat · ${rader.toLocaleString('sv-SE')} rader` : '+ Reducera'}</button>}
             <button type="button" className={'bs-chip ljus' + (flik === 'live' ? ' on' : '')} onClick={() => setFlik(flik === 'live' ? 'hastar' : 'live')}>Följ live{live.antal > 0 ? ` · ${live.antal}/${avd.length}` : ''}</button>
