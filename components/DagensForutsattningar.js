@@ -255,7 +255,7 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
               <div>
                 <div className="hk2-ord-etikett">Bedömning<Info t="En modell tränad på tusentals körda lopp räknar fram hästens vinstchans från oddset, strecket, spåret, formen, km-tider, skor, ålder, tillägg och prispengar. Dina egna rekar räknas inte in. Ingen garanti, men samma regler för alla hästar." /></div>
                 <div className="hk2-ord">{b.ord}</div>
-                {b.vardespel && <div className={'hk2-skrall' + (b.tidigt ? ' tidigt' : '')} title={b.tidigt ? 'Tidigt odds: mer än en timme kvar till start, och oddset brukar ändras mycket' : 'Analysens chans är minst 20 % större än oddset säger'}>{b.tidigt ? 'Värdespel · tidigt odds' : 'Värdespel'}</div>}
+                {b.vardespel && <div className={'hk2-skrall' + (b.tidigt ? ' tidigt' : '')} title={b.tidigt ? 'Tidigt odds: mer än en timme kvar till start, och oddset brukar ändras mycket' : 'Analysens chans är minst 30 % större än oddset säger'}>{b.tidigt ? 'Värdespel · tidigt odds' : 'Värdespel'}</div>}
                 {b.plats && b.antal >= 3 && <div className={'hk2-topp' + (b.plats <= 3 ? ' m' + b.plats : '')}>{b.plats <= 3 && <i className={'medalj m' + b.plats}>{b.plats}</i>}{b.plats === 1 ? `Statistisk vinnare av ${b.antal} i loppet` : `Statistisk ${ordning(b.plats)} av ${b.antal} i loppet`}</div>}
                 <div className="hk2-skala">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= b.niva ? 'p' : ''} />)}</div>
                 <div className="hk2-skala-t"><span>liten chans</span><span>stor chans</span></div>

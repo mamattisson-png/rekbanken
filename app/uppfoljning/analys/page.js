@@ -113,7 +113,7 @@ export default function OmAnalysen() {
 
       <section className="card pad an-del">
         <h3>Värdespel</h3>
-        <p>En häst är ett värdespel när analysens vinstchans är minst 20 % större än chansen som oddset motsvarar, alltså när chansen gånger oddset blir mer än 1,2. Ett värdespel betyder att hästen är för högt i oddset enligt analysen, inte att den är den troligaste vinnaren.</p>
+        <p>En häst är ett värdespel när analysens vinstchans är minst 30 % större än chansen som oddset motsvarar, alltså när chansen gånger oddset blir mer än 1,3, och oddset är högst 20. Ett värdespel betyder att hästen är för högt i oddset enligt analysen, inte att den är den troligaste vinnaren.</p>
         <div className="an-skrolla"><table className="an-tab an-varde">
           <thead><tr><th>Exempel</th><th className="r">Odds</th><th className="r">Oddset motsvarar</th><th className="r">Analysens chans</th><th className="r">Chans × odds</th><th>Värdespel?</th></tr></thead>
           <tbody>
@@ -145,7 +145,7 @@ export default function OmAnalysen() {
 
       <section className="card pad an-del">
         <div className="hk2-kh"><h3>Hur bra analysen är</h3><span>Lopp den inte tränats på</span></div>
-        <p>Analysen hittar vinnaren lite oftare än oddset, och värdespelen har gett runt 1,20 kr per spelad krona i testet.</p>
+        <p>Analysen hittar vinnaren lite oftare än oddset. I ett större test på alla svenska lopp 2022–2023, lopp som analysen aldrig sett, gav värdespelen 1,35 kr per spelad krona med dagens gräns (336 spel). Testet använder oddset vid start, och det vet man inte när man spelar, så i verkligheten blir det något sämre.</p>
         <div className="at-tab v" style={{ gridTemplateColumns: 'minmax(0,1.6fr) repeat(2,minmax(0,1fr))', maxWidth: 'none' }}>
           <div className="h" /><div className="h r">Hittade vinnaren</div><div className="h r">1 kr gav</div>
           <div className="at-rad"><div>Spela favoriten (lägst odds)</div><div className="r">39,7 %</div><div className="r">0,89 kr</div></div>
