@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Hastighetsmätning: slås på med ?matning=1 (av med ?matning=0). Mäter alla hämtningar på sidan
+// Hastighetsmätning: slås på under Inställningar (bara för Mattias), eller med ?matning=1 (av med ?matning=0). Mäter alla hämtningar på sidan
 // och visar de långsammaste i en liten ruta, så att man kan ta en skärmbild.
 export default function Matning() {
   const [pa, setPa] = useState(false);
