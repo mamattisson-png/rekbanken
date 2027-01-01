@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { autoResultat } from '@/lib/results';
 import { senastSett, nyaSedan } from '@/lib/nyheter';
 import StodRuta, { arMobil, swishLank, Valkommen } from '@/components/Stod';
+import Matning from '@/components/Matning';
 import { arMedlem, anvandKod, lasKod, glomKod, sparaKod } from '@/lib/inbjudan';
 
 export default function Shell({ children }) {
@@ -169,7 +170,7 @@ export default function Shell({ children }) {
         <Link href="/tips" className={on('/tips')}><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg>Tips</Link>
         <Link href="/uppfoljning" className={arAnalys ? 'on' : ''}><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Analys</Link>
       </nav>
-      {children}
+      <Matning />{children}
     </>
   );
 }
