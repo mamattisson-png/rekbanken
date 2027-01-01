@@ -1,4 +1,5 @@
 'use client';
+import { useSvep } from '@/lib/useSvep';
 import Tillbaka from '@/components/Tillbaka';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -10,6 +11,7 @@ export default function Sok() {
   const [q, setQ] = useState('');
   const [rows, setRows] = useState([]);
   const [flik, setFlik] = useState('rekar');
+  useSvep('dokument', { vanster: () => setFlik('databas'), hoger: () => setFlik('rekar') });
   const [antalRekar, setAntalRekar] = useState(null);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);

@@ -28,6 +28,7 @@ import { bedomOmgang, sparaBedomningar } from '@/lib/bedomningLogg';
 import { Brickor } from '@/components/DagensForutsattningar';
 import { LAGEN, ordning } from '@/lib/bedomning';
 import { sparaTipsIBakgrunden } from '@/lib/tipsLogg';
+import { useSvep } from '@/lib/useSvep';
 
 const EXEMPEL = `V75-1
 1 Kvällsbris Ås   K. Lindqvist
@@ -90,7 +91,7 @@ export default function Omgang() {
   const [spelId, setSpelId] = useState(null);
   const [atgRaces, setAtgRaces] = useState(null);
   // Byt avdelning och hoppa upp till loppets början om man har scrollat förbi den
-  const avdRadRef = useRef(null), listaRef = useRef(null);
+  const avdRadRef = useRef(null), listaRef = useRef(null), svepRef = useRef(null);
   const bytAvd = (i) => {
     setSel(i);
     const el = listaRef.current;
@@ -322,6 +323,8 @@ export default function Omgang() {
   useEffect(() => { setVisaKlara(false); }, [date]);
   const race = races[sel];
 
+  // Dra åt vänster eller höger på loppkortet för att byta avdelning
+  useSvep(svepRef, { vanster: () => races?.length && sel < races.length - 1 && bytAvd(sel + 1), hoger: () => sel > 0 && bytAvd(sel - 1) });
   return (
     <main style={{ maxWidth: 1340 }}>
       {/* Dag högst upp: pilar och snabbval, kalendern för andra datum */}
@@ -434,7 +437,7 @@ export default function Omgang() {
               </div>
             )}
             <div ref={listaRef} style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-            <section className="card omg-kort" style={{ flex: '1 1 620px', minWidth: 0 }}>
+            <section ref={svepRef} className="card omg-kort" style={{ flex: '1 1 620px', minWidth: 0 }}>
           {mode === 'atg' && atgSpel && (
             <div className="spel-huvud">
               <h2>{atgSpel.typ} {(spelLista || []).find((x) => x.id === spelId)?.bana || race?.bana || ''}</h2>
