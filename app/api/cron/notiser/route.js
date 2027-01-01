@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 // GET /api/cron/notiser  (körs var femte minut av Supabase pg_cron, se supabase/notiser.sql)
+// Sparar också odds och V-procent före start i odds_logg (se supabase/oddslogg.sql).
 // Räknar om analysen med dagens odds för lopp som startar om ungefär 10, 15, 30 eller 60 minuter (det användaren valt),
 // och skickar en notis för varje lopp där ett värdespel fortfarande håller. Samma lopp skickas bara en gång per enhet.
 const ORDNING = ['V86', 'V85', 'V75', 'GS75', 'V65', 'V64', 'V5', 'V4', 'V3', 'DD', 'LD'];
@@ -25,24 +26,39 @@ export async function GET(req) {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const ut = { lopp: 0, notiser: 0, fel: [] };
 
+  const nu = Date.now();
+  const kvarMin = (start) => (new Date(start).getTime() - nu) / 60000;
+  const datum = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
+  let lista = [];
+  try { lista = (await spelForDatum(datum)).filter((s) => s.id).sort((a, b) => rang(a.typ) - rang(b.typ)); } catch (e) { return Response.json({ error: 'ATG: ' + e.message }, { status: 502 }); }
+  const spelen = [];
+  for (const s of lista) { try { spelen.push(await hamtaSpel(s.id)); } catch (e) { ut.fel.push(s.id + ': ' + e.message); } }
+
+  // Oddslogg: vinnarodds och V-procent 60, 30, 15 och 5 minuter före start (svenska lopp, varje lopp en gång, i det största spelet)
+  const loggSett = new Set(), logg = [];
+  for (const spel of spelen) for (const l of spel.lopp || []) {
+    const k = l.bana + '|' + l.start;
+    if (!l.start || loggSett.has(k) || l.land !== 'SE') continue;
+    loggSett.add(k);
+    const kvar = kvarMin(l.start);
+    const m = [60, 30, 15, 5].find((x) => kvar <= x && kvar > x - 5);
+    if (!m) continue;
+    const h = l.hastar.filter((x) => !x.struken);
+    logg.push({ lopp: `${datum}_${l.bana}_${l.loppNr}`, minuter: m, datum, bana: l.bana, lopp_nr: l.loppNr, spel: spel.typ, nr: h.map((x) => x.nr),
+      odds: h.map((x) => (Number(x.odds) > 0 ? Math.round(Number(x.odds) * 100) : null)), vp: h.map((x) => (Number(x.spelprocent) >= 0 && x.spelprocent != null ? Math.round(Number(x.spelprocent) * 100) : null)) });
+  }
+  if (logg.length) { const { data: n, error } = await db.rpc('cron_odds_spara', { p_nyckel: hemlig, p_rader: logg }); if (error) ut.fel.push('oddslogg: ' + error.message); else ut.oddslogg = n; }
+
   const { data: enheter, error: e1 } = await db.rpc('cron_push_lista', { p_nyckel: hemlig });
   if (e1) return Response.json({ error: e1.message }, { status: 500 });
   if (!enheter?.length) return Response.json({ ...ut, enheter: 0 });
   const grupper = [...new Set(enheter.map((x) => x.minuter))];
-  const nu = Date.now();
-  const kvarMin = (start) => (new Date(start).getTime() - nu) / 60000;
   // Ett lopp är aktuellt för en enhet när det är högst M minuter och mer än M−6 minuter kvar (kontrollen går var femte minut)
   const traff = (start) => grupper.filter((m) => { const k = kvarMin(start); return k <= m && k > m - 6; });
 
-  const datum = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
-  let lista = [];
-  try { lista = (await spelForDatum(datum)).filter((s) => s.id).sort((a, b) => rang(a.typ) - rang(b.typ)); } catch (e) { return Response.json({ error: 'ATG: ' + e.message }, { status: 502 }); }
-
   // Hitta aktuella lopp, varje lopp en gång (i det största spelet)
   const sett = new Set(), aktuella = [];
-  for (const s of lista) {
-    let spel;
-    try { spel = await hamtaSpel(s.id); } catch (e) { ut.fel.push(s.id + ': ' + e.message); continue; }
+  for (const spel of spelen) {
     for (const l of spel.lopp || []) {
       const k = l.bana + '|' + l.start;
       if (!l.start || sett.has(k)) continue;
