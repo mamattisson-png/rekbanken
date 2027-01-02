@@ -18,6 +18,9 @@ import { sparaSpelat } from '@/lib/spelade';
 import { bedomOmgang } from '@/lib/bedomningLogg';
 import { systemForslag } from '@/lib/modell';
 // Radpris per spelform. V4 bekräftad mot ATG:s filinlämning 2026-12-31 (50 rader = 100 kr). ATG:s egen kostnad vid uppladdningen gäller alltid.
+// Bekräftat mot ATG:s tabell "ATG minimum stakes and takeout rates" (lägsta insats per rad).
+// Högst antal system (kuponger) per spelare och omgång enligt spelreglerna kap. 1 § 25.
+const MAX_SYSTEM = { V86: 5000, V75: 5000, V85: 5000, GS75: 5000, V64: 2000, V65: 2000, V5: 500, V4: 500 };
 const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 2, GS75: 1, DD: 5, LD: 5 };
 const idag = () => new Date().toLocaleDateString('sv-SE');
 const kr = (n) => n.toLocaleString('sv-SE', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
@@ -417,6 +420,39 @@ export default function System() {
         )}
     </>
   );
+  // Rutnätet: låser draget till en riktning. Skrollar man uppåt eller nedåt glider rutnätet inte i sidled.
+  useEffect(() => {
+    let el = null, start = null, last = '';
+    const ner = (e) => { el = e.target.closest?.('.rn-skroll'); if (!el || e.touches.length !== 1) { el = null; return; } start = { x: e.touches[0].clientX, y: e.touches[0].clientY }; last = ''; };
+    const flytt = (e) => {
+      if (!el || !start || last) return;
+      const dx = Math.abs(e.touches[0].clientX - start.x), dy = Math.abs(e.touches[0].clientY - start.y);
+      if (dx + dy < 8) return;
+      last = dy > dx ? 'y' : 'x';
+      if (last === 'y') el.style.overflowX = 'hidden';
+    };
+    const upp = () => { if (el) el.style.overflowX = ''; el = null; start = null; };
+    document.addEventListener('touchstart', ner, { passive: true });
+    document.addEventListener('touchmove', flytt, { passive: true });
+    document.addEventListener('touchend', upp, { passive: true });
+    document.addEventListener('touchcancel', upp, { passive: true });
+    return () => { document.removeEventListener('touchstart', ner); document.removeEventListener('touchmove', flytt); document.removeEventListener('touchend', upp); document.removeEventListener('touchcancel', upp); };
+  }, []);
+
+  // Reducerat system: du anger vad du vill betala, ramen blir ungefär tio gånger så stor
+  const redBudgetVal = (
+            <div className="card sb-inst" style={{ marginTop: 10 }}>
+              <div className="sb-rad"><span className="sb-l">Vad vill du betala?<Info t="Det här är vad systemet kostar. Rekbanken väljer först ut ett stort system, ungefär tio gånger din budget, och plockar sedan ut de rader som har störst chans att gå in tills budgeten är slut." /></span>
+                <div className="steg rn-utd">{beloppVal.map((n) => <button key={n} type="button" className={autoBudget === n ? 'on' : ''} onClick={() => { setAutoBudget(n); setBudget(n * 10); }}>{n.toLocaleString('sv-SE')} kr</button>)}</div>
+                <label className="bs-eget">Eget belopp
+                  <input type="number" inputMode="decimal" min={pris} step="any" placeholder={`minst ${kr(pris)}`} value={beloppVal.includes(autoBudget) ? '' : autoBudget}
+                    onChange={(e) => { const n = Math.max(pris, Number(String(e.target.value).replace(',', '.')) || 0); setAutoBudget(n); setBudget(Math.max(n * 10, pris)); }} /> kr
+                </label>
+              </div>
+              <small className="muted">Lägsta insats hos ATG är en rad, {kr(pris)} i {typ}. Ett reducerat system behöver några rader för att fylla sin funktion, så de minsta knapparna är anpassade efter radpriset.</small>
+              <small className="muted">Du kan finjustera reduceringen med egna villkor efteråt, under Reducera.</small>
+            </div>
+  );
   const storlekVal = <div className="card sb-inst">
           <div className="sb-rad"><span className="sb-l">Storlek<Info t="Litet: i stort sett bara A-hästarna. Mellan: A och de starkaste B. Stort: A och alla B. Efter budget: Rekbanken lägger till den häst som ökar systemets chans mest per krona, tills budgeten är slut. Chansen är din procent, annars analysens, annars spelprocenten. Det ger det starkaste systemet för pengarna." /></span>
             <div className="segment sb-seg">{[['litet', 'Litet'], ['mellan', 'Mellan'], ['stort', 'Stort'], ['budget', 'Efter budget']].map(([k, t]) => <button key={k} className={lage === k ? 'on' : ''} onClick={() => setLage(k)}>{t}</button>)}</div>
@@ -456,19 +492,7 @@ export default function System() {
             <button type="button" className={!red ? 'on' : ''} onClick={() => { setRed(false); setAutoMal(null); }}>Vanligt system</button>
             <button type="button" className={red ? 'on' : ''} onClick={() => { setRed(true); setAutoMal(autoMal || 'chans'); setLage('budget'); setBudget((autoBudget || 200) * 10); }}>Reducerat system</button>
           </div>
-          {red ? (
-            <div className="card sb-inst" style={{ marginTop: 10 }}>
-              <div className="sb-rad"><span className="sb-l">Vad vill du betala?<Info t="Det här är vad systemet kostar. Rekbanken väljer först ut ett stort system, ungefär tio gånger din budget, och plockar sedan ut de rader som har störst chans att gå in tills budgeten är slut." /></span>
-                <div className="steg rn-utd">{beloppVal.map((n) => <button key={n} type="button" className={autoBudget === n ? 'on' : ''} onClick={() => { setAutoBudget(n); setBudget(n * 10); }}>{n.toLocaleString('sv-SE')} kr</button>)}</div>
-                <label className="bs-eget">Eget belopp
-                  <input type="number" inputMode="decimal" min={pris} step="any" placeholder={`minst ${kr(pris)}`} value={beloppVal.includes(autoBudget) ? '' : autoBudget}
-                    onChange={(e) => { const n = Math.max(pris, Number(String(e.target.value).replace(',', '.')) || 0); setAutoBudget(n); setBudget(Math.max(n * 10, pris)); }} /> kr
-                </label>
-              </div>
-              <small className="muted">Lägsta insats hos ATG är en rad, {kr(pris)} i {typ}. Ett reducerat system behöver några rader för att fylla sin funktion, så de minsta knapparna är anpassade efter radpriset.</small>
-              <small className="muted">Du kan finjustera reduceringen med egna villkor efteråt, under Reducera.</small>
-            </div>
-          ) : (
+          {red ? redBudgetVal : (
             <>
               <div className="bs-lbl">Storlek<Info t="Hur många av förslagets hästar som tas med, och alltså vad systemet kostar." /></div>
               {storlekVal}
@@ -486,7 +510,7 @@ export default function System() {
           </div>
           <div className="bs-chips">
             <button type="button" className="bs-chip" onClick={() => setArk('kalla')}><span>{kallaNu[2]}</span> {kallaNu[1]}</button>
-            <button type="button" className="bs-chip" onClick={() => setArk('storlek')}>{red ? 'Ram ' + storlekTxt : storlekTxt}</button>
+            <button type="button" className="bs-chip" onClick={() => setArk('storlek')}>{red ? kr(autoBudget) : storlekTxt}</button>
             <button type="button" className="bs-chip" onClick={() => setArk('spik')}>{spikTxt}</button>
             {kanRed && <button type="button" className={'bs-chip' + (red ? ' orange' : ' ljus')} onClick={() => { setRed(true); setArk('red'); }}>{red ? `Reducerat · ${rader.toLocaleString('sv-SE')} rader` : '+ Reducera'}</button>}
             <button type="button" className={'bs-chip ljus' + (flik === 'live' ? ' on' : '')} onClick={() => setFlik(flik === 'live' ? 'hastar' : 'live')}>Följ live{live.antal > 0 ? ` · ${live.antal}/${avd.length}` : ''}</button>
@@ -531,10 +555,10 @@ export default function System() {
             <div className="bs-dim" onClick={() => setArk(null)}>
               <div className="bs-ark" role="dialog" onClick={(e) => e.stopPropagation()}>
                 <div className="bs-grepp" />
-                <div className="bs-arkhuvud"><h2>{{ spel: 'Byt spel', kalla: 'Bygg på', storlek: 'Storlek', spik: 'Spikar', red: 'Reducera' }[ark]}</h2><button type="button" onClick={() => setArk(null)}>Klar</button></div>
+                <div className="bs-arkhuvud"><h2>{{ spel: 'Byt spel', kalla: 'Bygg på', storlek: red ? 'Vad vill du betala?' : 'Storlek', spik: 'Spikar', red: 'Reducera' }[ark]}</h2><button type="button" onClick={() => setArk(null)}>Klar</button></div>
                 {ark === 'spel' && dagVal}
                 {ark === 'kalla' && kallaVal}
-                {ark === 'storlek' && storlekVal}
+                {ark === 'storlek' && (red ? redBudgetVal : storlekVal)}
                 {ark === 'spik' && spikVal}
                 {ark === 'red' && (
                   <>
@@ -680,7 +704,7 @@ export default function System() {
 
       <div className="rn-summa">
         <div><small>{red && redOk ? 'Ram' : 'Rader'}<Info t="Ram: alla kombinationer av de hästar du valt, det fulla systemet. Utan reducering är det också antalet rader du spelar." /></small><b>{fulltRader.toLocaleString('sv-SE')}</b></div>
-        {red && redOk && antalKuponger != null && <div><small>Kuponger i filen<Info t="Så många kuponger ATG-filen får. Raderna slås ihop till små garderingar, och varje rad finns i exakt en kupong, så priset blir detsamma som för raderna." /></small><b>{antalKuponger.toLocaleString('sv-SE')}</b></div>}
+        {red && redOk && antalKuponger != null && <div><small>Kuponger i filen<Info t="Så många kuponger ATG-filen får. Raderna slås ihop till små garderingar, och varje rad finns i exakt en kupong, så priset blir detsamma som för raderna." /></small><b>{antalKuponger.toLocaleString('sv-SE')}</b>{MAX_SYSTEM[typ] && antalKuponger > MAX_SYSTEM[typ] && <small style={{ color: '#ffb4a8', opacity: 1 }}>ATG tillåter högst {MAX_SYSTEM[typ].toLocaleString('sv-SE')}</small>}</div>}
         {red && redOk && <div><small>Spel efter reducering<Info t="Raderna som är kvar efter dina villkor, och hur stor andel av ramen det är." /></small><b>{rader.toLocaleString('sv-SE')} · {Math.round((rader / Math.max(1, fulltRader)) * 100)} %</b></div>}
         <div className={lage === 'budget' && kostnad > budget ? 'over' : ''}><small>Kostnad</small><b>{kr(kostnad)}</b></div>
         {red && redOk && redRes.minUtd != null && rader > 0 && <div><small>Minsta utdelning<Info t="Ungefär vad den sämst betalande raden som är kvar skulle ge om den gick in, uppskattat från spelprocenten." /></small><b>≈ {(redRes.minUtd >= 1000 ? Math.round(redRes.minUtd / 100) * 100 : Math.round(redRes.minUtd / 10) * 10).toLocaleString('sv-SE')} kr</b></div>}

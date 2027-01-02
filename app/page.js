@@ -336,17 +336,17 @@ export default function Omgang() {
             <span className="muted">{datumRad(date)}</span>
           </div>
           <button type="button" className="dag-pil" aria-label="Nästa dag" onClick={() => setDate(flyttaDag(date, 1))}>›</button>
+          {/* Kalender: öppnar datumväljaren direkt */}
+          <label className="dag-pil dag-kal" aria-label="Välj datum" title="Välj datum">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
+            <input type="date" value={date} onClick={(e) => { try { e.currentTarget.showPicker(); } catch {} }} onChange={(e) => { if (e.target.value) setDate(e.target.value); }} />
+          </label>
         </div>
         <div className="flex omg-knappar">
           {spelId && <Link href={`/system?date=${date}&game=${encodeURIComponent(spelId)}`} className="btn alt">Bygg system</Link>}
           <details className="omg-mer">
             <summary className="btn alt" aria-label="Fler val">⋯</summary>
             <div className="omg-mer-meny">
-              <label className="omg-mer-rad">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
-                Välj datum
-                <input type="date" value={date} onChange={(e) => { if (e.target.value) { setDate(e.target.value); e.target.closest('details')?.removeAttribute('open'); } }} aria-label="Välj datum" />
-              </label>
               {date !== idagStr() && <button type="button" className="omg-mer-rad" onClick={(e) => { setDate(idagStr()); e.currentTarget.closest('details')?.removeAttribute('open'); }}>↺ Till idag</button>}
               <Link className="omg-mer-rad" href={spelId ? `/lordag?date=${date}&game=${encodeURIComponent(spelId)}` : '/lordag'}>📱 Lördagsläge</Link>
             </div>

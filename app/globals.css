@@ -1519,3 +1519,11 @@ html[data-tema="mork"] .bs-fore,html[data-tema="mork"] .bs-villkor{background:va
 .bs-eget{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}.bs-eget input{width:110px}
 
 .google-reserv{display:block;margin:8px auto 0;background:none;border:0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
+
+/* Info i den mörka summeringsraden: ljus ruta och full läsbarhet (etiketten är nedtonad, inte rutan) */
+.rn-summa small{opacity:1;color:rgba(255,255,255,.72)}
+.rn-summa .hk2-info-text{background:#fff;color:#16352a;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13.5px}
+
+.dag-kal{position:relative;display:inline-grid;place-items:center;cursor:pointer;margin-left:4px}
+.dag-kal svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.dag-kal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
