@@ -107,12 +107,43 @@ def berakna_features(df, kusk_dict, spar_dict):
         # Spår på banan
         spar_vinst = spar_dict.get((row['bana'], row['startmetod'], row['spar']), np.nan)
         
+        # Galopprisk (senaste 10)
+        galopp_hist = [h.get('galopp') for h in hist[-10:] if h.get('galopp') is not None]
+        galopp_risk = np.mean(galopp_hist) if galopp_hist else np.nan
+        
+        # Klassnivå-diff (dagens klass vs snitt)
+        klasser = [h.get('klass_max') for h in hist[-10:] if pd.notna(h.get('klass_max'))]
+        klass_snitt = np.mean(klasser) if klasser else np.nan
+        klass_diff = (row.get('klass_max') - klass_snitt) / 100000 if pd.notna(klass_snitt) and pd.notna(row.get('klass_max')) else np.nan
+        
+        # Dagar sedan senaste start
+        if hist:
+            dagar = (row['datum'] - hist[-1]['datum']).days
+            dagar_log = np.log1p(dagar)
+        else:
+            dagar_log = np.nan
+        
+        # Formtrend (stigande/fallande)
+        if len(platser) >= 3:
+            recent = [p for p in platser[-3:] if pd.notna(p)]
+            older = [p for p in platser[-6:-3] if pd.notna(p)]
+            if recent and older:
+                form_trend = np.mean(older) - np.mean(recent)  # positiv = förbättring
+            else:
+                form_trend = np.nan
+        else:
+            form_trend = np.nan
+        
         features.append({
             'form_viktad': fv,
             'bana_distans_snitt': bd_snitt,
             'bana_distans_vinst': bd_vinst,
             'kusk_bana_vinst': kusk_vinst,
-            'spar_bana_vinst': spar_vinst
+            'spar_bana_vinst': spar_vinst,
+            'galopp_risk': galopp_risk,
+            'klass_diff': klass_diff,
+            'dagar_sedan_log': dagar_log,
+            'form_trend': form_trend
         })
         
         # Lägg till aktuell start i historik (för nästa)
@@ -120,7 +151,9 @@ def berakna_features(df, kusk_dict, spar_dict):
             'plats': row['plats'],
             'bana': row['bana'],
             'distans': row['distans'],
-            'datum': row['datum']
+            'datum': row['datum'],
+            'galopp': row.get('galopp'),
+            'klass_max': row.get('klass_max')
         })
     
     feat_df = pd.DataFrame(features)
@@ -162,6 +195,7 @@ def traning(df):
     feature_cols = [
         'form_viktad', 'bana_distans_snitt', 'bana_distans_vinst',
         'km_mot_median', 'kusk_bana_vinst', 'spar_bana_vinst',
+        'galopp_risk', 'klass_diff', 'dagar_sedan_log', 'form_trend',
         'alder', 'spar', 'distans'
     ]
     feature_cols = [c for c in feature_cols if c in df.columns]
