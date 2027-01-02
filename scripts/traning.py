@@ -238,6 +238,14 @@ def traning(df):
     for f, imp in importance:
         print(f"  {f}: {imp:.3f}")
     
+    # Spara modellen för simulering
+    try:
+        import joblib
+        joblib.dump(model, 'lib/modell_xgboost.pkl')
+        print("Sparade modell till lib/modell_xgboost.pkl")
+    except Exception as e:
+        print(f"Kunde inte spara modell: {e}")
+    
     return {
         'tranad': datetime.now().strftime('%Y-%m-%d'),
         'auc': round(auc, 3),

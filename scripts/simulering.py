@@ -17,6 +17,22 @@ import numpy as np
 from pathlib import Path
 from collections import defaultdict
 
+def ladda_modell():
+    """Ladda tränad modell om den finns."""
+    path = Path('lib/modell_ny.json')
+    if not path.exists():
+        return None
+    try:
+        import xgboost as xgb
+        # Modellen sparas som JSON med feature importance, inte hela modellen
+        # För fullständig användning behöver vi spara modellen med joblib
+        data = json.loads(path.read_text())
+        print(f"Laddade modell från {data.get('tranad', '?')}, AUC: {data.get('auc', '?')}")
+        return data
+    except Exception as e:
+        print(f"Kunde inte ladda modell: {e}")
+        return None
+
 BUDGET = 100  # kr per omgång
 RADPRIS = 0.6  # V75
 MAX_RAD = int(BUDGET / RADPRIS)
@@ -26,9 +42,11 @@ def ladda():
     df['datum'] = pd.to_datetime(df['datum'])
     return df
 
-def simulera(df):
+def simulera(df, modell=None):
     """Simulera system per dag."""
     resultat = []
+    features = modell.get('features', {}) if modell else {}
+    print(f"Använder modell: {'ja' if modell else 'nej (förenklad)'}")
     
     # Gruppera per datum
     for datum, dag in df.groupby('datum'):
@@ -117,7 +135,8 @@ if __name__ == '__main__':
     df = ladda()
     print(f"Laddade {len(df):,} rader")
     
-    resultat = simulera(df)
+    modell = ladda_modell()
+    resultat = simulera(df, modell)
     sammanfattning = sammanfatta(resultat)
     
     print(f"\nOmgångar: {sammanfattning['omgangar']}")
