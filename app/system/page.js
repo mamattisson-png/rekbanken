@@ -364,7 +364,7 @@ export default function System() {
 
   // Beloppsknappar för reducerat system, efter spelformens radpris (minst fem rader per knapp)
   const beloppVal = [10, 20, 50, 100, 200, 500, 1000].filter((n) => n >= pris * 5).slice(0, 6);
-  const KALLOR_UI = [['egen', 'Min rankning', '★', 'Dina A, B och C från Omgång.'], ['forslag', 'Förslag', '⚡', 'Automatiskt system utifrån chans och edge.'], ['varde', 'Värde', '↗', 'Hästar som spelas lägre än deras chans.'], ['experter', 'Experterna', '“', 'Hästarna tipsen nämner mest.'], ['analys', 'Analysen', '◎', 'Rekbankens egen vinstchans.']];
+  const KALLOR_UI = [['forslag', 'Förslag', '⚡', 'Automatiskt system utifrån chans och edge.'], ['egen', 'Min rankning', '★', 'Dina A, B och C från Omgång.'], ['analys', 'Analysen', '◎', 'Rekbankens egen vinstchans.']];
   const kallaNu = KALLOR_UI.find((k) => k[0] === kalla) || KALLOR_UI[0];
   const storlekTxt = lage === 'budget' ? kr(budget) : { litet: 'Litet', mellan: 'Mellan', stort: 'Stort' }[lage];
   const antalSpikNu = per.filter((x) => x.length === 1).length;
