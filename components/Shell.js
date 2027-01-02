@@ -131,7 +131,6 @@ export default function Shell({ children }) {
           <Link href={omgangUrl} className={path === '/' || path === '/ny' ? 'on' : ''} onClick={() => { if (path === '/' && omgangUrl === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Omgång</Link>
           <Link href="/tips" className={on('/tips')}>Tips</Link>
           <span className="hm-sep" aria-hidden="true" />
-          <Link href="/uppfoljning" className={on('/uppfoljning')}>Analys</Link>
           <Link href="/uppfoljning" className={arAnalys ? 'on' : ''}>Analys</Link>
         </nav>
         <div className="hm-hoger">
