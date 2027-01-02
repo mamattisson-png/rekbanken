@@ -16,6 +16,7 @@ import { reducera, slaIhop, skrallKorr } from '../../lib/reducera';
 import { experterFor } from '@/lib/experter';
 import { sparaSpelat } from '@/lib/spelade';
 import { bedomOmgang } from '@/lib/bedomningLogg';
+import { systemForslag } from '@/lib/modell';
 // Radpris per spelform. V4 bekräftad mot ATG:s filinlämning 2026-12-31 (50 rader = 100 kr). ATG:s egen kostnad vid uppladdningen gäller alltid.
 const RADPRIS = { V75: 0.6, V86: 0.25, V85: 0.5, V65: 1, V64: 1, V5: 1, V4: 2, GS75: 1, DD: 5, LD: 5 };
 const idag = () => new Date().toLocaleDateString('sv-SE');
@@ -177,7 +178,21 @@ export default function System() {
         return [...vard.map((x, i) => ({ ...x, g: i === 0 ? 'A' : 'B' })), ...(sak ? [{ ...sak, g: 'C' }] : [])]
           .map((x, i) => ({ h: x.h, g: x.g, r: i + 1, p: Math.round(x.min), vp: x.vp, op: x.op, kvot: x.kvot }));
       };
-      const o = kalla === 'varde' ? varde() : kalla === 'egen'
+      const forslag = () => {
+        const bed = extern['analys' + spelId] || {};
+        const lista = l.hastar.filter(h => !h.struken).map(h => {
+          const b = bed[l.avd + ':' + h.nr] || {};
+          return { nr: h.nr, chans: b.chans, edge: b.edge, h };
+        });
+        const f = systemForslag([lista])[0];
+        const res = [];
+        if (f.spik) res.push({ h: l.hastar.find(h => h.nr === f.spik), g: 'A', r: 1, p: 40 });
+        f.garderingar.forEach((nr, i) => {
+          res.push({ h: l.hastar.find(h => h.nr === nr), g: 'B', r: i + 2, p: 20 });
+        });
+        return res.filter(x => x.h);
+      };
+      const o = kalla === 'forslag' ? forslag() : kalla === 'varde' ? varde() : kalla === 'egen' 
         ? rankOrdning(l, st, rank).filter((x) => !x.h.struken).map((x) => ({ ...x, p: procent[l.avd + ':' + x.h.nr] || 0 }))
         : kalla === 'experter'
           ? (ext?.[l.avd]?.rank?.length ? grupper(l, ext[l.avd].rank.map((r) => ({ nr: r.nr, v: r.poang })))
@@ -349,7 +364,7 @@ export default function System() {
 
   // Beloppsknappar för reducerat system, efter spelformens radpris (minst fem rader per knapp)
   const beloppVal = [10, 20, 50, 100, 200, 500, 1000].filter((n) => n >= pris * 5).slice(0, 6);
-  const KALLOR_UI = [['egen', 'Min rankning', '★', 'Dina A, B och C från Omgång.'], ['varde', 'Värde', '↗', 'Hästar som spelas lägre än deras chans.'], ['experter', 'Experterna', '“', 'Hästarna tipsen nämner mest.'], ['analys', 'Analysen', '◎', 'Rekbankens egen vinstchans.']];
+  const KALLOR_UI = [['egen', 'Min rankning', '★', 'Dina A, B och C från Omgång.'], ['forslag', 'Förslag', '⚡', 'Automatiskt system utifrån chans och edge.'], ['varde', 'Värde', '↗', 'Hästar som spelas lägre än deras chans.'], ['experter', 'Experterna', '“', 'Hästarna tipsen nämner mest.'], ['analys', 'Analysen', '◎', 'Rekbankens egen vinstchans.']];
   const kallaNu = KALLOR_UI.find((k) => k[0] === kalla) || KALLOR_UI[0];
   const storlekTxt = lage === 'budget' ? kr(budget) : { litet: 'Litet', mellan: 'Mellan', stort: 'Stort' }[lage];
   const antalSpikNu = per.filter((x) => x.length === 1).length;
@@ -390,6 +405,7 @@ export default function System() {
           {kalla === 'varde' && 'Hästar som är underspelade i V-potten: deras chans (din procent, annars analysens, annars vinnaroddsets) är tydligt högre än V-procenten. Skrällar under 5 % räknas inte, eftersom de oftast är överspelade.'}
           {kalla === 'experter' && 'De hästar som tipsen på nätet nämner mest. Spik är bäst, sedan drag och skräll.'}
           {kalla === 'analys' && 'Rekbankens egen vinstchans för varje häst. Störst chans blir A.'}
+          {kalla === 'forslag' && 'Automatiskt förslag: spikar med hög chans och positiv edge, garderingar med edge över 8 %.'}
           {kalla !== 'egen' && !extern[(kalla === 'varde' ? 'analys' : kalla) + spelId] && ' Hämtar …'}
           {kalla === 'experter' && extern[kalla + spelId] && !Object.keys(extern[kalla + spelId]).length && ' Inga tips hittades för den här omgången än.'}
         </p>
