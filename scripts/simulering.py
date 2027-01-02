@@ -34,18 +34,19 @@ def ladda():
     return df
 
 def ladda_modell():
-    path = Path('lib/modell_xgboost.pkl')
-    if not path.exists():
-        print("Ingen modell hittad")
-        return None
-    try:
-        import joblib
-        model = joblib.load(path)
-        print("Laddade XGBoost-modell")
-        return model
-    except Exception as e:
-        print(f"Kunde inte ladda modell: {e}")
-        return None
+    # Föredra LightGBM om den finns
+    for path, namn in [('lib/modell_lightgbm.pkl', 'LightGBM'), ('lib/modell_xgboost.pkl', 'XGBoost')]:
+        p = Path(path)
+        if p.exists():
+            try:
+                import joblib
+                model = joblib.load(p)
+                print(f"Laddade {namn}-modell")
+                return model
+            except Exception as e:
+                print(f"Kunde inte ladda {namn}: {e}")
+    print("Ingen modell hittad")
+    return None
 
 def berakna_alla_features(df):
     """Beräkna features för alla starter (samma logik som traning.py)."""
