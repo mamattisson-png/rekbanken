@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-Omträning av Rekbanken-modellen med nya features.
+Omträning av Rekbanken-modellen med alla features.
 
-Kräver:
-- pandas, numpy, xgboost, scikit-learn
-- Exporterad data från Supabase (trav_starter) som CSV eller direkt anslutning
+Features som beräknas:
+- form_viktad: viktad snittplacering (senaste väger mer)
+- bana_distans_snitt: snittplacering på bana + liknande distans
+- bana_distans_vinst: vinst% på bana + liknande distans
+- km_mot_median: km-tid jämfört med fältets median
+- kusk_bana_vinst: kuskens vinst% på banan (kräver förberäknad data eller beräknas här)
+- spar_bana_vinst: spårets vinst% på banan
 
 Användning:
-  1. Exportera data: SELECT * FROM trav_starter WHERE datum >= '2023-01-01' 
+  1. Exportera: SELECT * FROM trav_starter WHERE datum >= '2022-01-01'
   2. Spara som data/trav_starter.csv
   3. python scripts/traning.py
-
-Output: uppdaterad lib/modell.json med nya vikter
 """
 
 import json
@@ -19,58 +21,136 @@ import pandas as pd
 import numpy as np
 from pathlib import Path
 from datetime import datetime
-
-# Nya features som ska inkluderas
-NYA_FEATURES = [
-    'form_viktad',
-    'bana_distans_snitt', 
-    'bana_distans_vinst',
-    'km_mot_median',
-    'kusk_bana_vinst',
-    'spar_bana_vinst'
-]
+from collections import defaultdict
 
 def ladda_data(path='data/trav_starter.csv'):
-    """Ladda historisk data."""
     df = pd.read_csv(path)
     df['datum'] = pd.to_datetime(df['datum'])
-    return df.sort_values(['datum', 'race_id'])
+    df = df.sort_values(['datum', 'race_id', 'hast_kort']).reset_index(drop=True)
+    print(f"Laddade {len(df):,} rader, {df['datum'].min().date()} – {df['datum'].max().date()}")
+    return df
 
-def berakna_features(df):
-    """
-    Beräkna features för varje start.
-    Detta är en förenklad version – i produktion används uppgifter() från modell.js.
-    """
-    # Gruppera per häst för historik
-    df = df.sort_values(['hast_kort', 'datum'])
+def berakna_kusk_spar_stat(df, senaste_ar=2):
+    """Beräkna kusk×bana och spår×bana×startmetod statistik."""
+    grans = df['datum'].max() - pd.DateOffset(years=senaste_ar)
+    recent = df[df['datum'] >= grans].copy()
+    recent = recent[recent['plats'].notna() & (recent['plats'] < 9)]
     
-    # Form viktad (senaste 6, viktade)
-    def form_viktad(g):
-        vikter = np.array([1.0, 0.85, 0.7, 0.55, 0.4, 0.3])
-        platser = g['plats'].shift(1).values  # exkludera aktuell
-        result = []
-        for i in range(len(g)):
-            hist = platser[max(0, i-6):i]
-            hist = hist[~np.isnan(hist)]
-            hist = hist[hist < 9]
-            if len(hist) == 0:
-                result.append(np.nan)
-            else:
-                v = vikter[:len(hist)]
-                result.append(np.average(hist[-len(v):], weights=v[:len(hist)][::-1][:len(hist)]))
-        return result
+    # Kusk × bana
+    kusk = recent.groupby(['kusk_id', 'bana']).agg(
+        vinst_procent=('plats', lambda x: (x == 1).mean()),
+        antal=('plats', 'count')
+    ).reset_index()
+    kusk = kusk[kusk['antal'] >= 5]
+    kusk_dict = {(r.kusk_id, r.bana): r.vinst_procent for r in kusk.itertuples()}
     
-    df['form_viktad'] = df.groupby('hast_kort', group_keys=False).apply(
-        lambda g: pd.Series(form_viktad(g), index=g.index)
-    )
+    # Spår × bana × startmetod
+    spar = recent.groupby(['bana', 'startmetod', 'spar']).agg(
+        vinst_procent=('plats', lambda x: (x == 1).mean()),
+        antal=('plats', 'count')
+    ).reset_index()
+    spar = spar[spar['antal'] >= 20]
+    spar_dict = {(r.bana, r.startmetod, r.spar): r.vinst_procent for r in spar.itertuples()}
     
-    # Fler features kan läggas till här...
-    # bana_distans_snitt, kusk_bana_vinst etc. kräver mer logik
+    print(f"Kusk-stat: {len(kusk_dict):,} kombinationer")
+    print(f"Spår-stat: {len(spar_dict):,} kombinationer")
+    return kusk_dict, spar_dict
+
+def form_viktad(platser):
+    """Viktad snittplacering. Senaste väger mer."""
+    vikter = np.array([1.0, 0.85, 0.7, 0.55, 0.4, 0.3])
+    platser = [p for p in platser if pd.notna(p) and p < 9]
+    if not platser:
+        return np.nan
+    n = min(len(platser), len(vikter))
+    return np.average(platser[-n:], weights=vikter[:n][::-1][:n])
+
+def bana_distans_form(hist, bana, distans, tolerans=200):
+    """Snittplacering och vinst% på bana + liknande distans."""
+    if pd.isna(bana) or pd.isna(distans):
+        return np.nan, np.nan
+    relevanta = [h for h in hist if h.get('bana') == bana 
+                 and pd.notna(h.get('distans')) 
+                 and abs(h['distans'] - distans) <= tolerans
+                 and pd.notna(h.get('plats')) and h['plats'] < 9]
+    if len(relevanta) < 2:
+        return np.nan, np.nan
+    snitt = np.mean([h['plats'] for h in relevanta])
+    vinst = np.mean([h['plats'] == 1 for h in relevanta])
+    return snitt, vinst
+
+def berakna_features(df, kusk_dict, spar_dict):
+    """Beräkna alla features för varje start."""
+    print("Beräknar features...")
+    
+    # Bygg historik per häst
+    hist_per_hast = defaultdict(list)
+    features = []
+    
+    for idx, row in df.iterrows():
+        if idx % 50000 == 0:
+            print(f"  {idx:,} / {len(df):,}")
+        
+        hast = row['hast_kort']
+        hist = hist_per_hast[hast]
+        
+        # Form viktad
+        platser = [h['plats'] for h in hist[-6:]]
+        fv = form_viktad(platser)
+        
+        # Bana × distans
+        bd_snitt, bd_vinst = bana_distans_form(hist, row['bana'], row['distans'])
+        
+        # Kusk på banan
+        kusk_vinst = kusk_dict.get((row.get('kusk_id'), row['bana']), np.nan)
+        
+        # Spår på banan
+        spar_vinst = spar_dict.get((row['bana'], row['startmetod'], row['spar']), np.nan)
+        
+        features.append({
+            'form_viktad': fv,
+            'bana_distans_snitt': bd_snitt,
+            'bana_distans_vinst': bd_vinst,
+            'kusk_bana_vinst': kusk_vinst,
+            'spar_bana_vinst': spar_vinst
+        })
+        
+        # Lägg till aktuell start i historik (för nästa)
+        hist_per_hast[hast].append({
+            'plats': row['plats'],
+            'bana': row['bana'],
+            'distans': row['distans'],
+            'datum': row['datum']
+        })
+    
+    feat_df = pd.DataFrame(features)
+    return pd.concat([df.reset_index(drop=True), feat_df], axis=1)
+
+def berakna_km_mot_median(df):
+    """Beräkna km-tid jämfört med fältets median (per lopp)."""
+    print("Beräknar km_mot_median...")
+    
+    def km_sek(t):
+        if pd.isna(t):
+            return np.nan
+        try:
+            parts = str(t).replace(',', '.').split('.')
+            if len(parts) >= 2:
+                return float(parts[0]) * 60 + float(parts[1])
+        except:
+            pass
+        return np.nan
+    
+    df['km_sek'] = df['km_tid'].apply(km_sek)
+    
+    # Median per lopp
+    median_per_lopp = df.groupby('race_id')['km_sek'].transform('median')
+    df['km_mot_median'] = median_per_lopp - df['km_sek']
     
     return df
 
 def traning(df):
-    """Träna XGBoost och returnera vikter."""
+    """Träna XGBoost."""
     try:
         import xgboost as xgb
         from sklearn.model_selection import train_test_split
@@ -79,77 +159,82 @@ def traning(df):
         print("Installera: pip install xgboost scikit-learn")
         return None
     
-    # Features att använda (befintliga + nya)
     feature_cols = [
-        'log_odds_andel', 'streck', 'snitt_plac5', 'km_bast5_rel',
-        'barfota_idag', 'alder', 'form_viktad'
-        # Lägg till fler när de är beräknade
+        'form_viktad', 'bana_distans_snitt', 'bana_distans_vinst',
+        'km_mot_median', 'kusk_bana_vinst', 'spar_bana_vinst',
+        'alder', 'spar', 'distans'
     ]
-    
-    # Filtrera till kolumner som finns
     feature_cols = [c for c in feature_cols if c in df.columns]
     
-    df = df.dropna(subset=feature_cols + ['plats'])
+    df = df.dropna(subset=['plats'])
     df['vann'] = (df['plats'] == 1).astype(int)
+    
+    # Fyll NaN med median
+    for c in feature_cols:
+        df[c] = df[c].fillna(df[c].median())
     
     X = df[feature_cols]
     y = df['vann']
     
+    print(f"Tränar på {len(X):,} starter, {len(feature_cols)} features")
+    print(f"Vinst%: {y.mean()*100:.1f}%")
+    
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
     
     model = xgb.XGBClassifier(
-        n_estimators=200,
-        max_depth=5,
-        learning_rate=0.1,
-        scale_pos_weight=(y == 0).sum() / (y == 1).sum(),
-        use_label_encoder=False,
-        eval_metric='logloss'
+        n_estimators=300,
+        max_depth=6,
+        learning_rate=0.05,
+        scale_pos_weight=(y == 0).sum() / max((y == 1).sum(), 1),
+        eval_metric='logloss',
+        early_stopping_rounds=20
     )
-    model.fit(X_train, y_train)
+    model.fit(X_train, y_train, eval_set=[(X_test, y_test)], verbose=False)
     
-    # Utvärdera
     y_pred = model.predict_proba(X_test)[:, 1]
     auc = roc_auc_score(y_test, y_pred)
     brier = brier_score_loss(y_test, y_pred)
     
+    print(f"\n=== Resultat ===")
     print(f"AUC: {auc:.3f}")
     print(f"Brier: {brier:.4f}")
     
-    # Extrahera vikter (förenklat – XGBoost har inte linjära vikter)
-    # I praktiken sparas hela modellen, men här visar vi feature importance
-    importance = dict(zip(feature_cols, model.feature_importances_))
+    importance = sorted(zip(feature_cols, model.feature_importances_), key=lambda x: -x[1])
+    print("\nFeature importance:")
+    for f, imp in importance:
+        print(f"  {f}: {imp:.3f}")
     
     return {
         'tranad': datetime.now().strftime('%Y-%m-%d'),
         'auc': round(auc, 3),
         'brier': round(brier, 4),
-        'features': importance,
+        'starter': len(X),
+        'features': {f: round(float(imp), 4) for f, imp in importance},
         'modell': 'xgboost'
     }
 
 def spara(resultat, path='lib/modell_ny.json'):
-    """Spara resultat."""
-    Path(path).write_text(json.dumps(resultat, indent=2))
-    print(f"Sparade till {path}")
+    Path(path).parent.mkdir(exist_ok=True)
+    Path(path).write_text(json.dumps(resultat, indent=2, ensure_ascii=False))
+    print(f"\nSparade till {path}")
 
 if __name__ == '__main__':
-    print("=== Rekbanken omträning ===")
-    print()
-    print("Detta skript kräver exporterad data.")
-    print("Steg:")
-    print("1. Exportera från Supabase: SELECT * FROM trav_starter WHERE datum >= '2023-01-01'")
-    print("2. Spara som data/trav_starter.csv")
-    print("3. Kör: python scripts/traning.py")
-    print()
+    print("=== Rekbanken omträning ===\n")
     
     data_path = Path('data/trav_starter.csv')
-    if data_path.exists():
-        df = ladda_data(data_path)
-        print(f"Laddade {len(df)} rader")
-        df = berakna_features(df)
-        resultat = traning(df)
-        if resultat:
-            spara(resultat)
-    else:
-        print(f"Ingen data hittad på {data_path}")
-        print("Exportera data från Supabase först.")
+    if not data_path.exists():
+        print(f"Ingen data på {data_path}")
+        print("\nExportera från Supabase:")
+        print("  SELECT * FROM trav_starter WHERE datum >= '2022-01-01'")
+        print("Spara som data/trav_starter.csv")
+        exit(1)
+    
+    df = ladda_data(data_path)
+    kusk_dict, spar_dict = berakna_kusk_spar_stat(df)
+    df = berakna_features(df, kusk_dict, spar_dict)
+    df = berakna_km_mot_median(df)
+    
+    resultat = traning(df)
+    if resultat:
+        spara(resultat)
+        print("\nKlart!")
