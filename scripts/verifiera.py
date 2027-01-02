@@ -18,7 +18,7 @@ def verifiera():
     test = pd.read_csv(pred_path)
     test['datum'] = pd.to_datetime(test['datum'])
     
-    print(f"Testdata 2026: {len(test):,} rader")
+    print(f"Testdata 2026: {len(test):,} rader (alla startande med odds)")
     print(f"Period: {test['datum'].min().date()} – {test['datum'].max().date()}")
     
     # 1. Satsa 1 kr på ALLA hästar

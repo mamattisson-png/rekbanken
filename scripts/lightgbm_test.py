@@ -150,9 +150,10 @@ def traning_och_test(df):
         'alder', 'spar', 'distans'
     ]
     
-    # Filtrera till rader med resultat och odds
-    df = df[df['plats'].notna() & df['odds'].notna() & (df['odds'] > 1)].copy()
-    df['vann'] = (df['plats'] == 1).astype(int)
+    # Inkludera ALLA som startade (galopp, diskade, oplacerade)
+    # Bara filtrera bort de utan odds (strukna)
+    df = df[df['odds'].notna() & (df['odds'] > 1)].copy()
+    df['vann'] = (df['plats'] == 1).astype(int)  # NaN plats = inte vinnare
     
     # Strikt split
     train = df[(df['datum'] >= '2024-01-01') & (df['datum'] < '2026-01-01')].copy()
