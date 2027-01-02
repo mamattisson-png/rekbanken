@@ -151,7 +151,7 @@ export default function Shell({ children }) {
                 <Link href="/uppfoljning" className="hm-bara-mobil" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Analys</Link>
                 <Link href="/varde" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 17l4-4 3 3 7-7"/><path d="M15 9h4v4"/></svg>Värdespel</Link>
                 <Link href="/importera" role="menuitem"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>Importera rekar</Link>
-                <Link href="/resultat#travdatabasen" role="menuitem"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6M4.5 11.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg>Travdatabasen</Link>
+
                 <Link href="/installningar" role="menuitem"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>Inställningar</Link>
                 <button type="button" role="menuitem" onClick={() => { setKonto(false); if (arMobil()) window.location.href = swishLank(); else setKaffe(true); }}><svg viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M11 3.5v2.5"/></svg>Stötta projektet</button>
                 <hr />
