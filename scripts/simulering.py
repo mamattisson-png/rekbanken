@@ -19,6 +19,18 @@ def ladda():
     df['datum'] = pd.to_datetime(df['datum'])
     df = df.sort_values(['datum', 'race_id']).reset_index(drop=True)
     print(f"Laddade {len(df):,} rader")
+    
+    # Ladda spelform om den finns
+    spelform_path = Path('data/spelform.json')
+    if spelform_path.exists():
+        import json
+        spelform = json.loads(spelform_path.read_text())
+        df['spelform'] = df['race_id'].map(spelform)
+        print(f"Kopplade spelform till {df['spelform'].notna().sum():,} rader")
+    else:
+        df['spelform'] = None
+        print("Ingen spelform-data (kör hamta_spelform.py)")
+    
     return df
 
 def ladda_modell():
@@ -227,7 +239,10 @@ def simulera(df, model):
         for l in lopp_lista:
             rader *= len(l['valda'])
         
-        spelform = identifiera_spelform(len(lopp_lista))
+        # Använd riktig spelform om den finns
+        spelform = lopp_lista[0].get('spelform') if lopp_lista else None
+        if not spelform:
+            spelform = identifiera_spelform(len(lopp_lista))
         resultat.append({
             'datum': datum.strftime('%Y-%m-%d'),
             'spelform': spelform,
@@ -239,6 +254,29 @@ def simulera(df, model):
         })
     
     return resultat
+
+def hamta_utdelning(datum, spelform):
+    """Hämta utdelning från ATG för ett datum och spelform."""
+    try:
+        import requests
+        r = requests.get(f'https://www.atg.se/services/racinginfo/v1/api/calendar/day/{datum}', timeout=5)
+        if r.status_code != 200:
+            return None
+        data = r.json()
+        for typ, games in data.get('games', {}).items():
+            if typ.upper() == spelform:
+                for g in games or []:
+                    game_id = g.get('id')
+                    if game_id:
+                        gr = requests.get(f'https://www.atg.se/services/racinginfo/v1/api/games/{game_id}', timeout=5)
+                        if gr.status_code == 200:
+                            gd = gr.json()
+                            payouts = gd.get('pools', {}).get(spelform, {}).get('result', {}).get('payouts', {})
+                            if payouts:
+                                return {k: v/100 for k, v in payouts.items()}  # öre till kr
+        return None
+    except:
+        return None
 
 def berakna_edge_stats(df, model):
     """Beräkna hur ofta edge-hästar vinner vs favoriter."""
