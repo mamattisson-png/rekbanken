@@ -240,6 +240,57 @@ def simulera(df, model):
     
     return resultat
 
+def berakna_edge_stats(df, model):
+    """Beräkna hur ofta edge-hästar vinner vs favoriter."""
+    print("Beräknar edge-statistik...")
+    
+    feature_cols = ['form_viktad', 'bana_distans_snitt', 'bana_distans_vinst',
+                    'km_mot_median', 'kusk_bana_vinst', 'spar_bana_vinst',
+                    'galopp_risk', 'klass_diff', 'dagar_sedan_log', 'form_trend',
+                    'alder', 'spar', 'distans']
+    
+    edge_vinster = 0
+    edge_totalt = 0
+    fav_vinster = 0
+    fav_totalt = 0
+    
+    for race_id, lopp in df.groupby('race_id'):
+        if len(lopp) < 3 or lopp['plats'].isna().all():
+            continue
+        
+        X = lopp[feature_cols].copy()
+        for c in feature_cols:
+            X[c] = X[c].fillna(X[c].median() if X[c].notna().any() else 0)
+        
+        try:
+            probs = model.predict_proba(X)[:, 1]
+            probs = probs / probs.sum()
+        except:
+            continue
+        
+        for i, (_, h) in enumerate(lopp.iterrows()):
+            odds = h.get('odds', 10)
+            if pd.isna(odds) or odds <= 1:
+                continue
+            edge = probs[i] * odds - 1
+            vann = h.get('plats') == 1
+            
+            if edge > 0.1:
+                edge_totalt += 1
+                if vann:
+                    edge_vinster += 1
+            if odds < 4:  # favorit
+                fav_totalt += 1
+                if vann:
+                    fav_vinster += 1
+    
+    return {
+        'edge_traff': round(edge_vinster / edge_totalt * 100, 1) if edge_totalt else 0,
+        'edge_antal': edge_totalt,
+        'favorit_traff': round(fav_vinster / fav_totalt * 100, 1) if fav_totalt else 0,
+        'favorit_antal': fav_totalt
+    }
+
 def sammanfatta(resultat):
     if not resultat:
         return {'omgangar': 0, 'per_budget': {}, 'per_omgang': []}
@@ -278,8 +329,15 @@ if __name__ == '__main__':
         exit(1)
     
     df = berakna_alla_features(df)
+    edge_stats = berakna_edge_stats(df, model)
     resultat = simulera(df, model)
     sammanfattning = sammanfatta(resultat)
+    sammanfattning['edge'] = edge_stats
+    
+    print(f"\n=== Edge vs Favorit ===")
+    e = sammanfattning.get('edge', {})
+    print(f"Edge-hästar: {e.get('edge_traff', 0)}% träff ({e.get('edge_antal', 0)} st)")
+    print(f"Favoriter: {e.get('favorit_traff', 0)}% träff ({e.get('favorit_antal', 0)} st)")
     
     print(f"\n=== Resultat ===")
     print(f"Omgångar: {sammanfattning['omgangar']}")
