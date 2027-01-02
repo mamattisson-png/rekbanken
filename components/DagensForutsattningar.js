@@ -261,8 +261,6 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
                 <div className="hk2-skala-t"><span>liten chans</span><span>stor chans</span></div>
                 {b.chans != null ? (
                   <div className="hk2-varde">Vinstchans enligt analysen: <b>{Math.round(b.chans * 100)} %</b>.{b.odds > 1 && <> Oddset {oddsText(b.odds)} motsvarar {Math.round(100 / b.odds)} %.</>} {b.vardespel ? <>Analysen tror mer på hästen än spelarna: <b>värdespel</b>.{b.tidigt && <> Oddset är tidigt och brukar ändras mycket fram till start, så kolla igen närmare loppet.</>}</> : ''}
-                  {b.edge != null && b.edge > 0.10 && <div style={{ marginTop: 4, color: b.edge > 0.25 ? '#0a7' : '#080' }}>Edge: <b>{b.edge > 0 ? '+' : ''}{Math.round(b.edge * 100)} %</b></div>}
-                  {b.kelly != null && b.kelly > 0 && <div style={{ color: '#555' }}>Föreslagen insats (halv Kelly): <b>{Math.round(b.kelly * 1000) / 10} %</b> av bankrullen</div>}
                   </div>
                 ) : b.spelprocent != null && (
                   <div className="hk2-varde">Spelarna: <b>{String(Math.round(b.spelprocent * 10) / 10).replace('.', ',')} %</b> på {b.spel}{b.odds ? ` och odds ${oddsText(b.odds)}` : ''}.</div>
