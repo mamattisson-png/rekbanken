@@ -38,10 +38,10 @@ export default function Verktyg() {
             <div>
               <div className="muted" style={{ fontSize: 13 }}>Edge-hästar</div>
               <div style={{ fontSize: 28, fontWeight: 600 }}>{data.edge.edge_traff}%</div>
-              <div className="muted">{data.edge.edge_antal} hästar med edge > 10%</div>
+              <div className="muted">{data.edge.edge_antal} hästar med edge över 10 %</div>
             </div>
             <div>
-              <div className="muted" style={{ fontSize: 13 }}>Favoriter (odds < 4)</div>
+              <div className="muted" style={{ fontSize: 13 }}>Favoriter (odds under 4)</div>
               <div style={{ fontSize: 28, fontWeight: 600 }}>{data.edge.favorit_traff}%</div>
               <div className="muted">{data.edge.favorit_antal} favoriter</div>
             </div>
