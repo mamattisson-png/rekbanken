@@ -126,31 +126,38 @@ def simulera(df, model):
             rader *= len(l['valda'])
         kostnad = min(rader * RADPRIS, BUDGET)
         
-        # Kolla om systemet vann
-        vann = all(
-            any(h['plats'] == 1 for h in l['valda'] if pd.notna(h['plats']))
-            for l in lopp_lista
+        # Räkna vunna lopp
+        vunna_lopp = sum(
+            1 for l in lopp_lista
+            if any(h['plats'] == 1 for h in l['valda'] if pd.notna(h['plats']))
         )
+        vann = vunna_lopp == len(lopp_lista)  # alla lopp
+        delvis = vunna_lopp > 0
         
         resultat.append({
             'datum': datum.strftime('%Y-%m-%d'),
             'lopp': len(lopp_lista),
+            'vunna': vunna_lopp,
             'rader': rader,
             'kostnad': round(kostnad, 2),
-            'vann': vann
+            'vann': vann,
+            'delvis': delvis
         })
     
     return resultat
 
 def sammanfatta(resultat):
     if not resultat:
-        return {'omgangar': 0, 'vinster': 0, 'traffprocent': 0, 'total_kostnad': 0, 'per_omgang': []}
+        return {'omgangar': 0, 'vinster': 0, 'delvisa': 0, 'traffprocent': 0, 'total_kostnad': 0, 'per_omgang': []}
     total_kostnad = sum(r['kostnad'] for r in resultat)
     vinster = sum(1 for r in resultat if r['vann'])
+    delvisa = sum(1 for r in resultat if r.get('delvis'))
     return {
         'omgangar': len(resultat),
         'vinster': vinster,
+        'delvisa': delvisa,
         'traffprocent': round(vinster / len(resultat) * 100, 1),
+        'delvis_procent': round(delvisa / len(resultat) * 100, 1),
         'total_kostnad': round(total_kostnad, 2),
         'budget': BUDGET,
         'per_omgang': resultat
