@@ -184,7 +184,7 @@ def simulera(df, model):
                 if pd.isna(odds) or odds <= 1:
                     odds = 10
                 hastar.append({
-                    'nr': int(h.get('spar', i+1)),
+                    'nr': int(h.get('spar', i+1)) if pd.notna(h.get('spar')) else i+1,
                     'odds': float(odds),
                     'chans': float(probs[i]),
                     'edge': float(probs[i] * odds - 1),
