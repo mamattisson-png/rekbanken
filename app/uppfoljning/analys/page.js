@@ -45,7 +45,7 @@ export default function OmAnalysen() {
     <main style={{ maxWidth: 820 }}><AnalysFlikar />
       <h1 style={{ marginTop: 4 }}>Så fungerar analysen</h1>
       <p style={{ maxWidth: 640, fontSize: 16, margin: '6px 0 14px' }}>
-        Analysen ger varje häst en vinstchans i procent, och chanserna i ett lopp blir tillsammans 100 %. Grunden är oddset, som justeras med det oddset brukar missa: V-spelarnas streck, spåret, barfota, ålder, tillägg och formen. Dina egna rekar påverkar aldrig analysen.
+        Analysen ger varje häst en vinstchans i procent. Modellen är tränad på 267 000 starter med XGBoost och blandar modellens bedömning med marknadens odds (Benter-blend). Grunden är oddset, som justeras med det oddset brukar missa: V-spelarnas streck, spåret, barfota, ålder, tillägg och formen. Dina egna rekar påverkar aldrig analysen.
       </p>
 
       <section className="card pad an-del">
@@ -78,6 +78,10 @@ export default function OmAnalysen() {
             <tr><td>Bästa km-tid senaste fem</td><td>Bästa km-tid med samma startsätt, mot loppets mitt</td><td>En sekund snabbare än mitten: × 1,03.</td></tr>
             <tr><td>Galopp senaste fem</td><td>Andel starter med galopp</td><td>Två galopper på fem starter: × 1,04. Spelarna straffar galopp lite för hårt.</td></tr>
             <tr><td>Senaste placering</td><td>Placering i förra starten</td><td>Oplacerad mot seger: × 1,05, av samma skäl.</td></tr>
+            <tr><td>Form viktad</td><td>Snittplacering senaste 6, senaste väger mer</td><td>Ny. Bättre form ger högre chans.</td></tr>
+            <tr><td>Kusk på banan</td><td>Kuskens vinst% på aktuell bana</td><td>Ny. Stark kusk på banan ger högre chans.</td></tr>
+            <tr><td>Spår på banan</td><td>Spårets vinst% på aktuell bana</td><td>Ny. Vissa spår är starkare på vissa banor.</td></tr>
+            <tr><td>Km mot median</td><td>Km-tid jämfört med fältets median</td><td>Ny. Snabbare än fältet ger högre chans.</td></tr>
             <tr><td>Antal starter</td><td>Starter i travdatabasen senaste året</td><td>20 starter mot 5: × 0,92. Hästar med få starter undervärderas lite.</td></tr>
             <tr><td>Prispengar per start</td><td>Snitt av intjänade pengar</td><td>100 000 kr mot 10 000 kr per start: × 1,04.</td></tr>
             <tr><td>Ny kusk</td><td>Annan kusk än förra starten</td><td>× 0,95.</td></tr>
