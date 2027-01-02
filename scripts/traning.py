@@ -229,9 +229,37 @@ def traning(df):
     auc = roc_auc_score(y_test, y_pred)
     brier = brier_score_loss(y_test, y_pred)
     
-    print(f"\n=== Resultat ===")
+    print(f"\n=== XGBoost Resultat ===")
     print(f"AUC: {auc:.3f}")
     print(f"Brier: {brier:.4f}")
+    
+    # Testa LightGBM
+    try:
+        import lightgbm as lgb
+        print("\nTränar LightGBM...")
+        lgb_model = lgb.LGBMClassifier(
+            n_estimators=300,
+            max_depth=6,
+            learning_rate=0.05,
+            scale_pos_weight=(y == 0).sum() / max((y == 1).sum(), 1),
+            verbose=-1
+        )
+        lgb_model.fit(X_train, y_train, eval_set=[(X_test, y_test)])
+        lgb_pred = lgb_model.predict_proba(X_test)[:, 1]
+        lgb_auc = roc_auc_score(y_test, lgb_pred)
+        lgb_brier = brier_score_loss(y_test, lgb_pred)
+        print(f"=== LightGBM Resultat ===")
+        print(f"AUC: {lgb_auc:.3f}")
+        print(f"Brier: {lgb_brier:.4f}")
+        
+        if lgb_auc > auc:
+            print("LightGBM är bättre – sparar den istället")
+            import joblib
+            joblib.dump(lgb_model, 'lib/modell_lightgbm.pkl')
+    except ImportError:
+        print("LightGBM inte installerat (pip install lightgbm)")
+    except Exception as e:
+        print(f"LightGBM fel: {e}")
     
     importance = sorted(zip(feature_cols, model.feature_importances_), key=lambda x: -x[1])
     print("\nFeature importance:")

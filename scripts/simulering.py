@@ -249,7 +249,7 @@ def simulera(df, model):
             'lopp': len(lopp_lista),
             'ratt': ratt,
             'rader': rader,
-            'kostnad': round(min(rader * RADPRIS, BUDGET), 2),
+            'kostnad': round(min(rader * RADPRIS, budget), 2),
             'vann': ratt == len(lopp_lista)
         })
     
