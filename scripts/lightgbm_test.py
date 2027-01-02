@@ -226,6 +226,12 @@ def traning_och_test(df):
         print("\n=== 3. Inga value bets ===")
         vinst_pct = tillbaka = None
     
+    # Spara testdata med prediktioner för verifiering
+    test[['datum', 'bana', 'race_id', 'hast_kort', 'odds', 'plats', 'vann', 'modell_p_norm', 'odds_p_norm']].to_csv(
+        'data/test_2026_pred.csv', index=False
+    )
+    print("Sparade prediktioner till data/test_2026_pred.csv")
+    
     return {
         'tranad': datetime.now().strftime('%Y-%m-%d'),
         'train_period': '2024-01-01 till 2025-12-31',
