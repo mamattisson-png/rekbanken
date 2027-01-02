@@ -5,8 +5,9 @@ import { useSvep } from '@/lib/useSvep';
 
 // Flikarna under Analys: Uppföljning, analysen och statistiken samlade på ett ställe
 const FLIKAR = [
-  { href: '/uppfoljning', titel: 'Dina rekar' },
-  { href: '/uppfoljning/analys', titel: 'Analysen' },
+  { href: '/uppfoljning', titel: 'Mina system' },
+  { href: '/uppfoljning/verktyg', titel: 'Verktyget' },
+  { href: '/uppfoljning/analys', titel: 'Bedömningen' },
   { href: '/statistik', titel: 'Statistik' },
 ];
 
