@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
 import Tillbaka from '@/components/Tillbaka';
 import { exporteraTestdata, testaNyaLopp } from '@/lib/analysTest';
 import AnalysFlikar from '@/components/AnalysFlikar';
@@ -10,6 +11,9 @@ const datumText = (d) => new Date(d + 'T12:00:00').toLocaleDateString('sv-SE', {
 
 // Så fungerar analysen: hur modellen är tränad, hur bra den var i testet, och nedladdning av data för att träna om den
 export default function OmAnalysen() {
+  // Testa och träna om är verktyg för Mattias, inte för andra användare
+  const [agare, setAgare] = useState(false);
+  useEffect(() => { supabase.auth.getSession().then(({ data }) => setAgare(/^ma\.mattisson(\+[^@]*)?@gmail\.com$/i.test(data?.session?.user?.email || ''))).catch(() => {}); }, []);
   const [dagar, setDagar] = useState(365);
   const [steg, setSteg] = useState('');
   const [kor, setKor] = useState(false);
@@ -171,6 +175,7 @@ export default function OmAnalysen() {
         </ul>
       </section>
 
+      {agare && <>
       <section className="card pad" style={{ marginTop: 16 }}>
         <div className="hk2-kh"><h3>Testa på nya lopp</h3>{test?.lopp > 0 && <span>{test.lopp.toLocaleString('sv-SE')} lopp, {datumText(test.fran)} – {datumText(test.till)}</span>}</div>
         <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>Kör analysen på alla lopp i travdatabasen som körts efter att den tränades. Den har aldrig sett de loppen, så det visar hur bra den är på riktigt.</p>
@@ -204,6 +209,7 @@ export default function OmAnalysen() {
         {fel && <div style={{ color: '#8b1d1d', fontSize: 14, marginTop: 8 }}>{fel}</div>}
         {klart && <div style={{ color: '#14532d', fontSize: 14, marginTop: 8 }}>{klart}</div>}
       </section>
+      </>}
     </main>
   );
 }
