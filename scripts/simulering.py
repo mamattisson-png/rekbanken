@@ -11,7 +11,7 @@ import numpy as np
 from pathlib import Path
 from collections import defaultdict
 
-BUDGET = 100
+BUDGETAR = [100, 200, 500, 1000]
 RADPRIS = 0.6
 
 def ladda():
@@ -242,32 +242,29 @@ def simulera(df, model):
 
 def sammanfatta(resultat):
     if not resultat:
-        return {'omgangar': 0, 'vinster': 0, 'per_spelform': {}, 'per_omgang': []}
+        return {'omgangar': 0, 'per_budget': {}, 'per_omgang': []}
     
-    # Gruppera per spelform
-    per_form = {}
+    # Summera per budget
+    per_budget = {b: {'total_kostnad': 0, 'total_ratt': 0, 'total_lopp': 0, 'omgangar': 0} for b in BUDGETAR}
+    
     for r in resultat:
-        form = r.get('spelform', 'okänd')
-        if form not in per_form:
-            per_form[form] = {'antal': 0, 'vinster': 0, 'total_ratt': 0, 'total_lopp': 0}
-        per_form[form]['antal'] += 1
-        per_form[form]['vinster'] += 1 if r['vann'] else 0
-        per_form[form]['total_ratt'] += r['ratt']
-        per_form[form]['total_lopp'] += r['lopp']
+        for budget, data in r.get('budget', {}).items():
+            budget = int(budget)
+            if budget in per_budget:
+                per_budget[budget]['total_kostnad'] += data['kostnad']
+                per_budget[budget]['total_ratt'] += data['ratt']
+                per_budget[budget]['total_lopp'] += r['lopp']
+                per_budget[budget]['omgangar'] += 1
     
-    # Beräkna procent
-    for form, d in per_form.items():
-        d['traffprocent'] = round(d['vinster'] / d['antal'] * 100, 1) if d['antal'] else 0
-        d['lopp_traff'] = round(d['total_ratt'] / d['total_lopp'] * 100, 1) if d['total_lopp'] else 0
+    # Beräkna snitt
+    for b, d in per_budget.items():
+        d['snitt_ratt'] = round(d['total_ratt'] / d['omgangar'], 1) if d['omgangar'] else 0
+        d['total_kostnad'] = round(d['total_kostnad'], 0)
     
-    vinster = sum(1 for r in resultat if r['vann'])
     return {
         'omgangar': len(resultat),
-        'vinster': vinster,
-        'traffprocent': round(vinster / len(resultat) * 100, 1),
-        'per_spelform': per_form,
-        'budget': BUDGET,
-        'per_omgang': resultat
+        'per_budget': per_budget,
+        'per_omgang': resultat[-100:]  # senaste 100
     }
 
 if __name__ == '__main__':
@@ -285,10 +282,10 @@ if __name__ == '__main__':
     sammanfattning = sammanfatta(resultat)
     
     print(f"\n=== Resultat ===")
-    print(f"Totalt: {sammanfattning['omgangar']} omgångar, {sammanfattning['vinster']} vinster ({sammanfattning['traffprocent']}%)")
-    print(f"\nPer spelform:")
-    for form, d in sorted(sammanfattning['per_spelform'].items()):
-        print(f"  {form}: {d['antal']} st, {d['vinster']} vinster ({d['traffprocent']}%), lopp-träff {d['lopp_traff']}%")
+    print(f"Omgångar: {sammanfattning['omgangar']}")
+    print(f"\nPer budget:")
+    for b, d in sorted(sammanfattning['per_budget'].items()):
+        print(f"  {b} kr: snitt {d['snitt_ratt']} rätt, totalt insatst {d['total_kostnad']:.0f} kr")
     
     Path('data').mkdir(exist_ok=True)
     Path('data/simulering.json').write_text(json.dumps(sammanfattning, indent=2))
