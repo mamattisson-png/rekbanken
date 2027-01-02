@@ -49,6 +49,40 @@ export async function GET(req) {
   }
   if (logg.length) { const { data: n, error } = await db.rpc('cron_odds_spara', { p_nyckel: hemlig, p_rader: logg }); if (error) ut.fel.push('oddslogg: ' + error.message); else ut.oddslogg = n; }
 
+  // Facit för analysen: i V-spelen sparas varje avdelnings chans, odds och V-procent cirka 5 minuter före start,
+  // och vinnare och utdelning när omgången är avgjord (supabase/motorn.sql). Läses av Analys → Facit.
+  try {
+    const V_SPEL = ['V86', 'V85', 'V75', 'GS75', 'V65', 'V64', 'V5', 'V4'];
+    const vspel = spelen.filter((s) => V_SPEL.includes(s.typ) && (s.lopp || []).every((l) => l.land === 'SE'));
+    const nara = [];
+    for (const spel of vspel) for (const l of spel.lopp) { const k = l.start ? kvarMin(l.start) : null; if (k != null && k <= 7 && k > 0) nara.push({ spel, l }); }
+    if (nara.length) {
+      const kortM = [...new Set(nara.flatMap(({ l }) => l.hastar.filter((h) => !h.struken).map((h) => horseKey(h.name))))];
+      const franM = new Date(nu - 400 * 864e5).toISOString().slice(0, 10);
+      const st = new Map();
+      for (let i = 0; i < kortM.length; i += 150) {
+        const { data } = await db.rpc('cron_starter', { p_nyckel: hemlig, p_kort: kortM.slice(i, i + 150), p_fran: franM });
+        for (const r of data || []) { if (!st.has(r.hast_kort)) st.set(r.hast_kort, []); st.get(r.hast_kort).push(r); }
+      }
+      for (const { spel, l } of nara) {
+        const kvar = l.hastar.filter((h) => !h.struken);
+        const ch = chanserILoppet(kvar.map((h) => ({ hist: (st.get(horseKey(h.name)) || []).filter((x) => x.datum < datum).sort((a, b) => String(b.datum).localeCompare(String(a.datum))), idag: idagFor(spel, l, h, datum), odds: h.odds })));
+        if (!ch) continue;
+        const data = { nr: kvar.map((h) => h.nr), chans: ch.map((c) => Math.round(c.chans * 10000) / 10000), odds: kvar.map((h) => Number(h.odds) || null), vp: kvar.map((h) => (h.spelprocent != null ? Number(h.spelprocent) : null)) };
+        const { error } = await db.rpc('cron_motor_avd', { p_nyckel: hemlig, p_game: spel.id, p_spel: spel.typ, p_datum: datum, p_bana: l.bana, p_avd: l.avd, p_data: data });
+        if (error) { ut.fel.push('motor: ' + error.message); break; }
+        ut.motor = (ut.motor || 0) + 1;
+      }
+    }
+    for (const spel of vspel) {
+      if (!spel.utdelning || !spel.lopp.length) continue;
+      const vinnare = {};
+      for (const l of spel.lopp) { const v = l.hastar.find((h) => String(h.resultat) === '1'); if (v) vinnare[l.avd] = v.nr; }
+      if (Object.keys(vinnare).length !== spel.lopp.length) continue;
+      await db.rpc('cron_motor_klar', { p_nyckel: hemlig, p_game: spel.id, p_vinnare: vinnare, p_utdelning: spel.utdelning });
+    }
+  } catch (e) { ut.fel.push('motor: ' + e.message); }
+
   // Värm upp tipsen för idag och i morgon i Vercels cache, så att Experter laddar direkt för användarna
   try {
     const bas = new URL(req.url).origin;
