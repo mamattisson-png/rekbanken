@@ -54,7 +54,7 @@
     },
     {
       "path": "/api/cron/statistik",
-      "schedule": "0 3 * * *"
+      "schedule": "0 * * * *"
     }
   ]
 }
