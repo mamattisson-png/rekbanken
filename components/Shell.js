@@ -131,7 +131,7 @@ export default function Shell({ children }) {
           <Link href={omgangUrl} className={path === '/' || path === '/ny' ? 'on' : ''} onClick={() => { if (path === '/' && omgangUrl === '/') window.dispatchEvent(new Event('omgang-idag')); }}>Omgång</Link>
           <Link href="/tips" className={on('/tips')}>Tips</Link>
           <span className="hm-sep" aria-hidden="true" />
-          <Link href="/resultat" className={on('/resultat')}>Resultat</Link>
+          <Link href="/uppfoljning" className={on('/uppfoljning')}>Analys</Link>
           <Link href="/uppfoljning" className={arAnalys ? 'on' : ''}>Analys</Link>
         </nav>
         <div className="hm-hoger">
@@ -148,7 +148,7 @@ export default function Shell({ children }) {
             {konto && (
               <div className="hm-drop" role="menu">
                 <div className="hm-vem"><b>{namn}</b><span>Inloggad</span></div>
-                <Link href="/resultat" className="hm-bara-mobil" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Resultat</Link>
+                <Link href="/uppfoljning" className="hm-bara-mobil" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>Analys</Link>
                 <Link href="/varde" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 17l4-4 3 3 7-7"/><path d="M15 9h4v4"/></svg>Värdespel</Link>
                 <Link href="/importera" role="menuitem"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>Importera rekar</Link>
                 <Link href="/resultat#travdatabasen" role="menuitem"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6M4.5 11.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg>Travdatabasen</Link>
