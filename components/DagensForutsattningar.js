@@ -261,6 +261,15 @@ export default function DagensForutsattningar({ starter, nasta, jamfor, mitten, 
                 <div className="hk2-skala-t"><span>liten chans</span><span>stor chans</span></div>
                 {b.chans != null ? (
                   <div className="hk2-varde">Vinstchans enligt analysen: <b>{Math.round(b.chans * 100)} %</b>.{b.odds > 1 && <> Oddset {oddsText(b.odds)} motsvarar {Math.round(100 / b.odds)} %.</>} {b.vardespel ? <>Analysen tror mer på hästen än spelarna: <b>värdespel</b>.{b.tidigt && <> Oddset är tidigt och brukar ändras mycket fram till start, så kolla igen närmare loppet.</>}</> : ''}
+                  {(() => {
+                    // Jämför chansen med V-procenten: den styr utdelningen i V-spelen
+                    const v = Number(idag.spelprocent); const c = b.chans * 100;
+                    if (!v || c < 5) return null;
+                    const pct = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+                    if (c >= 1.5 * v) return <div style={{ marginTop: 6 }}>I {idag.spel} spelas hästen på {pct(v)} %, klart lägre än analysens {Math.round(c)} %. Vinner den blir utdelningen högre än chansen motiverar.</div>;
+                    if (v >= 1.5 * c) return <div style={{ marginTop: 6 }}>I {idag.spel} spelas hästen på {pct(v)} %, klart mer än analysens {Math.round(c)} %. Den ger lite tillbaka i systemet.</div>;
+                    return null;
+                  })()}
                   </div>
                 ) : b.spelprocent != null && (
                   <div className="hk2-varde">Spelarna: <b>{String(Math.round(b.spelprocent * 10) / 10).replace('.', ',')} %</b> på {b.spel}{b.odds ? ` och odds ${oddsText(b.odds)}` : ''}.</div>

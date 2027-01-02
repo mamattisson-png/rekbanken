@@ -16,7 +16,6 @@ import { reducera, slaIhop, skrallKorr } from '../../lib/reducera';
 import { experterFor } from '@/lib/experter';
 import { sparaSpelat } from '@/lib/spelade';
 import { bedomOmgang } from '@/lib/bedomningLogg';
-import { systemForslag } from '@/lib/modell';
 // Radpris per spelform. V4 bekräftad mot ATG:s filinlämning 2026-12-31 (50 rader = 100 kr). ATG:s egen kostnad vid uppladdningen gäller alltid.
 // Bekräftat mot ATG:s tabell "ATG minimum stakes and takeout rates" (lägsta insats per rad).
 // Högst antal system (kuponger) per spelare och omgång enligt spelreglerna kap. 1 § 25.
@@ -181,21 +180,7 @@ export default function System() {
         return [...vard.map((x, i) => ({ ...x, g: i === 0 ? 'A' : 'B' })), ...(sak ? [{ ...sak, g: 'C' }] : [])]
           .map((x, i) => ({ h: x.h, g: x.g, r: i + 1, p: Math.round(x.min), vp: x.vp, op: x.op, kvot: x.kvot }));
       };
-      const forslag = () => {
-        const bed = extern['analys' + spelId] || {};
-        const lista = l.hastar.filter(h => !h.struken).map(h => {
-          const b = bed[l.avd + ':' + h.nr] || {};
-          return { nr: h.nr, chans: b.chans, edge: b.edge, h };
-        });
-        const f = systemForslag([lista])[0];
-        const res = [];
-        if (f.spik) res.push({ h: l.hastar.find(h => h.nr === f.spik), g: 'A', r: 1, p: 40 });
-        f.garderingar.forEach((nr, i) => {
-          res.push({ h: l.hastar.find(h => h.nr === nr), g: 'B', r: i + 2, p: 20 });
-        });
-        return res.filter(x => x.h);
-      };
-      const o = kalla === 'forslag' ? forslag() : kalla === 'varde' ? varde() : kalla === 'egen' 
+      const o = kalla === 'varde' ? varde() : kalla === 'egen' 
         ? rankOrdning(l, st, rank).filter((x) => !x.h.struken).map((x) => ({ ...x, p: procent[l.avd + ':' + x.h.nr] || 0 }))
         : kalla === 'experter'
           ? (ext?.[l.avd]?.rank?.length ? grupper(l, ext[l.avd].rank.map((r) => ({ nr: r.nr, v: r.poang })))
@@ -252,14 +237,26 @@ export default function System() {
     // Rekbanken lägger till den häst som ökar systemets chans mest per krona, tills budgeten är slut.
     // Bakåttest på 650 V75, V86 och V64 2022–2023: nästan dubbelt så många system med alla rätt som det gamla urvalet.
     if (lage === 'budget') {
-      const vikt = (x) => Math.max(0.1, (kalla === 'egen' && x.p) ? x.p : x.ch != null ? x.ch * 100 : Number(x.h.spelprocent) || 0);
+      // Med Värde lutar valet mot hästar som V-spelarna undervärderar, och hästar som spelas mycket mer än chansen väljs inte.
+      // Vikt = chans × (chans / V-procent)^0,35. Bakåttest 1 485 omgångar 2019–2023: mer tillbaka per krona än ren chans vid 100–200 och 1 500 rader.
+      const anaB = extern['analys' + spelId] || {};
+      const chansP = (a, x) => (x.p && (kalla === 'egen' || (kalla === 'varde' && x.egen))) ? x.p : anaB[a.l.avd + ':' + x.h.nr]?.chans != null ? anaB[a.l.avd + ':' + x.h.nr].chans * 100 : null;
+      const vikt = (x) => Math.max(0.1, x.vk ?? ((kalla === 'egen' && x.p) ? x.p : x.ch != null ? x.ch * 100 : Number(x.h.spelprocent) || 0));
       const legs = avd.map((a) => {
         const fast = antalSpik != null && antalSpik > 0 ? spikar.get(a.l.avd) : null;
-        const kand = a.o.filter((x) => manuellt[a.l.avd + ':' + x.h.nr] !== false).sort((p, q) => vikt(q) - vikt(p));
+        let bas = a.o;
+        if (kalla === 'varde') {
+          bas = a.alla.map((x) => {
+            const c = chansP(a, x); const v = Number(x.h.spelprocent) || null;
+            if (c == null || !v) return { ...x, vk: c ?? v ?? 0 };
+            return { ...x, vk: c * Math.pow(skrallKorr(c) / v, 0.35), over: v > 1.5 * c };
+          }).filter((x) => !x.over);
+        }
+        const kand = bas.filter((x) => manuellt[a.l.avd + ':' + x.h.nr] !== false).sort((p, q) => vikt(q) - vikt(p));
         const valda = new Set(a.alla.filter((x) => manuellt[a.l.avd + ':' + x.h.nr]).map((x) => x.h.nr));
         if (fast != null) valda.add(fast);
         else if (!valda.size && kand[0]) { valda.add(kand[0].h.nr); if (antalSpik === 0 && kand[1]) valda.add(kand[1].h.nr); }
-        const summa = () => a.alla.filter((x) => valda.has(x.h.nr)).reduce((t, x) => t + vikt(x), 0);
+        const summa = () => (kalla === 'varde' ? bas : a.alla).filter((x) => valda.has(x.h.nr)).reduce((t, x) => t + vikt(x), 0);
         return { a, kand, valda, fast, summa };
       });
       let rader = legs.reduce((t, g) => t * Math.max(1, g.valda.size), 1);
@@ -296,7 +293,7 @@ export default function System() {
     for (const [k, b] of Object.entries(manuellt)) { if (b) v[k] = true; else delete v[k]; }
     for (const [k, b] of Object.entries(manuellt)) { if (b) v[k] = true; else delete v[k]; }
     return v;
-  }, [avd, lage, budget, pris, manuellt, spikar, antalSpik, kalla]);
+  }, [avd, lage, budget, pris, manuellt, spikar, antalSpik, kalla, extern, spelId]);
 
   const per = avd.map((a) => a.alla.filter((x) => val[a.l.avd + ':' + x.h.nr]));
   const tomma = avd.filter((a, i) => !per[i].length).map((a) => a.l.titel);
@@ -367,7 +364,7 @@ export default function System() {
 
   // Beloppsknappar för reducerat system, efter spelformens radpris (minst fem rader per knapp)
   const beloppVal = [10, 20, 50, 100, 200, 500, 1000].filter((n) => n >= pris * 5).slice(0, 6);
-  const KALLOR_UI = [['egen', 'Min rankning', '★', 'Dina A, B och C från Omgång.'], ['varde', 'Värde', '↗', 'Hästar som spelas lägre än deras chans.'], ['experter', 'Experterna', '“', 'Hästarna tipsen nämner mest.'], ['analys', 'Analysen', '◎', 'Rekbankens egen vinstchans.']];
+  const KALLOR_UI = [['egen', 'Min rankning', '★', 'Dina A, B och C från Omgång.'], ['varde', 'Värde', '↗', 'Lutar mot hästar som spelas lägre än deras chans.'], ['experter', 'Experterna', '“', 'Hästarna tipsen nämner mest.'], ['analys', 'Analysen', '◎', 'Rekbankens egen vinstchans.']];
   const kallaNu = KALLOR_UI.find((k) => k[0] === kalla) || KALLOR_UI[0];
   const storlekTxt = lage === 'budget' ? kr(budget) : { litet: 'Litet', mellan: 'Mellan', stort: 'Stort' }[lage];
   const antalSpikNu = per.filter((x) => x.length === 1).length;
@@ -405,10 +402,9 @@ export default function System() {
       ))}</div>
         <p className="muted sb-forkl">
           {kalla === 'egen' && 'Dina A, B och C från Omgång. Har du satt egna procent används de, annars analysens vinstchans för spikarna.'}
-          {kalla === 'varde' && 'Hästar som är underspelade i V-potten: deras chans (din procent, annars analysens, annars vinnaroddsets) är tydligt högre än V-procenten. Skrällar under 5 % räknas inte, eftersom de oftast är överspelade.'}
+          {kalla === 'varde' && 'Väljer hästar efter chans, men lutar mot dem som V-spelarna undervärderar. Det är V-procenten som styr utdelningen. Hästar som spelas mer än en och en halv gånger deras chans tas inte med. I ett test på 1 485 omgångar 2019–2023 gav det mer tillbaka än att bara välja efter chans, men ingen vinst är garanterad.'}
           {kalla === 'experter' && 'De hästar som tipsen på nätet nämner mest. Spik är bäst, sedan drag och skräll.'}
           {kalla === 'analys' && 'Rekbankens egen vinstchans för varje häst. Störst chans blir A.'}
-          {kalla === 'forslag' && 'Automatiskt förslag: spikar med hög chans och positiv edge, garderingar med edge över 8 %.'}
           {kalla !== 'egen' && !extern[(kalla === 'varde' ? 'analys' : kalla) + spelId] && ' Hämtar …'}
           {kalla === 'experter' && extern[kalla + spelId] && !Object.keys(extern[kalla + spelId]).length && ' Inga tips hittades för den här omgången än.'}
         </p>
