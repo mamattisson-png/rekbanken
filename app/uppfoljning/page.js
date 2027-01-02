@@ -63,11 +63,11 @@ export default function Uppfoljning() {
 
   const u = useMemo(() => (spel && ant ? raknaUppfoljning(spel, ant) : null), [spel, ant]);
 
-  if (omgangar && omgangar.length === 0) return <main><AnalysFlikar /><h1>Uppföljning</h1><MinaSystem /><BedomningFacit /><TipsFacit /><p className="muted">Inga omgångar sparade i Ny rek än.</p></main>;
+  if (omgangar && omgangar.length === 0) return <main><AnalysFlikar /><h1>Mina system</h1><MinaSystem /><BedomningFacit /><TipsFacit /><p className="muted">Inga omgångar sparade i Ny rek än.</p></main>;
 
   return (
     <main style={{ maxWidth: 1216 }}><AnalysFlikar />
-      <h1 style={{ marginTop: 4 }}>Uppföljning</h1>
+      <h1 style={{ marginTop: 4 }}>Mina system</h1>
       <p className="muted" style={{ margin: "6px 0 0" }}>Först hur analysen och tipsarna har träffat över alla omgångar. Längre ner kan du välja en omgång och se hur dina rekar gick.</p>
 
       <h2 className="upp-del">Över alla omgångar</h2>

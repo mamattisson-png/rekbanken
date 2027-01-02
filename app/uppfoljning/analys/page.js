@@ -43,7 +43,7 @@ export default function OmAnalysen() {
 
   return (
     <main style={{ maxWidth: 820 }}><AnalysFlikar />
-      <h1 style={{ marginTop: 4 }}>Så fungerar analysen</h1>
+      <h1 style={{ marginTop: 4 }}>Så räknar analysen</h1>
       <p style={{ maxWidth: 640, fontSize: 16, margin: '6px 0 14px' }}>
         Analysen ger varje häst en vinstchans i procent, och chanserna i ett lopp blir tillsammans 100 %. Grunden är oddset, som justeras med det oddset brukar missa: V-spelarnas streck, spåret, barfota, ålder, tillägg och formen. Dina egna rekar påverkar aldrig analysen.
       </p>

@@ -39,7 +39,7 @@ export default function Statistik() {
 
   return (
     <main><AnalysFlikar />
-      <h1>Träffsäkerhet</h1>
+      <h1>Mina rekar</h1>
       <p className="muted" style={{ maxWidth: 700 }}>
         Hur det gick för hästarna du rekat, per rank och bedömning. Bara dina egna rekar som har ett resultat räknas.
         Mörk stapel = vinst, ljus = topp 3, orange streck = snittet för alla hästar du rekat.
