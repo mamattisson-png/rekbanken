@@ -264,7 +264,7 @@ if __name__ == '__main__':
     resultat = traning_och_test(df)
     
     if resultat:
-        Path('lib/lightgbm_resultat.json').write_text(json.dumps(resultat, indent=2))
-        print(f"\nSparade till lib/lightgbm_resultat.json")
+        Path('data/lightgbm_resultat.json').write_text(json.dumps(resultat, indent=2))
+        print(f"\nSparade till data/lightgbm_resultat.json")
         print("\n=== SAMMANFATTNING ===")
         print(json.dumps(resultat, indent=2))
