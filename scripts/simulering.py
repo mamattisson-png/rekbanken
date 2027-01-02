@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """
-Simulera system mot historiska omgångar med tränad modell.
+Simulera system mot historiska omgångar.
 
-Kräver:
-- data/trav_starter.csv
-- lib/modell_xgboost.pkl (från traning.py)
+Beräknar features korrekt och använder tränad modell.
 """
 
 import json
 import pandas as pd
 import numpy as np
 from pathlib import Path
+from collections import defaultdict
 
 BUDGET = 100
 RADPRIS = 0.6
@@ -18,6 +17,8 @@ RADPRIS = 0.6
 def ladda():
     df = pd.read_csv('data/trav_starter.csv')
     df['datum'] = pd.to_datetime(df['datum'])
+    df = df.sort_values(['datum', 'race_id']).reset_index(drop=True)
+    print(f"Laddade {len(df):,} rader")
     return df
 
 def ladda_modell():
@@ -28,44 +29,131 @@ def ladda_modell():
     try:
         import joblib
         model = joblib.load(path)
-        print(f"Laddade XGBoost-modell")
+        print("Laddade XGBoost-modell")
         return model
     except Exception as e:
         print(f"Kunde inte ladda modell: {e}")
         return None
 
-def berakna_features_for_lopp(lopp_df):
-    """Beräkna features för ett lopp (förenklad version)."""
+def berakna_alla_features(df):
+    """Beräkna features för alla starter (samma logik som traning.py)."""
+    print("Beräknar features...")
+    
+    # Kusk/spår-statistik
+    recent = df[df['datum'] >= df['datum'].max() - pd.DateOffset(years=2)]
+    recent = recent[recent['plats'].notna() & (recent['plats'] < 9)]
+    
+    kusk_stat = recent.groupby(['kusk_id', 'bana']).apply(
+        lambda g: (g['plats'] == 1).mean() if len(g) >= 5 else np.nan
+    ).to_dict()
+    
+    spar_stat = recent.groupby(['bana', 'startmetod', 'spar']).apply(
+        lambda g: (g['plats'] == 1).mean() if len(g) >= 20 else np.nan
+    ).to_dict()
+    
+    # Historik per häst
+    hist = defaultdict(list)
     features = []
-    for _, h in lopp_df.iterrows():
-        # Använd tillgängliga kolumner
-        f = {
-            'form_viktad': h.get('form_viktad', 5),
-            'bana_distans_snitt': h.get('bana_distans_snitt', 5),
-            'bana_distans_vinst': h.get('bana_distans_vinst', 0.1),
-            'km_mot_median': h.get('km_mot_median', 0),
-            'kusk_bana_vinst': h.get('kusk_bana_vinst', 0.1),
-            'spar_bana_vinst': h.get('spar_bana_vinst', 0.1),
-            'galopp_risk': h.get('galopp_risk', 0.1),
-            'klass_diff': h.get('klass_diff', 0),
-            'dagar_sedan_log': h.get('dagar_sedan_log', 2),
-            'form_trend': h.get('form_trend', 0),
-            'alder': h.get('alder', 5),
-            'spar': h.get('spar', 5),
-            'distans': h.get('distans', 2140)
-        }
-        features.append(f)
-    return pd.DataFrame(features)
+    
+    for idx, row in df.iterrows():
+        if idx % 100000 == 0:
+            print(f"  {idx:,} / {len(df):,}")
+        
+        h = hist[row['hast_kort']]
+        
+        # Form viktad
+        platser = [x['plats'] for x in h[-6:] if pd.notna(x.get('plats')) and x['plats'] < 9]
+        if platser:
+            vikter = [1.0, 0.85, 0.7, 0.55, 0.4, 0.3][:len(platser)]
+            form_v = np.average(platser[-len(vikter):], weights=vikter[:len(platser)][::-1][:len(platser)])
+        else:
+            form_v = np.nan
+        
+        # Bana × distans
+        bd = [x for x in h if x.get('bana') == row['bana'] 
+              and pd.notna(x.get('distans')) and pd.notna(row.get('distans'))
+              and abs(x['distans'] - row['distans']) <= 200
+              and pd.notna(x.get('plats')) and x['plats'] < 9]
+        bd_snitt = np.mean([x['plats'] for x in bd]) if len(bd) >= 2 else np.nan
+        bd_vinst = np.mean([x['plats'] == 1 for x in bd]) if len(bd) >= 2 else np.nan
+        
+        # Kusk/spår
+        kusk_v = kusk_stat.get((row.get('kusk_id'), row['bana']), np.nan)
+        spar_v = spar_stat.get((row['bana'], row['startmetod'], row['spar']), np.nan)
+        
+        # Galopp
+        galopp = [x.get('galopp') for x in h[-10:] if x.get('galopp') is not None]
+        galopp_risk = np.mean(galopp) if galopp else np.nan
+        
+        # Klass
+        klasser = [x.get('klass_max') for x in h[-10:] if pd.notna(x.get('klass_max'))]
+        klass_snitt = np.mean(klasser) if klasser else np.nan
+        klass_diff = (row.get('klass_max', 0) - klass_snitt) / 100000 if pd.notna(klass_snitt) and pd.notna(row.get('klass_max')) else np.nan
+        
+        # Dagar
+        dagar_log = np.log1p((row['datum'] - h[-1]['datum']).days) if h else np.nan
+        
+        # Formtrend
+        if len(platser) >= 3:
+            recent_p = platser[-3:]
+            older_p = platser[-6:-3] if len(platser) >= 6 else platser[:len(platser)//2]
+            form_trend = np.mean(older_p) - np.mean(recent_p) if older_p else np.nan
+        else:
+            form_trend = np.nan
+        
+        features.append({
+            'form_viktad': form_v,
+            'bana_distans_snitt': bd_snitt,
+            'bana_distans_vinst': bd_vinst,
+            'kusk_bana_vinst': kusk_v,
+            'spar_bana_vinst': spar_v,
+            'galopp_risk': galopp_risk,
+            'klass_diff': klass_diff,
+            'dagar_sedan_log': dagar_log,
+            'form_trend': form_trend
+        })
+        
+        # Lägg till i historik
+        hist[row['hast_kort']].append({
+            'plats': row['plats'],
+            'bana': row['bana'],
+            'distans': row['distans'],
+            'datum': row['datum'],
+            'galopp': row.get('galopp'),
+            'klass_max': row.get('klass_max')
+        })
+    
+    feat_df = pd.DataFrame(features)
+    df = pd.concat([df, feat_df], axis=1)
+    
+    # Km mot median
+    def km_sek(t):
+        if pd.isna(t): return np.nan
+        try:
+            p = str(t).replace(',', '.').split('.')
+            return float(p[0]) * 60 + float(p[1]) if len(p) >= 2 else np.nan
+        except:
+            return np.nan
+    
+    df['km_sek'] = df['km_tid'].apply(km_sek)
+    df['km_mot_median'] = df.groupby('race_id')['km_sek'].transform('median') - df['km_sek']
+    
+    print("Features klara")
+    return df
 
 def simulera(df, model):
     """Simulera system per dag."""
-    resultat = []
-    
     if model is None:
-        print("Ingen modell – kan inte simulera")
-        return resultat
+        return []
     
-    # Gruppera per datum
+    feature_cols = ['form_viktad', 'bana_distans_snitt', 'bana_distans_vinst',
+                    'km_mot_median', 'kusk_bana_vinst', 'spar_bana_vinst',
+                    'galopp_risk', 'klass_diff', 'dagar_sedan_log', 'form_trend',
+                    'alder', 'spar', 'distans']
+    
+    resultat = []
+    debug_count = 0
+    
     for datum, dag in df.groupby('datum'):
         if dag['plats'].isna().all():
             continue
@@ -75,90 +163,81 @@ def simulera(df, model):
             if len(lopp) < 3:
                 continue
             
-            # Beräkna features och prediktera
-            X = berakna_features_for_lopp(lopp)
-            X = X.fillna(X.median())
+            # Features
+            X = lopp[feature_cols].copy()
+            for c in feature_cols:
+                X[c] = X[c].fillna(X[c].median() if X[c].notna().any() else 0)
             
             try:
                 probs = model.predict_proba(X)[:, 1]
-            except:
+                probs = probs / probs.sum()
+            except Exception as e:
+                if debug_count < 3:
+                    print(f"Prediktion fel: {e}")
+                    debug_count += 1
                 continue
             
-            # Normalisera till chanser
-            probs = probs / probs.sum()
-            
+            # Bygg hästlista
             hastar = []
             for i, (_, h) in enumerate(lopp.iterrows()):
                 odds = h.get('odds', 10)
                 if pd.isna(odds) or odds <= 1:
                     odds = 10
-                chans = probs[i]
-                edge = chans * odds - 1
                 hastar.append({
-                    'nr': h.get('spar', i+1),
-                    'namn': h.get('hast_kort', ''),
-                    'odds': odds,
-                    'chans': chans,
-                    'edge': edge,
+                    'nr': int(h.get('spar', i+1)),
+                    'odds': float(odds),
+                    'chans': float(probs[i]),
+                    'edge': float(probs[i] * odds - 1),
                     'plats': h.get('plats')
                 })
             
-            # Välj system baserat på edge
-            med_edge = [h for h in hastar if h['edge'] > 0.05]
-            med_edge.sort(key=lambda x: -x['edge'])
+            # Välj baserat på edge
+            med_edge = sorted([h for h in hastar if h['edge'] > 0.05], key=lambda x: -x['edge'])
             
-            if med_edge and med_edge[0]['chans'] > 0.20 and med_edge[0]['edge'] > 0.08:
-                valda = [med_edge[0]]  # spik
-            elif med_edge:
-                valda = med_edge[:3]
+            if med_edge and med_edge[0]['chans'] > 0.15:
+                valda = med_edge[:2]  # max 2
             else:
                 hastar.sort(key=lambda x: -x['chans'])
                 valda = hastar[:2]
             
-            lopp_lista.append({'valda': valda})
+            lopp_lista.append({'valda': valda, 'vinnare': next((h['nr'] for h in hastar if h['plats'] == 1), None)})
         
         if not lopp_lista:
             continue
         
-        # Beräkna rader
+        # Räkna rätt
+        ratt = sum(1 for l in lopp_lista if l['vinnare'] in [h['nr'] for h in l['valda']])
+        
         rader = 1
         for l in lopp_lista:
             rader *= len(l['valda'])
-        kostnad = min(rader * RADPRIS, BUDGET)
-        
-        # Räkna vunna lopp
-        vunna_lopp = sum(
-            1 for l in lopp_lista
-            if any(h['plats'] == 1 for h in l['valda'] if pd.notna(h['plats']))
-        )
-        vann = vunna_lopp == len(lopp_lista)  # alla lopp
-        delvis = vunna_lopp > 0
         
         resultat.append({
             'datum': datum.strftime('%Y-%m-%d'),
             'lopp': len(lopp_lista),
-            'vunna': vunna_lopp,
+            'ratt': ratt,
             'rader': rader,
-            'kostnad': round(kostnad, 2),
-            'vann': vann,
-            'delvis': delvis
+            'kostnad': round(min(rader * RADPRIS, BUDGET), 2),
+            'vann': ratt == len(lopp_lista)
         })
     
     return resultat
 
 def sammanfatta(resultat):
     if not resultat:
-        return {'omgangar': 0, 'vinster': 0, 'delvisa': 0, 'traffprocent': 0, 'total_kostnad': 0, 'per_omgang': []}
-    total_kostnad = sum(r['kostnad'] for r in resultat)
+        return {'omgangar': 0, 'vinster': 0, 'traffprocent': 0, 'total_kostnad': 0, 'snitt_ratt': 0, 'per_omgang': []}
+    
     vinster = sum(1 for r in resultat if r['vann'])
-    delvisa = sum(1 for r in resultat if r.get('delvis'))
+    total_ratt = sum(r['ratt'] for r in resultat)
+    total_lopp = sum(r['lopp'] for r in resultat)
+    
     return {
         'omgangar': len(resultat),
         'vinster': vinster,
-        'delvisa': delvisa,
         'traffprocent': round(vinster / len(resultat) * 100, 1),
-        'delvis_procent': round(delvisa / len(resultat) * 100, 1),
-        'total_kostnad': round(total_kostnad, 2),
+        'lopp_traff': round(total_ratt / total_lopp * 100, 1) if total_lopp else 0,
+        'snitt_ratt': round(total_ratt / len(resultat), 1),
+        'total_kostnad': round(sum(r['kostnad'] for r in resultat), 2),
         'budget': BUDGET,
         'per_omgang': resultat
     }
@@ -167,15 +246,21 @@ if __name__ == '__main__':
     print("=== Simulering ===\n")
     
     df = ladda()
-    print(f"Laddade {len(df):,} rader")
-    
     model = ladda_modell()
+    
+    if model is None:
+        print("Avbryter – ingen modell")
+        exit(1)
+    
+    df = berakna_alla_features(df)
     resultat = simulera(df, model)
     sammanfattning = sammanfatta(resultat)
     
-    print(f"\nOmgångar: {sammanfattning['omgangar']}")
-    print(f"Vinster: {sammanfattning['vinster']}")
-    print(f"Träffprocent: {sammanfattning['traffprocent']}%")
+    print(f"\n=== Resultat ===")
+    print(f"Omgångar: {sammanfattning['omgangar']}")
+    print(f"Fullständiga vinster: {sammanfattning['vinster']} ({sammanfattning['traffprocent']}%)")
+    print(f"Lopp-träffprocent: {sammanfattning['lopp_traff']}%")
+    print(f"Snitt rätt per omgång: {sammanfattning['snitt_ratt']}")
     print(f"Total kostnad: {sammanfattning['total_kostnad']} kr")
     
     Path('data').mkdir(exist_ok=True)
